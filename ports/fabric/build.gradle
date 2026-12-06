@@ -1,0 +1,82 @@
+// Stash Radar for Fabric on Minecraft 1.16.5 - 1.21.11, built with Fabric Loom (Mojang names).
+// Same code as every other loader: ../src/common + ../src/fabric with //#if blocks (see ../shared.gradle).
+// Build setup copied from CosmicLogic0/logiclib ports/fabric.
+plugins {
+    id 'fabric-loom' version "${loom_version}"
+}
+
+apply from: '../shared.gradle'
+def mcv = project.minecraft_version as String
+def javaVer = (project.findProperty('java_version') ?: vrJavaFor(mcv)) as int
+def java8 = javaVer < 16
+
+version = "${project.mod_version}"
+group = 'com.cosmiclogic.stashradar'
+base { archivesName = "stashradar-fabric-${mcv}" }
+
+// LogicLib (read-only). CI puts the released jar for this version in ../../libs/.
+def logicLibJar = rootProject.file("../../libs/logiclib-fabric-${mcv}-${project.logiclib_version}.jar")
+
+repositories { mavenCentral() }
+sourceSets { stubs }
+dependencies {
+    minecraft "com.mojang:minecraft:${mcv}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    modCompileOnly files(logicLibJar)
+    compileOnly sourceSets.stubs.output
+    if (java8) { annotationProcessor 'com.pkware.jabel:jabel-javac-plugin:1.0.1-1'; compileOnly 'com.pkware.jabel:jabel-javac-plugin:1.0.1-1' }
+}
+// Mod Menu's two API interfaces, compiled against Minecraft but never shipped: Mod Menu itself is optional.
+sourceSets.stubs.compileClasspath += sourceSets.main.compileClasspath
+sourceSets.stubs.java.srcDirs = ['../src/fabric-stubs']
+
+def gen = layout.buildDirectory.dir('gen-src').get().asFile
+def ctx = [mc: mcv, FABRIC: true, FORGE: false, NEOFORGE: false, JAVA8: java8, RELOCATE: false]
+tasks.register('srSources') {
+    inputs.dir('../src'); inputs.property('ctx', ctx.toString())
+    outputs.dir(gen)
+    doLast { vrGenerate(['../src/fabric', '../src/common'], gen, ctx) }
+}
+def assets = layout.buildDirectory.dir('assets-res')
+tasks.register('srAssets', Sync) {
+    from('../../common/src/main/resources') { include 'stashradar.png'; include 'assets/**' }
+    into assets
+}
+sourceSets.main.java.srcDirs = [gen]
+sourceSets.main.resources.srcDirs = ['../res-fabric', assets]
+compileJava.dependsOn 'srSources'
+processResources.dependsOn 'srAssets'
+tasks.matching { it.name == 'sourcesJar' }.configureEach { dependsOn 'srSources', 'srAssets' }
+
+def mcdep = project.findProperty('mc_dep') ?: mcv
+def mixins = vrCmp(mcv, '1.19') < 0   // the chat hook needs a mixin only before Fabric API had a message event
+processResources {
+    def props = ['version': project.version, 'mcdep': mcdep, 'java': javaVer, 'logiclib': project.logiclib_version,
+                 'mixins': mixins ? '"mixins": ["stashradar.mixins.json"],' : '',
+                 'mixinJava': java8 ? 'JAVA_8' : 'JAVA_17',
+                 'fabricApiId': vrCmp(mcv, '1.19') < 0 ? 'fabric' : 'fabric-api']
+    inputs.properties props
+    filesMatching(['fabric.mod.json', 'stashradar.mixins.json']) { expand props }
+    if (!mixins) exclude 'stashradar.mixins.json'
+}
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = javaVer
+    if (java8) { sourceCompatibility = '17'; options.compilerArgs += ['-Xlint:-options'] }   // Jabel: modern syntax, Java 8 classes
+}
+tasks.named('test') { enabled = false }
+
+// javap for API checks (used by .github/workflows/probe.yml only).
+tasks.register('apiProbe') {
+    doLast {
+        def cp = sourceSets.main.compileClasspath.files.collect { it.absolutePath }.join(File.pathSeparator)
+        def javap = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }.get().executablePath.asFile.parentFile.toPath().resolve('javap').toString()
+        (project.findProperty('probe') ?: '').toString().split(',').findAll { it }.each { cls ->
+            def p = new ProcessBuilder(javap, '-cp', cp, cls).redirectErrorStream(true).start()
+            def f = (project.findProperty('probeFilter') ?: '.').toString()
+            println "===== ${cls}"; p.inputStream.text.readLines().findAll { it =~ f || it.startsWith('public') || it.startsWith('Error') }.each { println "  | ${it}" }; p.waitFor()
+        }
+    }
+}

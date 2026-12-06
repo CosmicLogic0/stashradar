@@ -1,0 +1,65 @@
+// Stash Radar for Fabric on Minecraft 26.x. 26.x is unobfuscated, so this uses Loom's non-remapping plugin
+// (no mappings, no modImplementation). Same code as every other loader: ../src/common + ../src/fabric.
+// Build setup copied from CosmicLogic0/logiclib ports/fabric-26.
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+apply from: '../shared.gradle'
+def mcv = project.minecraft_version as String
+version = "${project.mod_version}"
+group = 'com.cosmiclogic.stashradar'
+base { archivesName = "stashradar-fabric-${mcv}" }
+
+def logicLibJar = rootProject.file("../../libs/logiclib-fabric-${mcv}-${project.logiclib_version}.jar")
+
+sourceSets { stubs }
+dependencies {
+    minecraft "com.mojang:minecraft:${mcv}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    compileOnly files(logicLibJar)
+    compileOnly sourceSets.stubs.output
+}
+sourceSets.stubs.compileClasspath += sourceSets.main.compileClasspath
+sourceSets.stubs.java.srcDirs = ['../src/fabric-stubs']
+
+def gen = layout.buildDirectory.dir('gen-src').get().asFile
+def ctx = [mc: mcv, FABRIC: true, FORGE: false, NEOFORGE: false, JAVA8: false, RELOCATE: false]
+tasks.register('srSources') {
+    inputs.dir('../src'); inputs.property('ctx', ctx.toString())
+    outputs.dir(gen)
+    doLast { vrGenerate(['../src/fabric', '../src/common'], gen, ctx) }
+}
+def assets = layout.buildDirectory.dir('assets-res')
+tasks.register('srAssets', Sync) {
+    from('../../common/src/main/resources') { include 'stashradar.png'; include 'assets/**' }
+    into assets
+}
+sourceSets.main.java.srcDirs = [gen]
+sourceSets.main.resources.srcDirs = ['../res-fabric', assets]
+compileJava.dependsOn 'srSources'
+processResources.dependsOn 'srAssets'
+tasks.matching { it.name == 'sourcesJar' }.configureEach { dependsOn 'srSources', 'srAssets' }
+
+def mcdep = project.findProperty('mc_dep') ?: mcv
+processResources {
+    def props = ['version': project.version, 'mcdep': mcdep, 'java': 25, 'logiclib': project.logiclib_version, 'mixins': '', 'mixinJava': 'JAVA_21', 'fabricApiId': 'fabric-api']
+    inputs.properties props
+    filesMatching(['fabric.mod.json']) { expand props }
+    exclude 'stashradar.mixins.json'
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 25 }
+java { sourceCompatibility = JavaVersion.VERSION_25; targetCompatibility = JavaVersion.VERSION_25 }
+
+tasks.register('apiProbe') {
+    doLast {
+        def cp = sourceSets.main.compileClasspath.files.collect { it.absolutePath }.join(File.pathSeparator)
+        def javap = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }.get().executablePath.asFile.parentFile.toPath().resolve('javap').toString()
+        (project.findProperty('probe') ?: '').toString().split(',').findAll { it }.each { cls ->
+            def p = new ProcessBuilder(javap, '-cp', cp, cls).redirectErrorStream(true).start()
+            def f = (project.findProperty('probeFilter') ?: '.').toString()
+            println "===== ${cls}"; p.inputStream.text.readLines().findAll { it =~ f || it.startsWith('public') || it.startsWith('Error') }.each { println "  | ${it}" }; p.waitFor()
+        }
+    }
+}

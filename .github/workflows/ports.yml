@@ -34,7 +34,7 @@ jobs:
           inc = []
           for loader, mc in [(r[0], r[1]) for r in rows('.github/ports.txt')]:
               if only and (loader, mc) not in only: continue
-              d = {'forge': 'ports/forge', 'neoforge': 'ports/forge', 'neoforge120': 'ports/forge', 'forge26': 'ports/forge-26', 'neoforge26': 'ports/neoforge-26', 'forge112': 'ports/forge-1.12.2'}[loader]
+              d = {'forge': 'ports/forge', 'neoforge': 'ports/forge', 'neoforge120': 'ports/forge', 'forge26': 'ports/forge-26', 'neoforge26': 'ports/neoforge-26', 'forge112': 'ports/forge-1.12.2', 'fabric': 'ports/fabric', 'fabric26': 'ports/fabric-26'}[loader]
               def v(s): return [int(x) for x in s.split('.')] + [0] * (3 - len(s.split('.')))
               j = 25 if loader.endswith('26') else (21 if v(mc) >= [1, 20, 5] else 17 if v(mc) >= [1, 18] else 8)
               lid = 'forge' if loader == 'forge112' else loader.replace('26', '')
@@ -79,6 +79,13 @@ jobs:
             neoforge) P=$(echo "$mc" | sed 's/^1\.//'); case "$P" in *.*) ;; *) P="$P.0" ;; esac
                 F=$(curl -s https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml | grep -oE "<version>$P\.[0-9]+(-beta)?</version>" | sed 's/<[^>]*>//g' | sort -V | tail -1)
                 echo "args=-Ploom.platform=neoforge -Pforge_version=$F -Parch_loom_version=$LOOM" >> "$GITHUB_OUTPUT"; echo "lv=$F" >> "$GITHUB_OUTPUT"; echo "NeoForge $F" ;;
+            fabric*) FL=$(curl -s https://meta.fabricmc.net/v2/versions/loader | python3 -c 'import json,sys; print(next(x["version"] for x in json.load(sys.stdin) if x["stable"]))')
+                FI=$(curl -s https://meta.fabricmc.net/v2/versions/installer | python3 -c 'import json,sys; print(next(x["version"] for x in json.load(sys.stdin) if x["stable"]))')
+                META=$(curl -s https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml)
+                FAPI=$(echo "$META" | grep -oE "<version>[^<]*\+$mc</version>" | sed 's/<[^>]*>//g' | sort -V | tail -1)
+                [ -z "$FAPI" ] && FAPI=$(echo "$META" | grep -oE "<version>[^<]*\+${mc%.*}</version>" | sed 's/<[^>]*>//g' | sort -V | tail -1)
+                echo "args=-Ploader_version=$FL -Pfabric_api_version=$FAPI" >> "$GITHUB_OUTPUT"; echo "lv=$FL" >> "$GITHUB_OUTPUT"
+                echo "inst=$FI" >> "$GITHUB_OUTPUT"; echo "fapi=$FAPI" >> "$GITHUB_OUTPUT"; echo "Fabric Loader $FL, installer $FI, Fabric API $FAPI" ;;
             neoforge26) P="$mc"; case "$P" in *.*.*) ;; *) P="$P.0" ;; esac
                 F=$(curl -s https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml | grep -oE "<version>$P\.[0-9]+(-beta)?</version>" | sed 's/<[^>]*>//g' | sort -V | tail -1)
                 echo "args=-Pneo_version=$F" >> "$GITHUB_OUTPUT"; echo "lv=$F" >> "$GITHUB_OUTPUT"; echo "NeoForge $F" ;;
@@ -87,11 +94,15 @@ jobs:
         id: ll
         run: |
           mkdir -p libs
-          case "${{ matrix.loader }}" in neoforge120|forge*) L=forge ;; *) L=neoforge ;; esac
+          case "${{ matrix.loader }}" in neoforge120|forge*) L=forge ;; fabric*) L=fabric ;; *) L=neoforge ;; esac
           J="logiclib-$L-${{ matrix.mc }}-0.1.0.jar"
           if curl -fsSL -o "libs/$J" "https://raw.githubusercontent.com/CosmicLogic0/logiclib/dist/$J"; then SRC=dist
           elif curl -fsSL -o "libs/$J" "https://raw.githubusercontent.com/CosmicLogic0/logiclib/port-results/jars/$J"; then SRC=port-results
           else echo "::error::LogicLib has no jar for $L ${{ matrix.mc }} yet"; exit 1; fi
+          # Fabric API (required on Fabric): the same build the jar was compiled against, for the server and client tests.
+          case "${{ matrix.loader }}" in fabric*) FAPI="${{ steps.v.outputs.fapi }}"
+              curl -fsSL -o "libs/fabric-api-$FAPI.jar" "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/$FAPI/fabric-api-$FAPI.jar"
+              echo "fapijar=libs/fabric-api-$FAPI.jar" >> "$GITHUB_OUTPUT" ;; esac
           echo "LogicLib $J from $SRC"; echo "src=$SRC" >> "$GITHUB_OUTPUT"; echo "jar=libs/$J" >> "$GITHUB_OUTPUT"
       - name: Build
         id: build
@@ -121,9 +132,11 @@ jobs:
                     java -jar installer.jar --installServer . > install.log 2>&1 || (tail -40 install.log; exit 1); NAME=Forge ;;
             neoforge*) curl -fsSL -o installer.jar "https://maven.neoforged.net/releases/net/neoforged/neoforge/$LV/neoforge-$LV-installer.jar"
                     java -jar installer.jar --install-server . > install.log 2>&1 || (tail -40 install.log; exit 1); NAME=NeoForge ;;
+            fabric*) curl -fsSL -o fabric-server.jar "https://meta.fabricmc.net/v2/versions/loader/${{ matrix.mc }}/$LV/${{ steps.v.outputs.inst }}/server/jar"; NAME=Fabric
+                    cp "../${{ steps.ll.outputs.fapijar }}" mods/ ;;
           esac
           cp "../${{ steps.jar.outputs.file }}" "../${{ steps.ll.outputs.jar }}" mods/
-          if [ -f run.sh ]; then CMD="bash run.sh nogui"; else CMD="java -jar $(ls forge-*.jar | grep -v installer | head -1) nogui"; fi
+          if [ -f fabric-server.jar ]; then CMD="java -Xmx2G -jar fabric-server.jar nogui"; elif [ -f run.sh ]; then CMD="bash run.sh nogui"; else CMD="java -jar $(ls forge-*.jar | grep -v installer | head -1) nogui"; fi
           echo "start: $CMD"
           cd ..
           TEST_COMMANDS="stashradar selftest" bash ci/server-test.sh server "LogicLib loaded on $NAME" "Stash Radar loaded on $NAME" "Stash Radar self-test PASSED" -- $CMD 2>&1 | tee server-test.log
@@ -133,8 +146,8 @@ jobs:
           set -o pipefail
           J=${{ matrix.java }}; JH=$(eval echo \$JAVA_HOME_${J}_X64); export PATH="$JH/bin:$PATH"
           cd server
-          if [ -f run.sh ]; then CMD="bash run.sh nogui"; else CMD="java -jar $(ls forge-*.jar | grep -v installer | head -1) nogui"; fi
-          case "${{ matrix.loader }}" in neoforge120|forge*) NAME=Forge ;; *) NAME=NeoForge ;; esac
+          if [ -f fabric-server.jar ]; then CMD="java -Xmx2G -jar fabric-server.jar nogui"; elif [ -f run.sh ]; then CMD="bash run.sh nogui"; else CMD="java -jar $(ls forge-*.jar | grep -v installer | head -1) nogui"; fi
+          case "${{ matrix.loader }}" in neoforge120|forge*) NAME=Forge ;; fabric*) NAME=Fabric ;; *) NAME=NeoForge ;; esac
           cd ..
           # 1) Same world again, with a config file that isn't valid JSON: kept as .broken, defaults used, still works.
           echo '{ "range": 16, oops this is not json' > server/config/stashradar.json
@@ -177,6 +190,7 @@ jobs:
         if: always() && steps.jar.outputs.file != ''
         run: |
           mkdir -p run/mods run/config && cp "${{ steps.jar.outputs.file }}" "${{ steps.ll.outputs.jar }}" run/mods/
+          if [ -n "${{ steps.ll.outputs.fapijar }}" ]; then cp "${{ steps.ll.outputs.fapijar }}" run/mods/; fi
           # 1.2.0: turns on the in-game client test (settings screen, every client setting, HUD data, reset).
           echo "on" > run/config/stashradar-clienttest.txt
           # mc-runtime-test gives the game the current JAVA_HOME, so point it at the Java this version needs
@@ -198,9 +212,9 @@ jobs:
         with:
           xvfb: ${{ matrix.mc != '26.3' }}
           mc: ${{ matrix.mc }}
-          modloader: ${{ startsWith(matrix.loader, 'neo') && 'neoforge' || 'forge' }}
+          modloader: ${{ startsWith(matrix.loader, 'fabric') && 'fabric' || (startsWith(matrix.loader, 'neo') && 'neoforge' || 'forge') }}
           # NeoForge 1.20.1 still runs Forge mods, and the test tool only has a Forge test mod for 1.20.1 (same fix as LogicLib).
-          mc-runtime-test: ${{ (startsWith(matrix.loader, 'neo') && matrix.loader != 'neoforge120') && 'neoforge' || 'forge' }}
+          mc-runtime-test: ${{ startsWith(matrix.loader, 'fabric') && 'fabric' || ((startsWith(matrix.loader, 'neo') && matrix.loader != 'neoforge120') && 'neoforge' || 'forge') }}
           java: ${{ matrix.java }}
       - name: Creator server check (added once, marker written)
         id: cs

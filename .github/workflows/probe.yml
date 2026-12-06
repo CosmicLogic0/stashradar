@@ -120,10 +120,13 @@ jobs:
       - name: javap Fabric API
         run: |
           mc=${{ matrix.mc }}
-          V=$(curl -s https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml | grep -oE "<version>[^<]*\+$mc</version>" | sed 's/<[^>]*>//g' | sort -V | tail -1)
+          META=$(curl -s https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml)
+          V=$(echo "$META" | grep -oE "<version>[^<]*\+$mc</version>" | sed 's/<[^>]*>//g' | sort -V | tail -1)
+          [ -z "$V" ] && V=$(echo "$META" | grep -oE "<version>[^<]*\+${mc%.*}</version>" | sed 's/<[^>]*>//g' | sort -V | tail -1)
           echo "##### fabric-api $V"
           curl -fsSL -o api.jar "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/$V/fabric-api-$V.jar"
           mkdir -p x && cd x && unzip -q -o ../api.jar 'META-INF/jars/*' && cd ..
+          unzip -p api.jar fabric.mod.json | python3 -c 'import json,sys; d=json.load(sys.stdin); print("fabric api mod id:", d["id"], "provides:", d.get("provides"))' 
           CP=$(ls x/META-INF/jars/*.jar | tr '\n' ':')
           ls x/META-INF/jars | grep -E "command|key|lifecycle|rendering-v1|message|screen|networking-api" 
           for c in $(sed -n 6p .github/probe.txt | tr ',' ' '); do

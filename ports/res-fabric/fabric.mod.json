@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "stashradar",
+  "version": "${version}",
+  "name": "Stash Radar",
+  "description": "Where did I put my diamonds? Search nearby chests, barrels and shulker boxes for an item and see which ones have it.",
+  "authors": ["CosmicLogic"],
+  "contact": {
+    "homepage": "https://www.curseforge.com/minecraft/mc-mods/stash-radar",
+    "sources": "https://github.com/CosmicLogic0/stashradar",
+    "issues": "https://github.com/CosmicLogic0/stashradar/issues"
+  },
+  "license": "MIT",
+  "icon": "stashradar.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.cosmiclogic.stashradar.StashRadarFabric"],
+    "client": ["com.cosmiclogic.stashradar.StashRadarFabricClient"],
+    "modmenu": ["com.cosmiclogic.stashradar.StashRadarModMenu"]
+  },
+  ${mixins}
+  "depends": {
+    "fabricloader": ">=0.14.0",
+    "minecraft": "${mcdep}",
+    "java": ">=${java}",
+    "${fabricApiId}": "*",
+    "logiclib": ">=${logiclib}"
+  }
+}
