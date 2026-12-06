@@ -13,16 +13,14 @@ base { archivesName = "stashradar-fabric-${mcv}" }
 
 def logicLibJar = rootProject.file("../../libs/logiclib-fabric-${mcv}-${project.logiclib_version}.jar")
 
-sourceSets { stubs }
 dependencies {
     minecraft "com.mojang:minecraft:${mcv}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
     compileOnly files(logicLibJar)
-    compileOnly sourceSets.stubs.output
 }
-sourceSets.stubs.compileClasspath += sourceSets.main.compileClasspath
-sourceSets.stubs.java.srcDirs = ['../src/fabric-stubs']
+// They compile with the mod's own sources and are left out of the jar.
+jar { exclude 'com/terraformersmc/**' }
 
 def gen = layout.buildDirectory.dir('gen-src').get().asFile
 def ctx = [mc: mcv, FABRIC: true, FORGE: false, NEOFORGE: false, JAVA8: false, RELOCATE: false]
@@ -36,7 +34,7 @@ tasks.register('srAssets', Sync) {
     from('../../common/src/main/resources') { include 'stashradar.png'; include 'assets/**' }
     into assets
 }
-sourceSets.main.java.srcDirs = [gen]
+sourceSets.main.java.srcDirs = [gen, '../src/fabric-stubs']
 sourceSets.main.resources.srcDirs = ['../res-fabric', assets]
 compileJava.dependsOn 'srSources'
 processResources.dependsOn 'srAssets'

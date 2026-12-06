@@ -18,19 +18,17 @@ base { archivesName = "stashradar-fabric-${mcv}" }
 def logicLibJar = rootProject.file("../../libs/logiclib-fabric-${mcv}-${project.logiclib_version}.jar")
 
 repositories { mavenCentral() }
-sourceSets { stubs }
 dependencies {
     minecraft "com.mojang:minecraft:${mcv}"
     mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
     modCompileOnly files(logicLibJar)
-    compileOnly sourceSets.stubs.output
     if (java8) { annotationProcessor 'com.pkware.jabel:jabel-javac-plugin:1.0.1-1'; compileOnly 'com.pkware.jabel:jabel-javac-plugin:1.0.1-1' }
 }
 // Mod Menu's two API interfaces, compiled against Minecraft but never shipped: Mod Menu itself is optional.
-sourceSets.stubs.compileClasspath += sourceSets.main.compileClasspath
-sourceSets.stubs.java.srcDirs = ['../src/fabric-stubs']
+// They compile with the mod's own sources and are left out of the jar.
+jar { exclude 'com/terraformersmc/**' }
 
 def gen = layout.buildDirectory.dir('gen-src').get().asFile
 def ctx = [mc: mcv, FABRIC: true, FORGE: false, NEOFORGE: false, JAVA8: java8, RELOCATE: false]
@@ -44,7 +42,7 @@ tasks.register('srAssets', Sync) {
     from('../../common/src/main/resources') { include 'stashradar.png'; include 'assets/**' }
     into assets
 }
-sourceSets.main.java.srcDirs = [gen]
+sourceSets.main.java.srcDirs = [gen, '../src/fabric-stubs']
 sourceSets.main.resources.srcDirs = ['../res-fabric', assets]
 compileJava.dependsOn 'srSources'
 processResources.dependsOn 'srAssets'
