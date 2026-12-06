@@ -119,8 +119,11 @@ final class ModOnly {
         com.cosmiclogic.stashradar.client.ConfigScreen screen = new com.cosmiclogic.stashradar.client.ConfigScreen(null);
         com.cosmiclogic.stashradar.client.ConfigScreen.Working w = screen.working();
         com.cosmiclogic.stashradar.client.ConfigScreen.applyTheme(w, com.cosmiclogic.stashradar.StashRadarSettings.theme(theme));
-        w.look.put("particleSize", "2.0");
-        w.look.put("particleSpacing", "0.1");
+        if (page == 1) {
+            // Outline page: bigger, denser dust, so the preview visibly differs from the Colors page shot
+            w.look.put("particleSize", "2.0");
+            w.look.put("particleSpacing", "0.1");
+        }
         if (hud) {
             w.client.put("hudEnabled", "true");
             w.client.put("hudCorner", "top_right");
