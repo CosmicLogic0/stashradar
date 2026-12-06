@@ -117,7 +117,7 @@ public final class Glow {
                     return;
                 }
                 if (p == net.minecraft.ChatFormatting.class) {
-                    m.invoke(team, net.minecraft.ChatFormatting.getById(index));
+                    m.invoke(team, net.minecraft.ChatFormatting.values()[index]);   // the 16 colors come first, in id order
                     return;
                 }
             }

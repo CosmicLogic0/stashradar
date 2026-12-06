@@ -72,7 +72,12 @@ public final class Hud {
         Minecraft mc = Minecraft.getInstance();
         StashRadarClientConfig c = StashRadar.clientConfig();
         Result r = current;
+        //#if MC >= 26.2
+        // (26.2+: the loader only draws HUD layers while the GUI is shown, F1 included)
+        if (!c.hudEnabled || r == null || mc.player == null) {
+        //#else
         if (!c.hudEnabled || r == null || mc.player == null || mc.options.hideGui) {
+        //#endif
             return;
         }
         long left = r.endMillis - System.currentTimeMillis();

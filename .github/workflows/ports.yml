@@ -199,12 +199,16 @@ jobs:
       - name: Own virtual screen for 26.3 (its new renderer wants a GLX visual the test tool's screen doesn't offer)
         if: always() && steps.jar.outputs.file != '' && matrix.mc == '26.3'
         run: |
+          sudo apt-get update -qq || true
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq xvfb mesa-utils libgl1-mesa-dri >/dev/null
           Xvfb :99 -screen 0 1920x1080x24 +extension GLX +extension Composite +extension RENDER -noreset > xvfb.log 2>&1 &
           sleep 3
           echo "DISPLAY=:99" >> "$GITHUB_ENV"
           DISPLAY=:99 glxinfo -B | head -20 || true
           DISPLAY=:99 glxinfo | grep -A3 "GLX Visuals\|GLXFBConfigs" | head -12 || true
+      - name: Refresh package lists (the runtime-test action installs Mesa/Xvfb without doing this)
+        if: always() && steps.jar.outputs.file != ''
+        run: sudo apt-get update -qq || true
       - name: Client test (real game)
         id: client
         if: always() && steps.jar.outputs.file != ''

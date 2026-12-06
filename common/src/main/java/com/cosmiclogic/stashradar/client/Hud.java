@@ -72,7 +72,12 @@ public final class Hud {
         Minecraft mc = Minecraft.getInstance();
         StashRadarClientConfig c = StashRadar.clientConfig();
         Result r = current;
+
+
+
+
         if (!c.hudEnabled || r == null || mc.player == null || mc.options.hideGui) {
+
             return;
         }
         long left = r.endMillis - System.currentTimeMillis();
