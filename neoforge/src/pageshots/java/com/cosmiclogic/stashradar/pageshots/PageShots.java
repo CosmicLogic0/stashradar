@@ -265,10 +265,18 @@ public final class PageShots {
             then(10, ModOnly::hoverTextButton);
             shot(30, "mod-16-name-search");
             closeScreen();
-            // 17. Settings screen (1.1.0), pointing at "Glow through walls" so its explanation shows
-            then(5, ModOnly::openSettings);
-            then(10, ModOnly::hoverGlowSetting);
+            // 17. Settings screen (1.2.0): Colors page with the color-blind safe theme picked (not saved), mouse on Theme
+            then(5, () -> ModOnly.openSettingsPage(0, "colorblind", false));
+            then(10, () -> ModOnly.hoverSettingRow(0));
             shot(30, "mod-17-settings");
+            // 19. Outline page: bigger, denser dust; the preview shows it right away
+            then(5, () -> ModOnly.openSettingsPage(1, "colorblind", false));
+            then(10, () -> ModOnly.hoverSettingRow(2));
+            shot(30, "mod-19-settings-outline");
+            // 20. HUD page: the results HUD drawn where it will really be (top right), with its preview
+            then(5, () -> ModOnly.openSettingsPage(2, "colorblind", true));
+            then(10, () -> ModOnly.hoverSettingRow(1));
+            shot(30, "mod-20-settings-hud");
             closeScreen();
         }
 
@@ -323,6 +331,16 @@ public final class PageShots {
         clearChat();
         cmd("find help");
         shot(30, p + "18-help");
+
+        // 19. Plugin 1.2.0: /find settings opens the chest menu (each player's own look)
+        if (plugin) {
+            cmd("find settings theme colorblind");
+            cmd("find settings particleType flame");
+            then(10, () -> LOG.info("SRSHOT settings chosen"));
+            cmd("find settings");
+            shot(40, "plugin-19-settings-menu");
+            closeScreen();
+        }
 
         // (No cooldown shot: after a deop, Paper's spam limit kicked the client and the job hung. The gallery
         // doesn't use it.)

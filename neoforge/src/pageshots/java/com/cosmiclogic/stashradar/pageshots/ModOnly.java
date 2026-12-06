@@ -114,6 +114,33 @@ final class ModOnly {
         }
     }
 
+    /** Opens the settings screen on a page, with a theme picked and some choices made (nothing is saved). */
+    static void openSettingsPage(int page, String theme, boolean hud) {
+        com.cosmiclogic.stashradar.client.ConfigScreen screen = new com.cosmiclogic.stashradar.client.ConfigScreen(null);
+        com.cosmiclogic.stashradar.client.ConfigScreen.Working w = screen.working();
+        com.cosmiclogic.stashradar.client.ConfigScreen.applyTheme(w, com.cosmiclogic.stashradar.StashRadarSettings.theme(theme));
+        w.look.put("particleSize", "2.0");
+        w.look.put("particleSpacing", "0.1");
+        if (hud) {
+            w.client.put("hudEnabled", "true");
+            w.client.put("hudCorner", "top_right");
+            w.client.put("hudOffsetX", "8");
+            w.client.put("hudOffsetY", "8");
+            w.client.put("hudScale", "1.0");
+            w.client.put("hudOpacity", "60");
+        }
+        Minecraft.getInstance().setScreen(screen);
+        screen.go(page);
+        PageShots.LOG.info("SRSHOT settings page {} theme {}", page, theme);
+    }
+
+    /** Mouse over a settings row's label (its explanation shows at the bottom). */
+    static void hoverSettingRow(int row) {
+        Minecraft mc = Minecraft.getInstance();
+        int left = Math.max(4, mc.screen.width / 2 - 118 - 92 - 4);
+        moveMouse(left + 30, 42 + row * 21 + 8);
+    }
+
     static void openSettings() {
         Minecraft.getInstance().setScreen(new com.cosmiclogic.stashradar.client.ConfigScreen(null));
     }
