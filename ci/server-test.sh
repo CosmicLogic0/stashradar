@@ -24,15 +24,18 @@ for i in $(seq 1 900); do
   sleep 1
 done
 sleep 5
+# A write to the console pipe blocks forever once the server is gone (nobody reads it), so only write while
+# it is alive, and never wait more than 10 s for one write.
+say() { kill -0 "$PID" 2>/dev/null && timeout 10 bash -c 'echo "$1" > console.in' _ "$1"; }
 if [ "$ok" = "1" ] && [ -n "${TEST_COMMANDS:-}" ]; then
   IFS=';' read -ra CMDS <<< "$TEST_COMMANDS"
   for c in "${CMDS[@]}"; do
     echo ">>> console: $c"
-    echo "$c" > console.in
+    say "$c"
     sleep 8
   done
 fi
-echo "stop" > console.in
+say stop
 for i in $(seq 1 120); do kill -0 "$PID" 2>/dev/null || break; sleep 1; done
 kill "$PID" 2>/dev/null || true
 kill "$KEEP" 2>/dev/null || true
