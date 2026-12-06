@@ -1,0 +1,144 @@
+[32m[17:51:52.727] [main/INFO] [Launcher/MODLAUNCHER]: ModLauncher running: args [--launchTarget, forgeserver, --fml.neoForgeVersion, 21.1.80, --fml.fmlVersion, 4.0.31, --fml.mcVersion, 1.21.1, --fml.neoFormVersion, 20240808.144430, nogui] 
+[m[32m[17:51:52.729] [main/INFO] [Launcher/MODLAUNCHER]: JVM identified as Eclipse Adoptium OpenJDK 64-Bit Server VM 21.0.13.1+2-LTS 
+[m[32m[17:51:52.731] [main/INFO] [Launcher/MODLAUNCHER]: ModLauncher 11.0.4+main.d2e20e43 starting: java version 21.0.13.1 by Eclipse Adoptium; OS Linux arch amd64 version 7.0.0-1020-azure 
+[m[33m[17:51:52.835] [main/WARN] [loading.FMLConfig/CORE]: Configuration file /home/runner/work/stashradar/stashradar/server-mod/config/fml.toml is not correct. Correcting 
+[m[32m[17:51:52.836] [main/INFO] [loading.FMLConfig/CORE]: Incorrect key [disableConfigWatcher] was corrected from null to false 
+[m[32m[17:51:52.837] [main/INFO] [loading.FMLConfig/CORE]: Incorrect key [earlyWindowSkipGLVersions] was corrected from null to [] 
+[m[32m[17:51:52.837] [main/INFO] [loading.FMLConfig/CORE]: Incorrect key [earlyWindowSquir] was corrected from null to false 
+[m[32m[17:51:52.860] [main/INFO] [loading.ImmediateWindowHandler/]: ImmediateWindowProvider not loading because launch target is forgeserver 
+[m[32m[17:51:52.913] [main/INFO] [mixin/]: SpongePowered MIXIN Subsystem Version=0.8.7 Source=union:/home/runner/work/stashradar/stashradar/server-mod/libraries/net/fabricmc/sponge-mixin/0.15.2+mixin.0.8.7/sponge-mixin-0.15.2+mixin.0.8.7.jar%2375!/ Service=ModLauncher Env=SERVER 
+[m[32m[17:51:53.099] [main/INFO] [loading.moddiscovery.ModDiscoverer/SCAN]: Found mod file "server-1.21.1-20240808.144430-srg.jar" [locator: production server provider +net.neoforged:neoforge:21.1.80:server] 
+[m[32m[17:51:53.127] [main/INFO] [loading.moddiscovery.ModDiscoverer/SCAN]: Found mod file "neoforge-21.1.80-universal.jar" [locator: PathBasedLocator[name=neoforge, paths=[libraries/net/neoforged/neoforge/21.1.80/neoforge-21.1.80-universal.jar]], reader: mod manifest] 
+[m[32m[17:51:53.135] [main/INFO] [loading.moddiscovery.ModDiscoverer/SCAN]: Found mod file "logiclib-neoforge-1.21.1-0.1.0.jar" [locator: {mods folder locator at /home/runner/work/stashradar/stashradar/server-mod/mods}, reader: mod manifest] 
+[m[32m[17:51:53.139] [main/INFO] [loading.moddiscovery.ModDiscoverer/SCAN]: Found mod file "stashradar-neoforge-1.21.1-1.2.0.jar" [locator: {mods folder locator at /home/runner/work/stashradar/stashradar/server-mod/mods}, reader: mod manifest] 
+[m[32m[17:51:53.239] [main/INFO] [loading.moddiscovery.locators.JarInJarDependencyLocator/]: Found 2 dependencies adding them to mods collection 
+[m[32m[17:51:53.239] [main/INFO] [loading.moddiscovery.ModDiscoverer/SCAN]: Found gamelibrary file "mixinextras-neoforge-0.4.1.jar" [parent: neoforge-21.1.80-universal.jar, locator: jarinjar, reader: mod manifest] 
+[m[32m[17:51:53.239] [main/INFO] [loading.moddiscovery.ModDiscoverer/SCAN]: Found library file "neoforge-coremods-21.1.80.jar" [parent: neoforge-21.1.80-universal.jar, locator: jarinjar, reader: mod manifest] 
+[m[32m[17:51:53.240] [main/INFO] [loading.moddiscovery.ModDiscoverer/]: 
+     Mod List:
+		Name Version (Mod Id)
+
+		LogicLib 0.1.0 (logiclib)
+		Minecraft 1.21.1 (minecraft)
+		NeoForge 21.1.80 (neoforge)
+		Stash Radar 1.2.0 (stashradar) 
+[m[32m[17:51:53.795] [main/INFO] [LaunchServiceHandler/MODLAUNCHER]: Launching target 'forgeserver' with arguments [nogui] 
+[mWARN StatusConsoleListener Advanced terminal features are not available in this environment
+[17:51:55] [main/INFO] [MixinExtras|Service/]: Initializing MixinExtras via com.llamalad7.mixinextras.service.MixinExtrasServiceImpl(version=0.4.1).
+[17:51:59] [modloading-worker-0/INFO] [LogicLib/]: LogicLib loaded on NeoForge
+[17:51:59] [modloading-worker-0/INFO] [ne.ne.ne.co.NeoForgeMod/NEOFORGE-MOD]: NeoForge mod loading, version 21.1.80, for MC 1.21.1
+[17:51:59] [modloading-worker-0/INFO] [Stash Radar/]: Stash Radar: config updated to version 2 (your settings were kept)
+[17:51:59] [modloading-worker-0/INFO] [Stash Radar/]: Stash Radar loaded on NeoForge
+[17:51:59] [main/INFO] [mojang/YggdrasilAuthenticationService]: Environment: Environment[sessionHost=https://sessionserver.mojang.com, servicesHost=https://api.minecraftservices.com, name=PROD]
+[17:52:00] [main/WARN] [minecraft/VanillaPackResourcesBuilder]: Assets URL 'union:/home/runner/work/stashradar/stashradar/server-mod/libraries/net/minecraft/server/1.21.1-20240808.144430/server-1.21.1-20240808.144430-srg.jar%23121!/assets/.mcassetsroot' uses unexpected schema
+[17:52:00] [main/WARN] [minecraft/VanillaPackResourcesBuilder]: Assets URL 'union:/home/runner/work/stashradar/stashradar/server-mod/libraries/net/minecraft/server/1.21.1-20240808.144430/server-1.21.1-20240808.144430-srg.jar%23121!/data/.mcassetsroot' uses unexpected schema
+[17:52:00] [main/INFO] [minecraft/Main]: No existing world data, creating new world
+[17:52:00] [main/ERROR] [minecraft/DedicatedServerProperties]: No key layers in MapLike[{}]
+[17:52:01] [main/INFO] [minecraft/RecipeManager]: Loaded 1290 recipes
+[17:52:01] [main/INFO] [minecraft/AdvancementTree]: Loaded 1399 advancements
+[17:52:02] [Server thread/INFO] [minecraft/DedicatedServer]: Starting minecraft server version 1.21.1
+[17:52:02] [Server thread/INFO] [minecraft/DedicatedServer]: Loading properties
+[17:52:02] [Server thread/INFO] [minecraft/DedicatedServer]: Default game type: CREATIVE
+[17:52:02] [Server thread/INFO] [minecraft/MinecraftServer]: Generating keypair
+[17:52:02] [Server thread/INFO] [minecraft/DedicatedServer]: Starting Minecraft server on *:25565
+[17:52:02] [Server thread/INFO] [minecraft/ServerConnectionListener]: Using epoll channel type
+[17:52:02] [Server thread/WARN] [minecraft/DedicatedServer]: **** SERVER IS RUNNING IN OFFLINE/INSECURE MODE!
+[17:52:02] [Server thread/WARN] [minecraft/DedicatedServer]: The server will make no attempt to authenticate usernames. Beware.
+[17:52:02] [Server thread/WARN] [minecraft/DedicatedServer]: While this makes the game possible to play without internet access, it also opens up the ability for hackers to connect with any username they choose.
+[17:52:02] [Server thread/WARN] [minecraft/DedicatedServer]: To change this, set "online-mode" to "true" in the server.properties file.
+[17:52:02] [Server thread/INFO] [minecraft/DedicatedServer]: Preparing level "world"
+[17:52:02] [Server thread/INFO] [minecraft/MinecraftServer]: Preparing start region for dimension minecraft:overworld
+[17:52:02] [Worker-Main-2/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 2%
+[17:52:03] [Server thread/INFO] [minecraft/LoggerChunkProgressListener]: Time elapsed: 242 ms
+[17:52:03] [Server thread/INFO] [minecraft/DedicatedServer]: Done (0.764s)! For help, type "help"
+[17:52:03] [Server thread/INFO] [ne.ne.ne.se.pe.PermissionAPI/]: Successfully initialized permission handler neoforge:default_handler
+[17:52:26] [Server thread/INFO] [minecraft/PlayerList]: Radar[/127.0.0.1:52574] logged in with entity id 1 at (7.5, -60.0, -7.5)
+[17:52:26] [Server thread/INFO] [minecraft/MinecraftServer]: Radar joined the game
+[17:52:34] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Gamerule doDaylightCycle is now set to: false]
+[17:52:34] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Set the time to 6000]
+[17:52:34] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Set the weather to clear]
+[17:52:34] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Gamerule doWeatherCycle is now set to: false]
+[17:52:35] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Gamerule doMobSpawning is now set to: false]
+[17:52:35] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Gamerule doFireTick is now set to: false]
+[17:52:35] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Successfully filled 165 block(s)]
+[17:52:36] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Successfully filled 60 block(s)]
+[17:52:36] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Successfully filled 15 block(s)]
+[17:52:36] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Successfully filled 5 block(s)]
+[17:52:36] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Successfully filled 5 block(s)]
+[17:52:36] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Successfully filled 5 block(s)]
+[17:52:36] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at 3, -57, 10]
+[17:52:36] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at 11, -57, 10]
+[17:52:37] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at 0, -60, 9]
+[17:52:37] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at 14, -60, 9]
+[17:52:37] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at 14, -59, 9]
+[17:52:37] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at 1, -60, 10]
+[17:52:37] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at 2, -60, 10]
+[17:52:37] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at 3, -60, 10]
+[17:52:37] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at 4, -60, 10]
+[17:52:38] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at 5, -60, 10]
+[17:52:38] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at 6, -60, 10]
+[17:52:38] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at 7, -60, 10]
+[17:52:38] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at 8, -60, 10]
+[17:52:38] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at 9, -60, 10]
+[17:52:38] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at 10, -60, 10]
+[17:52:38] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at 11, -60, 10]
+[17:52:39] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at 12, -60, 10]
+[17:52:39] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at 13, -60, 10]
+[17:52:39] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at 1, -59, 10]
+[17:52:39] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at 2, -59, 10]
+[17:52:39] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at 3, -59, 10]
+[17:52:39] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at 4, -59, 10]
+[17:52:40] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at 5, -59, 10]
+[17:52:40] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at 6, -59, 10]
+[17:52:40] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at 7, -59, 10]
+[17:52:40] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at 8, -59, 10]
+[17:52:40] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at 9, -59, 10]
+[17:52:40] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at 10, -59, 10]
+[17:52:40] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at 11, -59, 10]
+[17:52:41] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at 12, -59, 10]
+[17:52:41] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at 13, -59, 10]
+[17:52:41] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Successfully filled 35 block(s)]
+[17:52:41] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Successfully filled 35 block(s)]
+[17:52:41] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at -30, -61, 8]
+[17:52:42] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Successfully filled 9 block(s)]
+[17:52:42] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Successfully filled 9 block(s)]
+[17:52:42] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Successfully filled 5 block(s)]
+[17:52:42] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Successfully filled 5 block(s)]
+[17:52:42] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Successfully filled 19 block(s)]
+[17:52:42] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at -36, -60, 13]
+[17:52:42] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at -36, -59, 13]
+[17:52:43] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at -37, -60, 13]
+[17:52:43] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at -23, -60, 1]
+[17:52:43] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at -22, -60, 1]
+[17:52:43] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at -38, -60, 5]
+[17:52:43] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at -23, -60, 10]
+[17:52:43] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at -32, -60, 15]
+[17:52:43] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at -21, -60, 5]
+[17:52:44] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at -27, -60, 16]
+[17:52:44] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at -39, -60, 11]
+[17:52:44] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Changed the block at -29, -60, 0]
+[17:52:44] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Replaced a slot on Radar with [Diamond Pickaxe]]
+[17:52:44] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Replaced a slot on Radar with [Chest]]
+[17:52:44] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Replaced a slot on Radar with [Barrel]]
+[17:52:44] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Replaced a slot on Radar with [Purple Shulker Box]]
+[17:52:45] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Replaced a slot on Radar with [Torch]]
+[17:52:45] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Replaced a slot on Radar with [Oak Planks]]
+[17:52:45] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Replaced a slot on Radar with [Bread]]
+[17:52:45] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Replaced a slot on Radar with [Compass]]
+[17:52:45] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Replaced a slot on Radar with [Spyglass]]
+[17:52:46] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Set own game mode to Spectator Mode]
+[17:52:46] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Teleported Radar to 7.500000, -60.520000, 5.000000]
+[17:52:46] [Server thread/WARN] [minecraft/ServerGamePacketListenerImpl]: Radar moved too quickly! 0.0,-0.5200000000000031,12.5
+[17:52:51] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Teleported Radar to 5.900000, -60.620000, 7.900000]
+[17:52:55] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Teleported Radar to 2.500000, -60.620000, 7.600000]
+[17:52:59] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Teleported Radar to -29.500000, -60.020000, 8.500000]
+[17:52:59] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Teleported Radar to -29.500000, -56.620000, -2.500000]
+[17:53:02] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Teleported Radar to -29.500000, -60.020000, 8.500000]
+[17:53:02] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Teleported Radar to -29.500000, -56.620000, -2.500000]
+[17:53:06] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Successfully filled 90 block(s)]
+[17:53:06] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Teleported Radar to 7.500000, -59.620000, -5.500000]
+[17:53:11] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Successfully filled 90 block(s)]
+[17:53:26] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Replaced a slot on Radar with [Diamond]]
+[17:53:26] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Set own game mode to Creative Mode]
+[17:53:27] [Server thread/INFO] [minecraft/MinecraftServer]: [Radar: Teleported Radar to 7.500000, -60.000000, 4.500000]
+WARN StatusConsoleListener Unable to register Log4j shutdown hook because JVM is shutting down. Using SimpleLogger

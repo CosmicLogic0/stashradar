@@ -1,0 +1,288 @@
+Downloading mojang_1.21.1.jar
+Applying patches
+Starting org.bukkit.craftbukkit.Main
+*** Warning, you've not updated in a while! ***
+*** Please download a new build as per instructions from https://papermc.io/downloads/paper ***
+WARN StatusConsoleListener Advanced terminal features are not available in this environment
+[17:52:32 INFO]: [bootstrap] Running Java 21 (OpenJDK 64-Bit Server VM 21.0.13.1+2-LTS; Eclipse Adoptium Temurin-21.0.13.1+2) on Linux 7.0.0-1020-azure (amd64)
+[17:52:32 INFO]: [bootstrap] Loading Paper 1.21.1-133-ver/1.21.1@3cb8529 (2025-03-28T16:14:36Z) for Minecraft 1.21.1
+[17:52:32 INFO]: [PluginInitializerManager] Initializing plugins...
+[17:52:33 INFO]: [ReobfServer] Remapping server...
+[17:52:39 INFO]: [ReobfServer] Done remapping server in 5925ms.
+[17:52:39 INFO]: [PluginRemapper] Remapping plugin 'plugins/logiclib-paper-0.2.0.jar'...
+[17:52:39 INFO]: [PluginRemapper] Remapping plugin 'plugins/stashradar-paper-1.2.0.jar'...
+[17:52:39 INFO]: [PluginRemapper] Done remapping plugin 'plugins/logiclib-paper-0.2.0.jar' in 159ms.
+[17:52:39 INFO]: [PluginRemapper] Done remapping plugin 'plugins/stashradar-paper-1.2.0.jar' in 165ms.
+[17:52:39 INFO]: [PluginInitializerManager] Initialized 2 plugins
+[17:52:39 INFO]: [PluginInitializerManager] Bukkit plugins (2):
+ - LogicLib (0.2.0), StashRadar (1.2.0)
+[17:52:43 INFO]: Environment: Environment[sessionHost=https://sessionserver.mojang.com, servicesHost=https://api.minecraftservices.com, name=PROD]
+[17:52:43 INFO]: Found new data pack file/bukkit, loading it automatically
+[17:52:43 INFO]: Found new data pack paper, loading it automatically
+[17:52:43 INFO]: No existing world data, creating new world
+[17:52:43 ERROR]: No key layers in MapLike[{}]
+[17:52:44 INFO]: Loaded 1290 recipes
+[17:52:44 INFO]: Loaded 1399 advancements
+[17:52:44 INFO]: Starting minecraft server version 1.21.1
+[17:52:44 INFO]: Loading properties
+[17:52:44 INFO]: This server is running Paper version 1.21.1-133-ver/1.21.1@3cb8529 (2025-03-28T16:14:36Z) (Implementing API version 1.21.1-R0.1-SNAPSHOT)
+[17:52:45 INFO]: [spark] This server bundles the spark profiler. For more information please visit https://docs.papermc.io/paper/profiling
+[17:52:45 INFO]: Server Ping Player Sample Count: 12
+[17:52:45 INFO]: Using 4 threads for Netty based IO
+[17:52:46 INFO]: [ChunkTaskScheduler] Chunk system is using 1 I/O threads, 1 worker threads, and population gen parallelism of 1 threads
+[17:52:46 INFO]: Default game type: CREATIVE
+[17:52:46 INFO]: Generating keypair
+[17:52:46 INFO]: Starting Minecraft server on *:25565
+[17:52:46 INFO]: Using epoll channel type
+[17:52:46 INFO]: Paper: Using libdeflate (Linux x86_64) compression from Velocity.
+[17:52:46 INFO]: Paper: Using OpenSSL 3.x.x (Linux x86_64) cipher from Velocity.
+[17:52:46 INFO]: [LogicLib] Loading server plugin LogicLib v0.2.0
+[17:52:46 INFO]: [StashRadar] Loading server plugin StashRadar v1.2.0
+[17:52:46 WARN]: **** SERVER IS RUNNING IN OFFLINE/INSECURE MODE!
+[17:52:46 WARN]: The server will make no attempt to authenticate usernames. Beware.
+[17:52:46 WARN]: While this makes the game possible to play without internet access, it also opens up the ability for hackers to connect with any username they choose.
+[17:52:46 WARN]: To change this, set "online-mode" to "true" in the server.properties file.
+[17:52:46 INFO]: Preparing level "world"
+[17:52:46 ERROR]: No key layers in MapLike[{}]
+[17:52:47 ERROR]: No key layers in MapLike[{}]
+[17:52:49 ERROR]: No key layers in MapLike[{}]
+[17:52:49 INFO]: Preparing start region for dimension minecraft:overworld
+[17:52:49 INFO]: Time elapsed: 275 ms
+[17:52:49 INFO]: Preparing start region for dimension minecraft:the_nether
+[17:52:52 INFO]: Time elapsed: 2810 ms
+[17:52:52 INFO]: Preparing start region for dimension minecraft:the_end
+[17:52:53 INFO]: Time elapsed: 531 ms
+[17:52:53 INFO]: [LogicLib] Enabling LogicLib v0.2.0
+[17:52:53 INFO]: [LogicLib] LogicLib for Paper 0.2.0 running on Minecraft 1.21.1
+[17:52:53 INFO]: [StashRadar] Enabling StashRadar v1.2.0
+[17:52:53 INFO]: [StashRadar] config.yml updated to version 2 (your settings were kept)
+[17:52:53 INFO]: [StashRadar] Stash Radar 1.2.0 running on Minecraft 1.21.1 (1332 items searchable, tags on, glow through walls on)
+[17:52:53 INFO]: [spark] Starting background profiler...
+[17:52:53 INFO]: Done preparing level "world" (6.977s)
+[17:52:53 INFO]: Running delayed init tasks
+[17:52:53 INFO]: Done (23.591s)! For help, type "help"
+[17:52:53 INFO]: *************************************************************************************
+[17:52:53 INFO]: This is the first time you're starting this server.
+[17:52:53 INFO]: It's recommended you read our 'Getting Started' documentation for guidance.
+[17:52:53 INFO]: View this and more helpful information here: https://docs.papermc.io/paper/next-steps
+[17:52:53 INFO]: *************************************************************************************
+[17:52:53 INFO]: Timings Reset
+[17:53:15 INFO]: UUID of player Radar is 85473d6c-d7c3-3538-bb61-b1a043f5b663
+[17:53:16 INFO]: Radar joined the game
+[17:53:16 INFO]: Radar[/127.0.0.1:43278] logged in with entity id 37 at ([world]3.5, -60.0, -7.5)
+[17:53:23 INFO]: Radar issued server command: /gamemode creative
+[17:53:23 INFO]: Radar issued server command: /gamerule doDaylightCycle false
+[17:53:23 INFO]: [Radar: Gamerule doDaylightCycle is now set to: false]
+[17:53:23 INFO]: Radar issued server command: /time set 6000
+[17:53:23 INFO]: [Radar: Set the time to 6000]
+[17:53:24 INFO]: Radar issued server command: /weather clear 1000000
+[17:53:24 INFO]: [Radar: Set the weather to clear]
+[17:53:24 INFO]: Radar issued server command: /gamerule doWeatherCycle false
+[17:53:24 INFO]: [Radar: Gamerule doWeatherCycle is now set to: false]
+[17:53:24 INFO]: Radar issued server command: /gamerule doMobSpawning false
+[17:53:24 INFO]: [Radar: Gamerule doMobSpawning is now set to: false]
+[17:53:24 INFO]: Radar issued server command: /gamerule doFireTick false
+[17:53:24 INFO]: [Radar: Gamerule doFireTick is now set to: false]
+[17:53:24 INFO]: Radar issued server command: /kill @e[type=!player]
+[17:53:24 INFO]: [Radar: Killed 10 entities]
+[17:53:24 INFO]: Radar issued server command: /fill -2 -60 -2 16 -50 13 air
+[17:53:25 INFO]: Radar issued server command: /fill -44 -60 -8 -16 -50 24 air
+[17:53:25 INFO]: Radar issued server command: /fill 0 -61 0 14 -61 10 minecraft:spruce_planks
+[17:53:25 INFO]: [Radar: Successfully filled 165 block(s)]
+[17:53:25 INFO]: Radar issued server command: /fill 0 -60 11 14 -57 11 minecraft:oak_planks
+[17:53:25 INFO]: [Radar: Successfully filled 60 block(s)]
+[17:53:25 INFO]: Radar issued server command: /fill 0 -56 11 14 -56 11 minecraft:stripped_oak_log[axis=x]
+[17:53:25 INFO]: [Radar: Successfully filled 15 block(s)]
+[17:53:25 INFO]: Radar issued server command: /fill 0 -60 11 0 -56 11 minecraft:oak_log
+[17:53:25 INFO]: [Radar: Successfully filled 5 block(s)]
+[17:53:25 INFO]: Radar issued server command: /fill 7 -60 11 7 -56 11 minecraft:oak_log
+[17:53:25 INFO]: [Radar: Successfully filled 5 block(s)]
+[17:53:25 INFO]: Radar issued server command: /fill 14 -60 11 14 -56 11 minecraft:oak_log
+[17:53:25 INFO]: [Radar: Successfully filled 5 block(s)]
+[17:53:26 INFO]: Radar issued server command: /setblock 3 -57 10 minecraft:wall_torch[facing=north]
+[17:53:26 INFO]: [Radar: Changed the block at 3, -57, 10]
+[17:53:26 INFO]: Radar issued server command: /setblock 11 -57 10 minecraft:wall_torch[facing=north]
+[17:53:26 INFO]: [Radar: Changed the block at 11, -57, 10]
+[17:53:26 INFO]: Radar issued server command: /setblock 0 -60 9 minecraft:crafting_table
+[17:53:26 INFO]: [Radar: Changed the block at 0, -60, 9]
+[17:53:26 INFO]: Radar issued server command: /setblock 14 -60 9 minecraft:smoker[facing=west]
+[17:53:26 INFO]: [Radar: Changed the block at 14, -60, 9]
+[17:53:26 INFO]: Radar issued server command: /setblock 14 -59 9 minecraft:potted_fern
+[17:53:26 INFO]: [Radar: Changed the block at 14, -59, 9]
+[17:53:26 INFO]: Radar issued server command: /setblock 1 -60 10 minecraft:chest[facing=south,type=single]{Items:[{Slot:0b,id:"minecraft:cobblestone",count:64},{Slot:1b,id:"minecraft:cobblestone",count:64},{Slot:2b,id:"minecraft:stone",count:40}]} replace
+[17:53:26 INFO]: [Radar: Changed the block at 1, -60, 10]
+[17:53:26 INFO]: Radar issued server command: /setblock 2 -60 10 minecraft:chest[facing=south,type=single]{Items:[{Slot:0b,id:"minecraft:bread",count:24},{Slot:3b,id:"minecraft:carrot",count:31},{Slot:5b,id:"minecraft:lime_shulker_box",count:1,components:{"minecraft:container":[{slot:0,item:{id:"minecraft:emerald",count:32}},{slot:1,item:{id:"minecraft:emerald",count:16}}]}}]} replace
+[17:53:26 INFO]: [Radar: Changed the block at 2, -60, 10]
+[17:53:27 INFO]: Radar issued server command: /setblock 3 -60 10 minecraft:barrel[facing=south]{Items:[{Slot:0b,id:"minecraft:oak_log",count:64},{Slot:1b,id:"minecraft:oak_log",count:48}]} replace
+[17:53:27 INFO]: [Radar: Changed the block at 3, -60, 10]
+[17:53:27 INFO]: Radar issued server command: /setblock 4 -60 10 minecraft:barrel[facing=south]{Items:[{Slot:0b,id:"minecraft:coal",count:52},{Slot:1b,id:"minecraft:redstone",count:30}]} replace
+[17:53:27 INFO]: [Radar: Changed the block at 4, -60, 10]
+[17:53:27 INFO]: Radar issued server command: /setblock 5 -60 10 minecraft:chest[facing=south,type=single]{Items:[{Slot:0b,id:"minecraft:diamond",count:12},{Slot:1b,id:"minecraft:gold_ingot",count:9},{Slot:2b,id:"minecraft:lapis_lazuli",count:20}]} replace
+[17:53:27 INFO]: [Radar: Changed the block at 5, -60, 10]
+[17:53:27 INFO]: Radar issued server command: /setblock 6 -60 10 minecraft:chest[facing=south,type=single]{Items:[{Slot:0b,id:"minecraft:wheat",count:64},{Slot:1b,id:"minecraft:wheat_seeds",count:40}]} replace
+[17:53:27 INFO]: [Radar: Changed the block at 6, -60, 10]
+[17:53:27 INFO]: Radar issued server command: /setblock 7 -60 10 minecraft:blue_shulker_box[facing=up]{Items:[{Slot:0b,id:"minecraft:arrow",count:64},{Slot:1b,id:"minecraft:bow",count:1}]} replace
+[17:53:27 INFO]: [Radar: Changed the block at 7, -60, 10]
+[17:53:27 INFO]: Radar issued server command: /setblock 8 -60 10 minecraft:chest[facing=south,type=single]{Items:[{Slot:0b,id:"minecraft:sand",count:64},{Slot:1b,id:"minecraft:gravel",count:32}]} replace
+[17:53:27 INFO]: [Radar: Changed the block at 8, -60, 10]
+[17:53:28 INFO]: Radar issued server command: /setblock 9 -60 10 minecraft:chest[facing=south,type=single]{Items:[{Slot:0b,id:"minecraft:string",count:18},{Slot:1b,id:"minecraft:leather",count:11}]} replace
+[17:53:28 INFO]: [Radar: Changed the block at 9, -60, 10]
+[17:53:28 INFO]: Radar issued server command: /setblock 10 -60 10 minecraft:barrel[facing=south]{Items:[{Slot:0b,id:"minecraft:diamond",count:30},{Slot:4b,id:"minecraft:obsidian",count:14}]} replace
+[17:53:28 INFO]: [Radar: Changed the block at 10, -60, 10]
+[17:53:28 INFO]: Radar issued server command: /setblock 11 -60 10 minecraft:barrel[facing=south]{Items:[{Slot:0b,id:"minecraft:spruce_log",count:64}]} replace
+[17:53:28 INFO]: [Radar: Changed the block at 11, -60, 10]
+[17:53:28 INFO]: Radar issued server command: /setblock 12 -60 10 minecraft:chest[facing=south,type=single]{Items:[{Slot:0b,id:"minecraft:torch",count:64},{Slot:1b,id:"minecraft:ladder",count:20}]} replace
+[17:53:28 INFO]: [Radar: Changed the block at 12, -60, 10]
+[17:53:28 INFO]: Radar issued server command: /setblock 13 -60 10 minecraft:chest[facing=south,type=single]{Items:[{Slot:0b,id:"minecraft:copper_ingot",count:40},{Slot:1b,id:"minecraft:quartz",count:22}]} replace
+[17:53:28 INFO]: [Radar: Changed the block at 13, -60, 10]
+[17:53:28 INFO]: Radar issued server command: /setblock 1 -59 10 minecraft:barrel[facing=south]{Items:[{Slot:0b,id:"minecraft:andesite",count:64}]} replace
+[17:53:28 INFO]: [Radar: Changed the block at 1, -59, 10]
+[17:53:28 INFO]: Radar issued server command: /setblock 2 -59 10 minecraft:barrel[facing=south]{Items:[{Slot:0b,id:"minecraft:glass",count:48}]} replace
+[17:53:28 INFO]: [Radar: Changed the block at 2, -59, 10]
+[17:53:29 INFO]: Radar issued server command: /setblock 3 -59 10 minecraft:chest[facing=south,type=single]{Items:[{Slot:0b,id:"minecraft:bone",count:20},{Slot:1b,id:"minecraft:rotten_flesh",count:33}]} replace
+[17:53:29 INFO]: [Radar: Changed the block at 3, -59, 10]
+[17:53:29 INFO]: Radar issued server command: /setblock 4 -59 10 minecraft:chest[facing=south,type=single]{Items:[{Slot:0b,id:"minecraft:flint",count:9},{Slot:1b,id:"minecraft:feather",count:17}]} replace
+[17:53:29 INFO]: [Radar: Changed the block at 4, -59, 10]
+[17:53:29 INFO]: Radar issued server command: /setblock 5 -59 10 minecraft:white_shulker_box[facing=up]{Items:[{Slot:0b,id:"minecraft:white_wool",count:40}]} replace
+[17:53:29 INFO]: [Radar: Changed the block at 5, -59, 10]
+[17:53:29 INFO]: Radar issued server command: /setblock 6 -59 10 minecraft:purple_shulker_box[facing=up]{Items:[{Slot:0b,id:"minecraft:diamond",count:9},{Slot:1b,id:"minecraft:ender_pearl",count:8}]} replace
+[17:53:29 INFO]: [Radar: Changed the block at 6, -59, 10]
+[17:53:29 INFO]: Radar issued server command: /setblock 7 -59 10 minecraft:yellow_shulker_box[facing=up]{Items:[{Slot:0b,id:"minecraft:honey_bottle",count:6}]} replace
+[17:53:29 INFO]: [Radar: Changed the block at 7, -59, 10]
+[17:53:29 INFO]: Radar issued server command: /setblock 8 -59 10 minecraft:barrel[facing=south]{Items:[{Slot:0b,id:"minecraft:pumpkin",count:21}]} replace
+[17:53:29 INFO]: [Radar: Changed the block at 8, -59, 10]
+[17:53:29 INFO]: Radar issued server command: /setblock 9 -59 10 minecraft:barrel[facing=south]{Items:[{Slot:0b,id:"minecraft:melon_slice",count:50}]} replace
+[17:53:29 INFO]: [Radar: Changed the block at 9, -59, 10]
+[17:53:30 INFO]: Radar issued server command: /setblock 10 -59 10 minecraft:chest[facing=south,type=single]{Items:[{Slot:0b,id:"minecraft:book",count:12},{Slot:1b,id:"minecraft:paper",count:30}]} replace
+[17:53:30 INFO]: [Radar: Changed the block at 10, -59, 10]
+[17:53:30 INFO]: Radar issued server command: /setblock 11 -59 10 minecraft:chest[facing=south,type=single]{Items:[{Slot:0b,id:"minecraft:slime_ball",count:5},{Slot:2b,id:"minecraft:cyan_shulker_box",count:1,components:{"minecraft:container":[{slot:0,item:{id:"minecraft:diamond",count:20}},{slot:1,item:{id:"minecraft:diamond",count:10}}]}}]} replace
+[17:53:30 INFO]: [Radar: Changed the block at 11, -59, 10]
+[17:53:30 INFO]: Radar issued server command: /setblock 12 -59 10 minecraft:red_shulker_box[facing=up]{Items:[{Slot:0b,id:"minecraft:tnt",count:4}]} replace
+[17:53:30 INFO]: [Radar: Changed the block at 12, -59, 10]
+[17:53:30 INFO]: Radar issued server command: /setblock 13 -59 10 minecraft:green_shulker_box[facing=up]{Items:[{Slot:0b,id:"minecraft:cactus",count:30}]} replace
+[17:53:30 INFO]: [Radar: Changed the block at 13, -59, 10]
+[17:53:30 INFO]: Radar issued server command: /fill -33 -61 6 -27 -61 10 minecraft:farmland[moisture=7]
+[17:53:30 INFO]: [Radar: Successfully filled 35 block(s)]
+[17:53:30 INFO]: Radar issued server command: /fill -33 -60 6 -27 -60 10 minecraft:wheat[age=7]
+[17:53:30 INFO]: [Radar: Successfully filled 35 block(s)]
+[17:53:31 INFO]: Radar issued server command: /setblock -30 -61 8 minecraft:water
+[17:53:31 INFO]: [Radar: Changed the block at -30, -61, 8]
+[17:53:31 INFO]: Radar issued server command: /setblock -30 -60 8 minecraft:air
+[17:53:31 INFO]: Radar issued server command: /fill -34 -60 5 -26 -60 5 minecraft:oak_fence
+[17:53:31 INFO]: [Radar: Successfully filled 9 block(s)]
+[17:53:31 INFO]: Radar issued server command: /fill -34 -60 11 -26 -60 11 minecraft:oak_fence
+[17:53:31 INFO]: [Radar: Successfully filled 9 block(s)]
+[17:53:31 INFO]: Radar issued server command: /fill -34 -60 6 -34 -60 10 minecraft:oak_fence
+[17:53:31 INFO]: [Radar: Successfully filled 5 block(s)]
+[17:53:31 INFO]: Radar issued server command: /fill -26 -60 6 -26 -60 10 minecraft:oak_fence
+[17:53:31 INFO]: [Radar: Successfully filled 5 block(s)]
+[17:53:31 INFO]: Radar issued server command: /fill -39 -61 3 -21 -61 3 minecraft:dirt_path
+[17:53:31 INFO]: [Radar: Successfully filled 19 block(s)]
+[17:53:32 INFO]: Radar issued server command: /setblock -36 -60 13 minecraft:hay_block
+[17:53:32 INFO]: [Radar: Changed the block at -36, -60, 13]
+[17:53:32 INFO]: Radar issued server command: /setblock -36 -59 13 minecraft:hay_block
+[17:53:32 INFO]: [Radar: Changed the block at -36, -59, 13]
+[17:53:32 INFO]: Radar issued server command: /setblock -37 -60 13 minecraft:hay_block
+[17:53:32 INFO]: [Radar: Changed the block at -37, -60, 13]
+[17:53:32 INFO]: Radar issued server command: /setblock -23 -60 1 minecraft:crafting_table
+[17:53:32 INFO]: [Radar: Changed the block at -23, -60, 1]
+[17:53:32 INFO]: Radar issued server command: /setblock -22 -60 1 minecraft:furnace[facing=north]
+[17:53:32 INFO]: [Radar: Changed the block at -22, -60, 1]
+[17:53:32 INFO]: Radar issued server command: /setblock -38 -60 5 minecraft:barrel[facing=south]{Items:[{Slot:0b,id:"minecraft:iron_ingot",count:24},{Slot:1b,id:"minecraft:coal",count:16}]} replace
+[17:53:32 INFO]: [Radar: Changed the block at -38, -60, 5]
+[17:53:32 INFO]: Radar issued server command: /setblock -23 -60 10 minecraft:chest[facing=south,type=single]{Items:[{Slot:0b,id:"minecraft:iron_ingot",count:9},{Slot:1b,id:"minecraft:bread",count:6}]} replace
+[17:53:32 INFO]: [Radar: Changed the block at -23, -60, 10]
+[17:53:33 INFO]: Radar issued server command: /setblock -32 -60 15 minecraft:chest[facing=south,type=single]{Items:[{Slot:0b,id:"minecraft:iron_ingot",count:40}]} replace
+[17:53:33 INFO]: [Radar: Changed the block at -32, -60, 15]
+[17:53:33 INFO]: Radar issued server command: /setblock -21 -60 5 minecraft:barrel[facing=south]{Items:[{Slot:0b,id:"minecraft:iron_ingot",count:5},{Slot:1b,id:"minecraft:wheat_seeds",count:30}]} replace
+[17:53:33 INFO]: [Radar: Changed the block at -21, -60, 5]
+[17:53:33 INFO]: Radar issued server command: /setblock -27 -60 16 minecraft:orange_shulker_box[facing=up]{Items:[{Slot:0b,id:"minecraft:iron_ingot",count:16}]} replace
+[17:53:33 INFO]: [Radar: Changed the block at -27, -60, 16]
+[17:53:33 INFO]: Radar issued server command: /setblock -39 -60 11 minecraft:chest[facing=south,type=single]{Items:[{Slot:0b,id:"minecraft:wheat",count:20}]} replace
+[17:53:33 INFO]: [Radar: Changed the block at -39, -60, 11]
+[17:53:33 INFO]: Radar issued server command: /setblock -29 -60 0 minecraft:chest[facing=south,type=single]{Items:[{Slot:0b,id:"minecraft:pumpkin_seeds",count:12}]} replace
+[17:53:33 INFO]: [Radar: Changed the block at -29, -60, 0]
+[17:53:33 INFO]: Radar issued server command: /item replace entity @s hotbar.0 with minecraft:diamond_pickaxe
+[17:53:33 INFO]: [Radar: Replaced a slot on Radar with [Diamond Pickaxe]]
+[17:53:34 INFO]: Radar issued server command: /item replace entity @s hotbar.1 with minecraft:chest
+[17:53:34 INFO]: [Radar: Replaced a slot on Radar with [Chest]]
+[17:53:34 INFO]: Radar issued server command: /item replace entity @s hotbar.2 with minecraft:barrel
+[17:53:34 INFO]: [Radar: Replaced a slot on Radar with [Barrel]]
+[17:53:34 INFO]: Radar issued server command: /item replace entity @s hotbar.3 with minecraft:purple_shulker_box
+[17:53:34 INFO]: [Radar: Replaced a slot on Radar with [Purple Shulker Box]]
+[17:53:34 INFO]: Radar issued server command: /item replace entity @s hotbar.4 with minecraft:torch 32
+[17:53:34 INFO]: [Radar: Replaced a slot on Radar with [Torch]]
+[17:53:34 INFO]: Radar issued server command: /item replace entity @s hotbar.5 with minecraft:oak_planks 64
+[17:53:34 INFO]: [Radar: Replaced a slot on Radar with [Oak Planks]]
+[17:53:34 INFO]: Radar issued server command: /item replace entity @s hotbar.6 with minecraft:bread 16
+[17:53:34 INFO]: [Radar: Replaced a slot on Radar with [Bread]]
+[17:53:34 INFO]: Radar issued server command: /item replace entity @s hotbar.7 with minecraft:compass
+[17:53:34 INFO]: [Radar: Replaced a slot on Radar with [Compass]]
+[17:53:35 INFO]: Radar issued server command: /item replace entity @s hotbar.8 with minecraft:spyglass
+[17:53:35 INFO]: [Radar: Replaced a slot on Radar with [Spyglass]]
+[17:53:35 INFO]: Radar issued server command: /gamemode spectator
+[17:53:35 INFO]: [Radar: Set own game mode to Spectator Mode]
+[17:53:35 INFO]: Radar issued server command: /tp @s 7.50 -60.52 5.00 -0.0 1.0
+[17:53:35 INFO]: [Radar: Teleported Radar to 7.500000, -60.520000, 5.000000]
+[17:53:37 INFO]: Radar issued server command: /find diamond
+[17:53:41 INFO]: Radar issued server command: /tp @s 5.90 -60.62 7.90 -0.0 -0.0
+[17:53:41 INFO]: [Radar: Teleported Radar to 5.900000, -60.620000, 7.900000]
+[17:53:41 INFO]: Radar issued server command: /find diamond
+[17:53:44 INFO]: Radar issued server command: /tp @s 2.50 -60.62 7.60 -0.0 7.9
+[17:53:44 INFO]: [Radar: Teleported Radar to 2.500000, -60.620000, 7.600000]
+[17:53:45 INFO]: Radar issued server command: /find emerald
+[17:53:48 INFO]: Radar issued server command: /tp @s -29.50 -60.02 8.50 -0.0 -0.0
+[17:53:48 INFO]: [Radar: Teleported Radar to -29.500000, -60.020000, 8.500000]
+[17:53:48 INFO]: Radar issued server command: /find iron_ingot 8
+[17:53:48 INFO]: Radar issued server command: /tp @s -29.50 -56.62 -2.50 -0.0 18.4
+[17:53:48 INFO]: [Radar: Teleported Radar to -29.500000, -56.620000, -2.500000]
+[17:53:52 INFO]: Radar issued server command: /tp @s -29.50 -60.02 8.50 -0.0 -0.0
+[17:53:52 INFO]: [Radar: Teleported Radar to -29.500000, -60.020000, 8.500000]
+[17:53:52 INFO]: Radar issued server command: /find iron_ingot 24
+[17:53:52 INFO]: Radar issued server command: /tp @s -29.50 -56.62 -2.50 -0.0 18.4
+[17:53:52 INFO]: [Radar: Teleported Radar to -29.500000, -56.620000, -2.500000]
+[17:53:55 INFO]: Radar issued server command: /fill 0 -60 3 14 -55 3 minecraft:stone_bricks
+[17:53:55 INFO]: [Radar: Successfully filled 90 block(s)]
+[17:53:55 INFO]: Radar issued server command: /tp @s 7.50 -59.62 -5.50 -0.0 3.6
+[17:53:55 INFO]: [Radar: Teleported Radar to 7.500000, -59.620000, -5.500000]
+[17:53:57 INFO]: Radar issued server command: /find diamond 32
+[17:54:01 INFO]: Radar issued server command: /fill 0 -60 3 14 -55 3 minecraft:air
+[17:54:01 INFO]: [Radar: Successfully filled 90 block(s)]
+[17:54:01 INFO]: Radar issued server command: /item replace entity @s enderchest.0 with diamond 6
+[17:54:01 INFO]: [Radar: Replaced a slot on Radar with [Diamond]]
+[17:54:01 INFO]: Radar issued server command: /gamemode creative
+[17:54:01 INFO]: [Radar: Set own game mode to Creative Mode]
+[17:54:01 INFO]: Radar issued server command: /tp @s 7.50 -60.00 4.50 -0.0 5.9
+[17:54:01 INFO]: [Radar: Teleported Radar to 7.500000, -60.000000, 4.500000]
+[17:54:02 INFO]: Radar issued server command: /find diamond
+[17:54:07 INFO]: Radar issued server command: /find netherite_ingot
+[17:54:09 INFO]: Radar issued server command: /find help
+[17:54:11 INFO]: Radar issued server command: /find settings theme colorblind
+[17:54:11 INFO]: Radar issued server command: /find settings particleType flame
+[17:54:12 INFO]: Radar issued server command: /find settings
+[17:54:25 INFO]: Stopping server
+[17:54:25 INFO]: [StashRadar] Disabling StashRadar v1.2.0
+[17:54:25 INFO]: [LogicLib] Disabling LogicLib v0.2.0
+[17:54:25 INFO]: Saving players
+[17:54:25 INFO]: Radar lost connection: Server closed
+[17:54:25 INFO]: Radar left the game
+[17:54:25 INFO]: Saving worlds
+[17:54:25 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[17:54:25 INFO]: [ChunkHolderManager] Waiting 60s for chunk system to halt for world 'world'
+[17:54:25 INFO]: [ChunkHolderManager] Halted chunk system for world 'world'
+[17:54:25 INFO]: [ChunkHolderManager] Saving all chunkholders for world 'world'
+[17:54:26 INFO]: [ChunkHolderManager] Saved 2070 block chunks, 702 entity chunks, 3 poi chunks in world 'world' in 0.91s
+[17:54:26 INFO]: Saving chunks for level 'ServerLevel[world_nether]'/minecraft:the_nether
+[17:54:26 INFO]: [ChunkHolderManager] Waiting 60s for chunk system to halt for world 'world_nether'
+[17:54:26 INFO]: [ChunkHolderManager] Halted chunk system for world 'world_nether'
+[17:54:26 INFO]: [ChunkHolderManager] Saving all chunkholders for world 'world_nether'
+[17:54:26 INFO]: [ChunkHolderManager] Saved 841 block chunks, 49 entity chunks, 0 poi chunks in world 'world_nether' in 0.32s
+[17:54:26 INFO]: Saving chunks for level 'ServerLevel[world_the_end]'/minecraft:the_end
+[17:54:26 INFO]: [ChunkHolderManager] Waiting 60s for chunk system to halt for world 'world_the_end'
+[17:54:26 INFO]: [ChunkHolderManager] Halted chunk system for world 'world_the_end'
+[17:54:26 INFO]: [ChunkHolderManager] Saving all chunkholders for world 'world_the_end'
+[17:54:27 INFO]: [ChunkHolderManager] Saved 841 block chunks, 49 entity chunks, 0 poi chunks in world 'world_the_end' in 0.18s
+[17:54:27 INFO]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[17:54:27 INFO]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[17:54:27 INFO]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[17:54:27 INFO]: ThreadedAnvilChunkStorage: All dimensions are saved
