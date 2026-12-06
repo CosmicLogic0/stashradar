@@ -1,7 +1,6 @@
 ## Stash Radar 1.2.0: make it yours
 
 ### New
-- **Fabric:** Stash Radar now runs on Fabric too (Minecraft 1.16.5 to 26.3), next to Forge and NeoForge. Needs Fabric API and LogicLib. On Fabric the settings screen opens from Mod Menu (optional) or the search screen.
 - **Your own look:** every player picks their own colors, outline and sounds. The server stores them, so they follow you on that server. It works without the mod too: `/find settings` shows a clickable menu in chat.
 - **Colors:** outline, glow, chat and HUD colors, each as a hex code (`#FF8800`) or from 7 themes: Radar (default), **Color-blind safe** (orange and sky blue, easy to tell apart for every common kind of color blindness), High contrast, Ocean, Sunset, Berry and Mono.
 - **Outline:** choose the particle (dust, end rod, flame, soul flame, happy villager, crit, glow, spark), its size and spacing, and how long the highlight stays. Or use **lines** (thin solid edges) or turn the outline **off** (glow and chat only).
