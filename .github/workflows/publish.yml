@@ -76,6 +76,7 @@ jobs:
               if len(p) < 2: continue
               loader, mc = p[0], p[1]
               rid = {'forge112': 'forge', 'forge26': 'forge', 'neoforge26': 'neoforge', 'fabric26': 'fabric'}.get(loader, loader) + '-' + mc
+              if only and rid not in only: continue   # with `only`, just the chosen ids must have passed
               if not summary.get(rid, '').startswith('PASS'): sys.exit(f"{rid} did not pass: {summary.get(rid)}")
               if loader == 'neoforge120': continue   # same jar as Forge 1.20.1, tagged below
               base = 'neoforge' if loader.startswith('neoforge') else 'fabric' if loader.startswith('fabric') else 'forge'
