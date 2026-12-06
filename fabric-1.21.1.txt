@@ -1,0 +1,17 @@
+FAIL build=failure server=skipped restart=skipped client=skipped settings-test=skipped creator-server=skipped client-log=skipped (0.20.1, LogicLib from dist)
+* What went wrong:
+A problem occurred configuring root project 'stashradar-fabric'.
+> Could not resolve all artifacts for configuration 'classpath'.
+   > Could not resolve com.google.code.gson:gson:2.14.0.
+     Required by:
+         buildscript of root project 'stashradar-fabric' > fabric-loom:fabric-loom.gradle.plugin:1.17-SNAPSHOT:20260915.110101-21 > net.fabricmc:fabric-loom:1.17.21
+      > Could not resolve com.google.code.gson:gson:2.14.0.
+         > Could not get resource 'https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.14.0/gson-2.14.0.pom'.
+            > Could not GET 'https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.14.0/gson-2.14.0.pom'. Received status code 429 from server: Too Many Requests
+   > Could not resolve org.ow2.asm:asm:9.10.1.
+     Required by:
+         buildscript of root project 'stashradar-fabric' > fabric-loom:fabric-loom.gradle.plugin:1.17-SNAPSHOT:20260915.110101-21 > net.fabricmc:fabric-loom:1.17.21
+      > Could not resolve org.ow2.asm:asm:9.10.1.
+         > Could not parse POM https://maven.fabricmc.net/org/ow2/asm/asm/9.10.1/asm-9.10.1.pom
+            > Could not resolve org.ow2:ow2:1.5.1.
+               > Could not resolve org.ow2:ow2:1.5.1.
