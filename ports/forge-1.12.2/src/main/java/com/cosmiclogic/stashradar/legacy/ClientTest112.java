@@ -30,6 +30,8 @@ import java.util.List;
 final class ClientTest112 {
 
     private static int step = -1;
+    private static int framesAtPage;
+    private static int pagesDrawn;
     private static int wait;
     private static int checks;
     private static final List<String> failures = new ArrayList<>();
@@ -88,6 +90,7 @@ final class ClientTest112 {
                     StashRadarSettings.reset(c, StashRadarSettings.CLIENT);
                     check(s.key + " reset", s.def.equals(StashRadarSettings.getText(c, s)));
                 }
+                framesAtPage = ConfigScreen112.previewFrames;
                 mc.displayGuiScreen(new ConfigScreen112(null));
                 step = 1;
                 wait = 0;
@@ -99,13 +102,19 @@ final class ClientTest112 {
                     finish(mc);
                     return;
                 }
-                if (++wait % 4 == 0) {
+                if (ConfigScreen112.previewFrames > framesAtPage) {
+                    pagesDrawn++;
+                    framesAtPage = ConfigScreen112.previewFrames;
+                    wait = 0;
                     if (s.page + 1 < ConfigScreen112.PAGES.size()) {
                         s.go(s.page + 1);
                     } else {
-                        check("preview drawn on every page (" + ConfigScreen112.previewFrames + ")", ConfigScreen112.previewFrames >= ConfigScreen112.PAGES.size());
+                        check("preview drawn on every page (" + pagesDrawn + ")", pagesDrawn == ConfigScreen112.PAGES.size());
                         step = 2;
                     }
+                } else if (++wait > 200) {
+                    fail("page " + s.page + " never drew its preview");
+                    finish(mc);
                 }
                 return;
             }

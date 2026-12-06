@@ -368,17 +368,20 @@ public class ConfigScreen extends Screen {
     /** Shows a page (rebuilds the screen with the same values being edited). */
     public void go(int target) {
         capture();
+        show(target);
+    }
+
+    private void show(int target) {
         if (minecraft != null) {
             StashRadarClient.open(minecraft, new ConfigScreen(parent, work, target));
         }
     }
 
     public void pressReset() {
-        capture();
-        work.reset();
+        work.reset();   // (not capture(): the boxes still hold the old values)
         work.message = SearchScreen.tr("screen.stashradar.config.wasReset").getString();
         work.messageIsProblem = false;
-        go(page);
+        show(page);
     }
 
     public void pressSave() {

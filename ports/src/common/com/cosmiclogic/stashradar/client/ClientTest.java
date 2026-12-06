@@ -38,6 +38,8 @@ import java.util.Map;
 public final class ClientTest {
 
     private static int step = -1;
+    private static int framesAtPage;
+    private static int pagesDrawn;
     private static int wait;
     private static int checks;
     private static final List<String> failures = new ArrayList<>();
@@ -93,6 +95,7 @@ public final class ClientTest {
                 fileChecks();
                 before = copy(StashRadar.clientConfig());
                 screen = new ConfigScreen(null);
+                framesAtPage = ConfigScreen.previewFrames;
                 StashRadarClient.open(mc, screen);
                 step = 1;
                 wait = 0;
@@ -107,13 +110,20 @@ public final class ClientTest {
                 }
                 ConfigScreen s = (ConfigScreen) now;
                 screen = s;
-                if (++wait % 4 == 0) {
+                // Next page once this one has drawn its preview at least once (slow CI machines draw few frames).
+                if (ConfigScreen.previewFrames > framesAtPage) {
+                    pagesDrawn++;
+                    framesAtPage = ConfigScreen.previewFrames;
+                    wait = 0;
                     if (s.page() + 1 < ConfigScreen.PAGES.size()) {
                         s.go(s.page() + 1);
                     } else {
-                        check("preview drawn on every page (" + ConfigScreen.previewFrames + " frames)", ConfigScreen.previewFrames >= ConfigScreen.PAGES.size());
+                        check("preview drawn on every page (" + pagesDrawn + " pages)", pagesDrawn == ConfigScreen.PAGES.size());
                         step = 2;
                     }
+                } else if (++wait > 200) {
+                    fail("page " + s.page() + " never drew its preview");
+                    finish(mc);
                 }
                 return;
             }

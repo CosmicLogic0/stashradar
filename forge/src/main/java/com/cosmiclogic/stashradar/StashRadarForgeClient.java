@@ -65,6 +65,7 @@ final class StashRadarForgeClient {
 
 
 
+
     static void init() {
 
         FMLJavaModLoadingContext.get().getModEventBus().addListener((RegisterKeyMappingsEvent e) -> {
@@ -138,6 +139,14 @@ final class StashRadarForgeClient {
                 e.setCanceled(true);
             }
         });
+
+        // Forge 1.21+: server ("system") messages have their own event.
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.SystemMessageReceivedEvent e) -> {
+            if (StashRadarClient.onChat(e.getMessage())) {
+                e.setCanceled(true);
+            }
+        });
+
     }
 
 

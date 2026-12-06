@@ -49,9 +49,10 @@ final class StashRadarForgeClient {
         // returning true cancels: the HUD data never shows in chat
         net.minecraftforge.client.event.ClientChatReceivedEvent.BUS.addListener(
                 (java.util.function.Predicate<net.minecraftforge.client.event.ClientChatReceivedEvent>) e -> StashRadarClient.onChat(e.getMessage()));
+        // Forge 1.21+ sends server ("system") messages through their own event, not ClientChatReceivedEvent.
+        net.minecraftforge.client.event.SystemMessageReceivedEvent.BUS.addListener(
+                (java.util.function.Predicate<net.minecraftforge.client.event.SystemMessageReceivedEvent>) e -> StashRadarClient.onChat(e.getMessage()));
         //#if MC < 26.1
-        net.minecraftforge.client.event.ClientChatReceivedEvent.System.BUS.addListener(
-                (java.util.function.Predicate<net.minecraftforge.client.event.ClientChatReceivedEvent.System>) e -> StashRadarClient.onChat(e.getMessage()));
         net.minecraftforge.client.event.AddGuiOverlayLayersEvent.getBus(context.getModBusGroup()).addListener(e -> e.getLayeredDraw().add(
                 net.minecraft.resources.Identifier.fromNamespaceAndPath("stashradar", "hud"),
                 (g, delta) -> com.cosmiclogic.stashradar.client.Hud.render(new com.cosmiclogic.stashradar.client.Draw(g))));
@@ -138,6 +139,14 @@ final class StashRadarForgeClient {
                 e.setCanceled(true);
             }
         });
+        //#if MC >= 1.21
+        // Forge 1.21+: server ("system") messages have their own event.
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.SystemMessageReceivedEvent e) -> {
+            if (StashRadarClient.onChat(e.getMessage())) {
+                e.setCanceled(true);
+            }
+        });
+        //#endif
     }
 
     //#if MC < 1.19

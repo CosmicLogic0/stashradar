@@ -314,11 +314,10 @@ public class ConfigScreen112 extends GuiScreen {
     }
 
     void pressReset() {
-        capture();
-        work.reset();
+        work.reset();   // (not capture(): the boxes still hold the old values)
         work.message = I18n.format("screen.stashradar.config.wasReset");
         work.problem = false;
-        go(page);
+        mc.displayGuiScreen(new ConfigScreen112(parent, work, page));
     }
 
     void pressSave() {
