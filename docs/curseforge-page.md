@@ -81,3 +81,9 @@ Stash Radar is free. Donations keep the mod up to date with fixes, new Minecraft
 
 ## 🎮 Play on the creator's server
 **Logic Survival** (`play.logicsurvival.fyi`) is the survival server run by the maker of this mod. **Heads up:** this mod adds Logic Survival to the **end** of your Multiplayer server list **one time only**. If you delete it, it won't come back, not from this mod and not from any of my other mods. Don't want it at all? Set `addCreatorServer = false` in the config. Modpack makers can turn it off the same way.
+
+---
+
+### 💬 Discord
+
+Questions, bug reports or ideas? Join the CosmicLogic Discord: [**https://discord.gg/xD6zRFZ87P**](https://discord.gg/xD6zRFZ87P)
