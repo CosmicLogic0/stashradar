@@ -24,12 +24,36 @@ final class Glow112 {
 
     static final class Ghost {
         final int id;
+        final String uuid;
         final List<Packet<?>> spawn;
 
-        Ghost(int id, List<Packet<?>> spawn) {
+        Ghost(int id, String uuid, List<Packet<?>> spawn) {
             this.id = id;
+            this.uuid = uuid;
             this.spawn = spawn;
         }
+    }
+
+    static final String TEAM = "stashradar_glow";
+
+    /** Colored glow (1.2.0): a team only this player's game knows about; the server's scoreboard is untouched. */
+    static void color(EntityPlayerMP player, List<String> members, int chatColor) {
+        player.connection.sendPacket(colorPacket(members, chatColor));
+    }
+
+    static Packet<?> colorPacket(List<String> members, int chatColor) {
+        net.minecraft.scoreboard.ScorePlayerTeam team = team();
+        team.getMembershipCollection().addAll(members);
+        team.setColor(net.minecraft.util.text.TextFormatting.fromColorIndex(chatColor & 15));
+        return new net.minecraft.network.play.server.SPacketTeams(team, 0);
+    }
+
+    static void uncolor(EntityPlayerMP player) {
+        player.connection.sendPacket(new net.minecraft.network.play.server.SPacketTeams(team(), 1));
+    }
+
+    private static net.minecraft.scoreboard.ScorePlayerTeam team() {
+        return new net.minecraft.scoreboard.ScorePlayerTeam(new net.minecraft.scoreboard.Scoreboard(), TEAM);
     }
 
     static Ghost build(World world, BlockPos pos) {
@@ -41,7 +65,7 @@ final class Glow112 {
         List<Packet<?>> packets = new ArrayList<>();
         packets.add(new SPacketSpawnMob(shulker));
         packets.add(new SPacketEntityMetadata(shulker.getEntityId(), shulker.getDataManager(), true));
-        return new Ghost(shulker.getEntityId(), packets);
+        return new Ghost(shulker.getEntityId(), shulker.getUniqueID().toString(), packets);
     }
 
     static void show(EntityPlayerMP player, Ghost ghost) {

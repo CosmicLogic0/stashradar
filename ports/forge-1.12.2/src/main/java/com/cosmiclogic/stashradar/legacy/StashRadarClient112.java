@@ -31,12 +31,24 @@ public final class StashRadarClient112 {
         MinecraftForge.EVENT_BUS.register(new StashRadarClient112());
     }
 
+    private static Object syncedConnection;
+
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END || key == null) {
             return;
         }
         Minecraft mc = Minecraft.getMinecraft();
+        // 1.2.0: send my look once per connection to a server that has Stash Radar (Forge tells us its mod list).
+        Object connection = mc.getConnection();
+        if (connection == null) {
+            syncedConnection = null;
+            Hud112.current = null;
+        } else if (connection != syncedConnection && mc.player != null) {
+            syncedConnection = connection;
+            sync(mc);
+        }
+        ClientTest112.tick(mc);
         while (key.isPressed()) {
             if (mc.currentScreen == null && mc.player != null) {
                 mc.displayGuiScreen(new SearchScreen112());
@@ -53,8 +65,53 @@ public final class StashRadarClient112 {
         }
     }
 
+    /** True if the server we're on has Stash Radar (its Forge mod list, sent when joining). */
+    static boolean serverHasMod(Minecraft mc) {
+        try {
+            if (mc.isSingleplayer()) {
+                return true;
+            }
+            net.minecraftforge.fml.common.network.handshake.NetworkDispatcher d =
+                    net.minecraftforge.fml.common.network.handshake.NetworkDispatcher.get(mc.getConnection().getNetworkManager());
+            return d != null && d.getModList() != null && d.getModList().containsKey("stashradar");
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** Sends my look to the server (silent); also tells it this game can show the HUD. */
+    static void sync(Minecraft mc) {
+        if (mc.player == null || !serverHasMod(mc)) {
+            return;
+        }
+        String data = com.cosmiclogic.stashradar.StashRadarSettings.encode(com.cosmiclogic.stashradar.StashRadar.clientConfig().look);
+        mc.player.sendChatMessage("/find settings sync " + (data.isEmpty() ? "-" : data));
+    }
+
+    @SubscribeEvent
+    public void onChat(net.minecraftforge.client.event.ClientChatReceivedEvent event) {
+        if (event.getMessage() instanceof net.minecraft.util.text.TextComponentTranslation
+                && Hud112.accept(((net.minecraft.util.text.TextComponentTranslation) event.getMessage()).getKey())) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public void onOverlay(net.minecraftforge.client.event.RenderGameOverlayEvent.Post event) {
+        if (event.getType() == net.minecraftforge.client.event.RenderGameOverlayEvent.ElementType.ALL) {
+            Hud112.render();
+        }
+    }
+
     /** {@code query} is what follows "/find " (an item id or name "text"). */
     static void search(Minecraft mc, String query, int range) {
+        if (!com.cosmiclogic.stashradar.StashRadar.clientConfig().rememberSearches) {
+            lastSearch = "find " + query + " " + range;
+            if (mc.player != null) {
+                mc.player.sendChatMessage("/" + lastSearch);
+            }
+            return;
+        }
         List<String> list = recent();
         list.remove(query);
         list.add(0, query);
@@ -74,6 +131,9 @@ public final class StashRadarClient112 {
     }
 
     static List<String> recent() {
+        if (!com.cosmiclogic.stashradar.StashRadar.clientConfig().rememberSearches) {
+            return new ArrayList<>();
+        }
         if (recent == null) {
             recent = new ArrayList<>();
             try {
@@ -93,6 +153,9 @@ public final class StashRadarClient112 {
     }
 
     private static void save() {
+        if (!com.cosmiclogic.stashradar.StashRadar.clientConfig().rememberSearches) {
+            return;
+        }
         try {
             Files.write(file(), recent(), StandardCharsets.UTF_8);
         } catch (Exception ignored) {

@@ -28,6 +28,7 @@ public class SearchScreen112 extends GuiScreen {
     private static final int[] RANGES = {8, 16, 24, 32, 48, 64};
     private static final int RANGE_BUTTON = 1;
     private static final int TEXT_BUTTON = 2;
+    private static final int SETTINGS_BUTTON = 3;
 
     /** Remembered between openings. */
     private static String lastQuery = "";
@@ -90,6 +91,8 @@ public class SearchScreen112 extends GuiScreen {
         buttonList.add(rangeButton);
         textButton = new GuiButton(TEXT_BUTTON, left, 56, LIST_WIDTH, 20, "");
         buttonList.add(textButton);
+        buttonList.add(new GuiButton(SETTINGS_BUTTON, Math.min(width - 64, left + LIST_WIDTH + 4), 32, 60, 20,
+                I18n.format("screen.stashradar.settings")));
         refresh();
     }
 
@@ -109,6 +112,10 @@ public class SearchScreen112 extends GuiScreen {
 
     @Override
     protected void actionPerformed(GuiButton button) {
+        if (button.id == SETTINGS_BUTTON) {
+            mc.displayGuiScreen(new ConfigScreen112(this));
+            return;
+        }
         if (button.id == RANGE_BUTTON) {
             int next = RANGES[0];
             for (int r : RANGES) {

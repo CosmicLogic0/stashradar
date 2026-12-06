@@ -3,6 +3,7 @@ package com.cosmiclogic.stashradar.legacy;
 import com.cosmiclogic.stashradar.StashRadar;
 import com.cosmiclogic.stashradar.StashRadarConfig;
 import com.cosmiclogic.stashradar.StashRadarRules;
+import com.cosmiclogic.stashradar.StashRadarSettings;
 import net.minecraft.item.ItemStack;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
@@ -58,6 +59,10 @@ public class FindCommand112 extends CommandBase {
             help(sender);
             return;
         }
+        if (args[0].equalsIgnoreCase("settings")) {
+            Settings112.run(sender, Arrays.copyOfRange(args, 1, args.length));
+            return;
+        }
         if (args[0].startsWith("#")) {
             sender.sendMessage(Text112.prefix().appendSibling(Text112.of("Item tags need Minecraft 1.13 or newer. Try /find name <text>.", TextFormatting.GRAY)));
             return;
@@ -99,9 +104,16 @@ public class FindCommand112 extends CommandBase {
         List<ContainerSearch112.Hit> hits = ContainerSearch112.search(player.getServerWorld(), eye, match, range,
                 config.containers, config.searchInsideItems, config.searchItemFrames);
         int ender = config.searchEnderChest ? ContainerSearch112.count(player.getInventoryEnderChest(), match, config.searchInsideItems) : 0;
+        StashRadarSettings.Look look = StashRadarSettings.effective(config, StashRadar.players().get(player.getUniqueID()));
+        TextFormatting accent = Text112.accent(look.chat);
         if (hits.isEmpty()) {
             Highlighter112.stop(player);
-            ITextComponent msg = Text112.prefix()
+            Settings112.hud(player, name, 0, hits, 0);
+            Settings112.sound(player, look, false);
+            if (!look.chatResults) {
+                return;
+            }
+            ITextComponent msg = Text112.prefix(accent)
                     .appendSibling(Text112.of("No ", TextFormatting.GRAY))
                     .appendSibling(Text112.of(name, TextFormatting.WHITE))
                     .appendSibling(Text112.of(" in containers within " + range + " blocks.", TextFormatting.GRAY));
@@ -119,13 +131,27 @@ public class FindCommand112 extends CommandBase {
             total += hit.count;
         }
         ContainerSearch112.Hit nearest = hits.get(0);
-        ITextComponent msg = Text112.prefix()
-                .appendSibling(Text112.of("Found ", TextFormatting.GREEN))
+        List<BlockPos> shown = new ArrayList<>();
+        for (ContainerSearch112.Hit hit : hits) {
+            if (shown.size() >= Math.max(1, config.maxHighlights)) {
+                break;
+            }
+            shown.add(hit.pos);
+        }
+        Highlighter112.show(player, shown, Math.max(1, look.seconds),
+                new Highlighter112.Plan(look, config.maxParticlesPerUpdate, config.updateMillis));
+        Settings112.hud(player, name, total, hits, look.seconds);
+        Settings112.sound(player, look, true);
+        if (!look.chatResults) {
+            return;
+        }
+        ITextComponent msg = Text112.prefix(accent)
+                .appendSibling(Text112.of("Found ", accent))
                 .appendSibling(Text112.of(total + " " + name, TextFormatting.WHITE))
-                .appendSibling(Text112.of(" in ", TextFormatting.GREEN))
+                .appendSibling(Text112.of(" in ", accent))
                 .appendSibling(Text112.of(String.valueOf(hits.size()), TextFormatting.WHITE))
-                .appendSibling(Text112.of(hits.size() == 1 ? " container. " : " containers. ", TextFormatting.GREEN))
-                .appendSibling(Text112.of("Nearest: ", TextFormatting.GREEN))
+                .appendSibling(Text112.of(hits.size() == 1 ? " container. " : " containers. ", accent))
+                .appendSibling(Text112.of("Nearest: ", accent))
                 .appendSibling(Text112.of(Math.round(nearest.distance) + " blocks " + ContainerSearch112.direction(eye, nearest.pos), TextFormatting.WHITE));
         sender.sendMessage(msg);
         for (int i = 0; i < Math.min(3, hits.size()); i++) {
@@ -141,16 +167,6 @@ public class FindCommand112 extends CommandBase {
         if (ender > 0) {
             sender.sendMessage(Text112.of(" Also " + ender + " in your ender chest.", TextFormatting.LIGHT_PURPLE));
         }
-
-        List<BlockPos> shown = new ArrayList<>();
-        for (ContainerSearch112.Hit hit : hits) {
-            if (shown.size() >= Math.max(1, config.maxHighlights)) {
-                break;
-            }
-            shown.add(hit.pos);
-        }
-        Highlighter112.show(player, shown, Math.max(1, config.highlightSeconds),
-                Highlighter112.parseColor(config.highlightColor, 0x3CFF7A), config.glowThroughWalls);
     }
 
     static void help(ICommandSender sender) {
@@ -171,9 +187,12 @@ public class FindCommand112 extends CommandBase {
     @Override
     public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args, @Nullable BlockPos targetPos) {
         if (args.length == 1) {
-            List<String> out = new ArrayList<>(getListOfStringsMatchingLastWord(args, "help", "name"));
+            List<String> out = new ArrayList<>(getListOfStringsMatchingLastWord(args, "help", "name", "settings"));
             out.addAll(getListOfStringsMatchingLastWord(args, Item.REGISTRY.getKeys()));
             return out;
+        }
+        if (args[0].equalsIgnoreCase("settings")) {
+            return getListOfStringsMatchingLastWord(args, Settings112.suggestions(args));
         }
         return Collections.emptyList();
     }

@@ -159,6 +159,27 @@ final class SelfTest112 {
             expect(problems, "/find help runs", 1, server.getCommandManager().executeCommand(server, "find help") > 0 ? 1 : 0);
             checks++;
             expect(problems, "/stashradar help runs", 1, server.getCommandManager().executeCommand(server, "stashradar help") > 0 ? 1 : 0);
+
+            // 1.2.0: every setting (works, bad value -> default, reset), files, limits, themes (shared checks).
+            com.cosmiclogic.stashradar.StashRadarSettingsTest st = com.cosmiclogic.stashradar.StashRadarSettingsTest.run(
+                    com.cosmiclogic.logiclib.platform.Services.PLATFORM.getConfigDir());
+            checks += st.checks();
+            problems.addAll(st.problems());
+            com.cosmiclogic.stashradar.StashRadarSettings.Look look = com.cosmiclogic.stashradar.StashRadarSettings.effective(
+                    new com.cosmiclogic.stashradar.StashRadarConfig(), new java.util.HashMap<String, String>());
+            Highlighter112.Plan plan = new Highlighter112.Plan(look, 480, 500);
+            checks++;
+            expect(problems, "default plan is 1.1.0's (dust, every 10 ticks)", 1, "dust".equals(plan.particle) && plan.everyTicks == 10
+                    && plan.rgb == 0x3CFF7A && plan.glowColor == 0xFFFFFF ? 1 : 0);
+            for (String type : com.cosmiclogic.stashradar.StashRadarSettings.PARTICLES) {
+                checks++;
+                expect(problems, "particle " + type + " has a 1.12.2 particle", 1, Highlighter112.particle(type) != null ? 1 : 0);
+            }
+            checks++;
+            expect(problems, "glow color team packet", 1, Glow112.colorPacket(java.util.Collections.singletonList("x"), 6) != null ? 1 : 0);
+            checks++;
+            expect(problems, "/find settings works from the console (players only message)", 1,
+                    server.getCommandManager().executeCommand(server, "find settings") > 0 ? 1 : 0);
         } catch (Throwable t) {
             problems.add("exception " + t);
         } finally {

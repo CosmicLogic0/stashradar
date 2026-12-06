@@ -1,5 +1,6 @@
 package com.cosmiclogic.stashradar.legacy;
 
+import com.cosmiclogic.stashradar.StashRadarSettings;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.EnumParticleTypes;
@@ -28,19 +29,74 @@ public final class Highlighter112 {
     static final double GLOW_MIN_DISTANCE = 5.5;
     static final int POINT_BUDGET = 480;
 
+    /** How a highlight is drawn (1.2.0), worked out from the player's look; also read by the self-tests. */
+    public static final class Plan {
+        public final String style;
+        public final String particle;
+        public final int rgb;
+        public final double spacing;
+        public final int budget;
+        public final int everyTicks;
+        public final boolean glow;
+        public final int glowColor;
+        public volatile int lastPoints;
+
+        public Plan(StashRadarSettings.Look look, int budget, int updateMillis) {
+            this.style = look.style;
+            this.particle = available(look.particle);
+            this.rgb = look.outline;
+            this.spacing = "lines".equals(look.style) ? StashRadarSettings.LINE_SPACING : look.spacing;
+            this.budget = budget;
+            this.everyTicks = Math.max(5, Math.round(updateMillis / 50f));
+            this.glow = look.glowThroughWalls;
+            this.glowColor = look.glow;
+        }
+    }
+
+    /** 1.12.2 has no soul flame, glow or spark particles: those are drawn as dust. Dust size is fixed here. */
+    public static String available(String type) {
+        if (type == null) {
+            return "dust";
+        }
+        switch (type) {
+            case "end_rod":
+            case "flame":
+            case "happy_villager":
+            case "crit":
+                return type;
+            default:
+                return "dust";
+        }
+    }
+
+    static EnumParticleTypes particle(String type) {
+        switch (available(type)) {
+            case "end_rod": return EnumParticleTypes.END_ROD;
+            case "flame": return EnumParticleTypes.FLAME;
+            case "happy_villager": return EnumParticleTypes.VILLAGER_HAPPY;
+            case "crit": return EnumParticleTypes.CRIT;
+            default: return EnumParticleTypes.REDSTONE;
+        }
+    }
+
     private static final class Highlight {
         final int dimension;
         final List<BlockPos> positions;
         final float r, g, b;
         final long endMillis;
         final boolean glow;
+        final Plan plan;
+        boolean teamSent;
+        int ticks;
         final Map<BlockPos, Glow112.Ghost> ghosts = new HashMap<>();
         final Set<BlockPos> shown = new HashSet<>();
 
-        Highlight(int dimension, List<BlockPos> positions, int rgb, long endMillis, boolean glow) {
+        Highlight(int dimension, List<BlockPos> positions, Plan plan, long endMillis) {
             this.dimension = dimension;
             this.positions = positions;
-            this.glow = glow;
+            this.plan = plan;
+            this.glow = plan.glow;
+            int rgb = plan.rgb;
             // Redstone dust uses red 0 as "default red", so never send exactly 0.
             this.r = Math.max(0.001f, ((rgb >> 16) & 0xFF) / 255f);
             this.g = ((rgb >> 8) & 0xFF) / 255f;
@@ -52,14 +108,20 @@ public final class Highlighter112 {
     private static final Map<UUID, Highlight> ACTIVE = new ConcurrentHashMap<>();
     private int ticks;
 
-    public static void show(EntityPlayerMP player, List<BlockPos> positions, int seconds, int rgb, boolean glow) {
+    public static void show(EntityPlayerMP player, List<BlockPos> positions, int seconds, Plan plan) {
         stop(player);
         if (positions.isEmpty()) {
             return;
         }
-        ACTIVE.put(player.getUniqueID(), new Highlight(player.dimension, new ArrayList<>(positions), rgb,
-                System.currentTimeMillis() + seconds * 1000L, glow));
+        ACTIVE.put(player.getUniqueID(), new Highlight(player.dimension, new ArrayList<>(positions), plan,
+                System.currentTimeMillis() + seconds * 1000L));
         draw(player, ACTIVE.get(player.getUniqueID()));
+    }
+
+    /** The plan of the player's current highlight, or null. */
+    public static Plan current(EntityPlayerMP player) {
+        Highlight h = ACTIVE.get(player.getUniqueID());
+        return h == null ? null : h.plan;
     }
 
     /** Ends the player's highlight and takes the glow away. */
@@ -79,6 +141,9 @@ public final class Highlighter112 {
         h.shown.clear();
         try {
             Glow112.hide(player, ids);
+            if (h.teamSent) {
+                Glow112.uncolor(player);
+            }
         } catch (Throwable ignored) {
             // the player just left
         }
@@ -86,7 +151,7 @@ public final class Highlighter112 {
 
     @SubscribeEvent
     public void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || ACTIVE.isEmpty() || ++ticks % 10 != 0) {
+        if (event.phase != TickEvent.Phase.END || ACTIVE.isEmpty() || ++ticks % 5 != 0) {
             return;
         }
         MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
@@ -106,16 +171,26 @@ public final class Highlighter112 {
                 }
                 continue;
             }
-            draw(player, h);
+            h.ticks += 5;
+            if (h.ticks >= h.plan.everyTicks) {
+                h.ticks = 0;
+                draw(player, h);
+            }
         }
     }
 
     private static void draw(EntityPlayerMP player, Highlight h) {
         WorldServer world = player.getServerWorld();
-        int perEdge = Math.max(1, Math.min(6, (POINT_BUDGET / Math.max(1, h.positions.size()) - 8) / 12));
-        for (BlockPos pos : h.positions) {
-            box(player, world, h, pos, perEdge);
-            if (h.glow) {
+        int points = 0;
+        if (!"off".equals(h.plan.style)) {
+            int perEdge = StashRadarSettings.perEdge(h.plan.spacing, h.positions.size(), h.plan.budget);
+            for (BlockPos pos : h.positions) {
+                points += box(player, world, h, pos, perEdge);
+            }
+        }
+        h.plan.lastPoints = points;
+        if (h.glow) {
+            for (BlockPos pos : h.positions) {
                 glow(player, world, h, pos);
             }
         }
@@ -129,6 +204,19 @@ public final class Highlighter112 {
                 if (ghost == null) {
                     ghost = Glow112.build(world, pos);
                     h.ghosts.put(pos, ghost);
+                }
+                if (!h.teamSent && h.plan.glowColor != 0xFFFFFF) {
+                    List<String> members = new ArrayList<>();
+                    for (BlockPos p : h.positions) {
+                        Glow112.Ghost g = h.ghosts.get(p);
+                        if (g == null) {
+                            g = Glow112.build(world, p);
+                            h.ghosts.put(p, g);
+                        }
+                        members.add(g.uuid);
+                    }
+                    Glow112.color(player, members, StashRadarSettings.nearestChatColor(h.plan.glowColor));
+                    h.teamSent = true;
                 }
                 Glow112.show(player, ghost);
                 h.shown.add(pos);
@@ -157,11 +245,18 @@ public final class Highlighter112 {
         return points;
     }
 
-    private static void box(EntityPlayerMP player, WorldServer world, Highlight h, BlockPos pos, int perEdge) {
-        for (double[] p : outline(pos, perEdge)) {
-            // count 0 + speed 1: the offsets are the dust color (r, g, b).
-            world.spawnParticle(player, EnumParticleTypes.REDSTONE, true, p[0], p[1], p[2], 0, h.r, h.g, h.b, 1.0);
+    private static int box(EntityPlayerMP player, WorldServer world, Highlight h, BlockPos pos, int perEdge) {
+        List<double[]> points = outline(pos, perEdge);
+        EnumParticleTypes type = particle(h.plan.particle);
+        for (double[] p : points) {
+            if (type == EnumParticleTypes.REDSTONE) {
+                // count 0 + speed 1: the offsets are the dust color (r, g, b).
+                world.spawnParticle(player, type, true, p[0], p[1], p[2], 0, h.r, h.g, h.b, 1.0);
+            } else {
+                world.spawnParticle(player, type, true, p[0], p[1], p[2], 1, 0, 0, 0, 0);
+            }
         }
+        return points.size();
     }
 
     public static int parseColor(String hex, int fallback) {
