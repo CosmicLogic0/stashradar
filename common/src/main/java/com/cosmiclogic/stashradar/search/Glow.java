@@ -86,7 +86,27 @@ public final class Glow {
 
 
         team.setColor(net.minecraft.ChatFormatting.getById(chatColor));
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         return team.getColor() == net.minecraft.ChatFormatting.GOLD;
+
 
     }
 

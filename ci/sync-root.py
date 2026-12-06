@@ -13,8 +13,17 @@ def cmp(a, b):
     n = max(len(a), len(b)); a = a + (0,) * (n - len(a)); b = b + (0,) * (n - len(b))
     return (a > b) - (a < b)
 
+# Loader terms, like ports/shared.gradle. The root project is Forge + NeoForge 1.21.1 (never Fabric, never Java 8);
+# FORGE / NEOFORGE are only known inside the loader's own folder.
+FLAGS = {'FABRIC': False, 'JAVA8': False}
+
 def term(t):
-    m = re.fullmatch(r'MC\s*(>=|<=|>|<|==|!=)\s*([\d.]+)', t.strip())
+    t = t.strip()
+    if t.startswith('!'):
+        return not term(t[1:])
+    if t in FLAGS:
+        return FLAGS[t]
+    m = re.fullmatch(r'MC\s*(>=|<=|>|<|==|!=)\s*([\d.]+)', t)
     if not m:
         raise SystemExit('unknown term: ' + t)
     c = cmp(MC, ver(m.group(2)))
@@ -53,6 +62,9 @@ def copy(src, dst):
 
 pkg = 'com/cosmiclogic/stashradar'
 for d, src in [('common', 'ports/src/common'), ('neoforge', 'ports/src/neoforge'), ('forge', 'ports/src/forge')]:
+    FLAGS.pop('FORGE', None); FLAGS.pop('NEOFORGE', None)
+    if d != 'common':
+        FLAGS['FORGE'] = d == 'forge'; FLAGS['NEOFORGE'] = d == 'neoforge'
     dst = f'{d}/src/main/java'
     if d == 'common':
         shutil.rmtree(os.path.join(dst, pkg), ignore_errors=True)
