@@ -102,7 +102,13 @@ jobs:
           else echo "::error::LogicLib has no jar for $L ${{ matrix.mc }} yet"; exit 1; fi
           # Fabric API (required on Fabric): the same build the jar was compiled against, for the server and client tests.
           case "${{ matrix.loader }}" in fabric*) FAPI="${{ steps.v.outputs.fapi }}"
-              curl -fsSL -o "libs/fabric-api-$FAPI.jar" "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/$FAPI/fabric-api-$FAPI.jar"
+              case "${{ matrix.mc }}" in
+                1.16.5|1.18.2)   # Maven's jar for these old versions has no bundled modules; use the one players download
+                  U=$(curl -fsSL "https://api.modrinth.com/v2/project/fabric-api/version?game_versions=%5B%22${{ matrix.mc }}%22%5D&loaders=%5B%22fabric%22%5D" | python3 -c 'import json,sys; v=json.load(sys.stdin)[0]; f=[x for x in v["files"] if x.get("primary")] or v["files"]; print(f[0]["url"])')
+                  echo "Fabric API from Modrinth: $U"; curl -fsSL -o "libs/fabric-api-$FAPI.jar" "$U" ;;
+                *) curl -fsSL -o "libs/fabric-api-$FAPI.jar" "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/$FAPI/fabric-api-$FAPI.jar" ;;
+              esac
+              echo "Fabric API bundled modules: $(unzip -l "libs/fabric-api-$FAPI.jar" | grep -c "META-INF/jars/" || true)"
               echo "fapijar=libs/fabric-api-$FAPI.jar" >> "$GITHUB_OUTPUT" ;; esac
           echo "LogicLib $J from $SRC"; echo "src=$SRC" >> "$GITHUB_OUTPUT"; echo "jar=libs/$J" >> "$GITHUB_OUTPUT"
       - name: Build
