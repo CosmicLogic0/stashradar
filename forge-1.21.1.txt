@@ -1,0 +1,1 @@
+PASS build+server(self-test)+restart(broken+old+bad-value config)+client+settings-test+creator-server+clean-logs (1.21.1-52.1.21, LogicLib from dist)

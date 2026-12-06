@@ -1,0 +1,7 @@
+FAIL build=success server=success restart=failure client=success settings-test=success creator-server=success client-log=success (0.20.1, LogicLib from dist)
+--- restart ---
+[22:04:40] [Server thread/WARN]: Stash Radar: bad setting in stashradar-selftest-players.json for 00000000-0000-0001-0000-000000000001: using the default for [particleSize = 99 isn't valid (0.3 to 4.0)]
+[22:04:40] [Server thread/WARN]: Stash Radar: bad setting in stashradar-selftest-players.json for not-a-uuid: using the default for [x isn't a setting]
+[22:04:40] [Server thread/WARN]: Stash Radar self-test check FAILED: exception java.lang.NoSuchMethodError: net.minecraft.class_268.method_1202()Lnet/minecraft/class_124;
+[22:04:40] [Server thread/WARN]: Stash Radar self-test FAILED (1 of 192)
+::error::Expected log line not found: Stash Radar self-test PASSED
