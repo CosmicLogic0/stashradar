@@ -86,7 +86,27 @@ public final class Glow {
         return c instanceof Enum && ((Enum<?>) c).name().equals("GOLD");
         //#else
         team.setColor(net.minecraft.ChatFormatting.getById(chatColor));
+        //#if MC < 1.17
+        //#if FABRIC
+        // Fabric removes client-only methods from the server; PlayerTeam.getColor() is one of them before 1.17.
+        Object color = null;
+        for (java.lang.reflect.Field f : net.minecraft.world.scores.PlayerTeam.class.getDeclaredFields()) {
+            if (f.getType() == net.minecraft.ChatFormatting.class) {
+                try {
+                    f.setAccessible(true);
+                    color = f.get(team);
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    return false;
+                }
+            }
+        }
+        return color == net.minecraft.ChatFormatting.GOLD;
+        //#else
         return team.getColor() == net.minecraft.ChatFormatting.GOLD;
+        //#endif
+        //#else
+        return team.getColor() == net.minecraft.ChatFormatting.GOLD;
+        //#endif
         //#endif
     }
 
