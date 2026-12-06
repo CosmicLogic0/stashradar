@@ -26,6 +26,6 @@ forge112 1.12.2   # ports/forge-1.12.2 (RetroFuturaGradle, own 1.12.2 source)
 #fabric 1.19.2
 #fabric 1.18.2
 #fabric 1.16.5
-#fabric26 26.3
-#fabric26 26.2
-#fabric26 26.1.2
+fabric26 26.3
+fabric26 26.2
+fabric26 26.1.2
