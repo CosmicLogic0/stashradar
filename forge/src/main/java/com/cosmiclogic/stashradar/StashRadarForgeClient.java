@@ -77,9 +77,12 @@ final class StashRadarForgeClient {
                 () -> new ConfigScreenHandler.ConfigScreenFactory((mc, parent) -> new ConfigScreen(parent)));
         commonHooks();
 
-        FMLJavaModLoadingContext.get().getModEventBus().addListener((net.minecraftforge.client.event.AddGuiOverlayLayersEvent e) ->
-                e.getLayeredDraw().add(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("stashradar", "hud"),
-                        (g, delta) -> com.cosmiclogic.stashradar.client.Hud.render(new com.cosmiclogic.stashradar.client.Draw(g))));
+        try {
+            hudLayer();
+        } catch (Throwable t) {
+            // AddGuiOverlayLayersEvent arrived during Forge 52.1: on older 1.21.1 Forge everything but the HUD works.
+            com.cosmiclogic.stashradar.StashRadar.LOG.info("Stash Radar: the results HUD needs a newer Forge for 1.21.1 ({})", t.toString());
+        }
 
 
 
@@ -110,6 +113,14 @@ final class StashRadarForgeClient {
 
 
     }
+
+
+    private static void hudLayer() {
+        FMLJavaModLoadingContext.get().getModEventBus().addListener((net.minecraftforge.client.event.AddGuiOverlayLayersEvent e) ->
+                e.getLayeredDraw().add(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("stashradar", "hud"),
+                        (g, delta) -> com.cosmiclogic.stashradar.client.Hud.render(new com.cosmiclogic.stashradar.client.Draw(g))));
+    }
+
 
     /** Client tick and chat hooks (1.2.0), the same on Forge 1.16.5 - 1.21.1. */
     private static void commonHooks() {
