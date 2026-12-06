@@ -4,6 +4,8 @@
 
 ⚠️ Requires [LogicLib](https://www.curseforge.com/minecraft/mc-mods/logiclib)
 
+**Forge · NeoForge · Fabric · Paper plugin**
+
 You know the diamonds are *somewhere*. Twenty chests, three barrels and a wall of shulker boxes later, you still haven't found them. **Stash Radar finds them for you.** Type the item, and every nearby container that has it lights up.
 
 ---
@@ -33,8 +35,17 @@ The server reads what's really inside the containers. Your game never sends a li
 ### 🌍 Players without the mod can use it too
 On a server with Stash Radar, anyone can type `/find diamond`, even with a vanilla client. Tab-complete suggests item names and tags. `/find help` explains everything in the game. If you join a server **without** Stash Radar, the search screen tells you so.
 
+### 🎨 Make it yours (new in 1.2.0)
+Every player picks their **own look**: outline, glow and chat colors (any hex code like `#FF8800`, or a theme, including a **color-blind safe** one), the **particle** (dust, end rod, flame, soul flame, happy villager, crit, glow, spark), its **size** and **spacing**, how long the highlight stays, or **thin lines** instead, or no outline at all. Turn on a **sound** with your own volume. All of it works without the mod too: `/find settings` shows a clickable menu in chat.
+
+### 📊 Results HUD
+Turn on a small panel that shows what you found, how many, the nearest one's distance and direction, and the time left. Pick the corner, offset, size, background and see-through level, which lines show, or a compact one-line mode.
+
+### 🖥️ Settings screen with a live preview
+Mods → Stash Radar → Config (on Fabric: Mod Menu), or **Settings** in the search screen. Change anything and see it right away in the preview: the outline, the glow, the chat answer and the HUD. **Reset to defaults** puts everything back.
+
 ### ⚙️ You decide the rules
-Range, max range, cooldown, who can use it, which containers are searched, highlight time and color, item frames, ender chest, glow: all in `config/stashradar.json`, or in the **settings screen** (Mods → Stash Radar → Config, or **Settings** in the search screen). It only searches chunks that are already loaded, so it never slows the server down by loading the world.
+Range, max range, cooldown, who can use it, which containers are searched, the default look for everyone, how often outlines are redrawn, the particle limit, the longest highlight players may pick, and whether players may pick their own look at all: all in `config/stashradar.json`, or in the settings screen for single-player and LAN worlds. A bad value never breaks anything: that one setting goes back to its default and the log says why. It only searches chunks that are already loaded, so it never slows the server down by loading the world.
 
 ## 🎮 Controls
 - **K**: open the search screen
@@ -42,14 +53,16 @@ Range, max range, cooldown, who can use it, which containers are searched, highl
 - `/find diamond` or `/find diamond 32`: search from chat (everyone, vanilla clients too)
 - `/find name sword`: search item names
 - `/find #logs`: search a tag (Minecraft 1.13+)
+- `/find settings`: your own colors, particles and sounds (clickable, works without the mod)
 - `/find help`: all of the above, in the game
 - `/stashradar reload`: reload the config (operators)
 
 ## 📦 Requirements
 - **Forge:** Minecraft 1.12.2, 1.16.5, 1.18.2, 1.19.2, 1.20.1, 1.21.1, 1.21.11, 26.1.2, 26.2, 26.3
 - **NeoForge:** Minecraft 1.20.1, 1.21.1, 1.21.11, 26.1.2, 26.2, 26.3
+- **Fabric:** Minecraft 1.16.5, 1.18.2, 1.19.2, 1.20.1, 1.21.1, 1.21.11, 26.1.2, 26.2, 26.3. Needs **[Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api)**. The settings screen opens from [Mod Menu](https://www.curseforge.com/minecraft/mc-mods/modmenu) (optional) or the search screen.
 - Every version is tested in a real game and on a real server before it goes up.
-- **Minecraft 1.12.2:** no item tags (Minecraft added them in 1.13) and no settings screen (edit the config file).
+- **Minecraft 1.12.2:** no item tags (Minecraft added them in 1.13), and particles have one size there.
 - **Running a Paper server?** Get **Stash Radar Plugin** here: https://www.curseforge.com/minecraft/bukkit-plugins/stash-radar
 - **Requires [LogicLib](https://www.curseforge.com/minecraft/mc-mods/logiclib)** (shared code for my mods). The mod won't start without it.
 - Install on the **server** for searching. Install on the **client** too for the search screen (K). Singleplayer: just install it.

@@ -1,3 +1,25 @@
+## Stash Radar 1.2.0: make it yours
+
+### New
+- **Fabric:** Stash Radar now runs on Fabric too (Minecraft 1.16.5 to 26.3), next to Forge and NeoForge. Needs Fabric API and LogicLib. On Fabric the settings screen opens from Mod Menu (optional) or the search screen.
+- **Your own look:** every player picks their own colors, outline and sounds. The server stores them, so they follow you on that server. It works without the mod too: `/find settings` shows a clickable menu in chat.
+- **Colors:** outline, glow, chat and HUD colors, each as a hex code (`#FF8800`) or from 7 themes: Radar (default), **Color-blind safe** (orange and sky blue, easy to tell apart for every common kind of color blindness), High contrast, Ocean, Sunset, Berry and Mono.
+- **Outline:** choose the particle (dust, end rod, flame, soul flame, happy villager, crit, glow, spark), its size and spacing, and how long the highlight stays. Or use **lines** (thin solid edges) or turn the outline **off** (glow and chat only).
+- **Colored glow:** the glow through walls takes your glow color (Minecraft shows the nearest of its 16 colors).
+- **Results HUD** (off by default): a small panel with the item, how many, the nearest one's distance and direction, and the time left. Pick the corner and offset, size, background and see-through level, which lines show, and a compact one-line mode. Needs the mod on the server too.
+- **Sound:** a short sound when results come in, with a volume setting (off by default; only you hear it).
+- **Settings screen** with pages, a **live preview** (outline, glow, chat answer and HUD) and **Reset to defaults**: Mods → Stash Radar → Config, or **Settings** in the search screen. Now on 1.12.2 too.
+- **Server owner limits:** how often outlines are redrawn, the most particles per redraw, the longest highlight a player may pick, the glow switch, and whether players may choose their own look at all.
+- On/off switches for the chat answer, recent searches, the glow, item frames, ender chest and searching inside items.
+
+### Improved
+- Values written as text that mean the right thing (`"20"`, `"off"`) are now understood, and an out-of-range value (like a range of 0) gives a warning in the log instead of being changed silently.
+- Old configs keep working unchanged, and every default is exactly the same as in 1.1.0.
+- Tests: every setting is now tested on every Minecraft version and loader, in a real server and in the real game (works, a bad value falls back to the default, reset works).
+
+### Fixed
+- One wrong-typed value in `config/stashradar.json` (for example `"range": "abc"`) made the whole file reset to the defaults. Now only that setting goes back to its default, with a warning saying which one and why; the rest of your settings stay.
+
 ## Stash Radar 1.1.0
 
 ### New
