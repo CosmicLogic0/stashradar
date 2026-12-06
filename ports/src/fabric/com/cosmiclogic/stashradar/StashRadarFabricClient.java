@@ -40,11 +40,11 @@ public class StashRadarFabricClient implements ClientModInitializer {
         net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((g, delta) -> Hud.render(new Draw(g)));
         //#endif
 
-        //#if MC >= 1.19
+        //#if MC >= 1.19.3
         // false = don't show it: Stash Radar's hidden HUD data
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.ALLOW_GAME.register(
                 (message, overlay) -> !StashRadarClient.onChat(message));
         //#endif
-        // (1.16.5 / 1.18.2: a small mixin does the same, see mixin/ChatComponentMixin)
+        // (1.16.5 / 1.18.2 / 1.19.2: a small mixin does the same, see mixin/ChatComponentMixin)
     }
 }

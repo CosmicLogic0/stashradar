@@ -49,7 +49,7 @@ processResources.dependsOn 'srAssets'
 tasks.matching { it.name == 'sourcesJar' }.configureEach { dependsOn 'srSources', 'srAssets' }
 
 def mcdep = project.findProperty('mc_dep') ?: mcv
-def mixins = vrCmp(mcv, '1.19') < 0   // the chat hook needs a mixin only before Fabric API had a message event
+def mixins = vrCmp(mcv, '1.19.3') < 0   // the chat hook needs a mixin only before Fabric API had a message event
 processResources {
     def props = ['version': project.version, 'mcdep': mcdep, 'java': javaVer, 'logiclib': project.logiclib_version,
                  'mixins': mixins ? '"mixins": ["stashradar.mixins.json"],' : '',
