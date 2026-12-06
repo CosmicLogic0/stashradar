@@ -1,13 +1,11 @@
 package com.cosmiclogic.stashradar.search;
 
+import com.cosmiclogic.stashradar.StashRadarSettings;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-
-import org.joml.Vector3f;
-
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -22,7 +20,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Outlines the found containers with dust particles that only the searching player receives, so it
+ * Outlines the found containers with particles (the player's chosen type) that only the searching player receives, so it
  * works for players without the mod too. Far-away results also get a glowing outline through walls
  * (see {@link Glow}). A tiny timer thread asks the server thread to redraw every half second until the
  * highlight time runs out (no loader-specific tick events needed).
@@ -31,28 +29,59 @@ public final class Highlighter {
 
     /** Within this distance (blocks) the glow is taken away again, so the player can open the container. */
     static final double GLOW_MIN_DISTANCE = 5.5;
-    /** Particles per redraw for all outlines together (keeps the connection light). */
-    static final int POINT_BUDGET = 480;
+    /** How a highlight is drawn, worked out once from the player's look (also read by the self-test). */
+    public static final class Plan {
+        public final String style;
+        public final String particle;
+        public final int rgb;
+        public final float size;
+        public final double spacing;
+        public final int budget;
+        public final long everyMillis;
+        public final boolean glow;
+        public final int glowColor;
+        final ParticleOptions options;
+        /** Particles sent in the last redraw (self-test). */
+        public volatile int lastPoints;
+        public volatile int draws;
+
+        public Plan(StashRadarSettings.Look look, int budget, long everyMillis) {
+            this.style = look.style;
+            this.particle = Particles.available(look.particle);
+            boolean lines = "lines".equals(look.style);
+            this.rgb = look.outline;
+            this.size = (float) (lines && "dust".equals(particle) ? StashRadarSettings.LINE_SIZE : look.size);
+            this.spacing = lines ? StashRadarSettings.LINE_SPACING : look.spacing;
+            this.budget = budget;
+            this.everyMillis = everyMillis;
+            this.glow = look.glowThroughWalls;
+            this.glowColor = look.glow;
+            this.options = "off".equals(look.style) ? null : Particles.of(particle, rgb, size);
+        }
+    }
 
     private static final class Highlight {
         final MinecraftServer server;
         final ServerLevel level;
         final List<BlockPos> positions;
-        final DustParticleOptions dust;
+        final Plan plan;
         final long endMillis;
-        final boolean glow;
+        long nextDraw;
         final Map<BlockPos, Glow.Ghost> ghosts = new HashMap<>();
         final Set<BlockPos> shown = new HashSet<>();
+        boolean teamSent;
 
-        Highlight(MinecraftServer server, ServerLevel level, List<BlockPos> positions, DustParticleOptions dust, long endMillis, boolean glow) {
+        Highlight(MinecraftServer server, ServerLevel level, List<BlockPos> positions, Plan plan, long endMillis) {
             this.server = server;
             this.level = level;
             this.positions = positions;
-            this.dust = dust;
+            this.plan = plan;
             this.endMillis = endMillis;
-            this.glow = glow;
         }
     }
+
+    /** The timer checks every quarter second; each highlight redraws at its own pace (updateMillis). */
+    static final long TICK_MILLIS = 250;
 
     private static final Map<UUID, Highlight> ACTIVE = new ConcurrentHashMap<>();
     private static ScheduledExecutorService timer;
@@ -61,33 +90,29 @@ public final class Highlighter {
     }
 
     /** Runs on the server thread. Replaces the player's previous highlight. */
-    public static void show(ServerPlayer player, List<BlockPos> positions, int seconds, int rgb, boolean glow) {
+    public static Plan show(ServerPlayer player, List<BlockPos> positions, int seconds, Plan plan) {
         stop(player);
         if (positions.isEmpty()) {
-            return;
+            return plan;
         }
-        ACTIVE.put(player.getUUID(), new Highlight(Players.server(player), Players.level(player), new ArrayList<>(positions),
-                dust(rgb), System.currentTimeMillis() + seconds * 1000L, glow));
+        Highlight h = new Highlight(Players.server(player), Players.level(player), new ArrayList<>(positions),
+                plan, System.currentTimeMillis() + seconds * 1000L);
+        h.nextDraw = System.currentTimeMillis() + plan.everyMillis - TICK_MILLIS / 2;
+        ACTIVE.put(player.getUUID(), h);
         draw(player.getUUID());
         startTimer();
+        return plan;
+    }
+
+    /** The plan of the player's current highlight, or null (self-test). */
+    public static Plan current(ServerPlayer player) {
+        Highlight h = ACTIVE.get(player.getUUID());
+        return h == null ? null : h.plan;
     }
 
     /** How many players have a highlight right now (used by the self-test). */
     public static int activeCount() {
         return ACTIVE.size();
-    }
-
-    private static DustParticleOptions dust(int rgb) {
-        float r = ((rgb >> 16) & 0xFF) / 255f, g = ((rgb >> 8) & 0xFF) / 255f, b = (rgb & 0xFF) / 255f;
-
-
-
-        return new DustParticleOptions(new Vector3f(r, g, b), 1.3f);
-
-
-
-
-
     }
 
     /** Runs on the server thread: ends the player's highlight and takes the glow away. */
@@ -107,6 +132,9 @@ public final class Highlighter {
         h.shown.clear();
         try {
             Glow.hide(player, ids);
+            if (h.teamSent) {
+                Glow.uncolor(player);
+            }
         } catch (Throwable ignored) {
             // the player just left
         }
@@ -121,7 +149,7 @@ public final class Highlighter {
             t.setDaemon(true);
             return t;
         });
-        timer.scheduleAtFixedRate(Highlighter::tick, 500, 500, TimeUnit.MILLISECONDS);
+        timer.scheduleAtFixedRate(Highlighter::tick, TICK_MILLIS, TICK_MILLIS, TimeUnit.MILLISECONDS);
     }
 
     private static void tick() {
@@ -144,7 +172,10 @@ public final class Highlighter {
                 });
                 continue;
             }
-            h.server.execute(() -> draw(id));
+            if (now >= h.nextDraw) {
+                h.nextDraw = now + h.plan.everyMillis - TICK_MILLIS / 2;
+                h.server.execute(() -> draw(id));
+            }
         }
     }
 
@@ -159,13 +190,21 @@ public final class Highlighter {
             ACTIVE.remove(id, h);   // left or changed dimension: their game already forgot the glow
             return;
         }
-        int perEdge = Math.max(1, Math.min(6, (POINT_BUDGET / Math.max(1, h.positions.size()) - 8) / 12));
-        for (BlockPos pos : h.positions) {
-            box(player, h.level, h.dust, pos, perEdge);
-            if (h.glow) {
+        Plan plan = h.plan;
+        int points = 0;
+        if (plan.options != null) {
+            int perEdge = StashRadarSettings.perEdge(plan.spacing, h.positions.size(), plan.budget);
+            for (BlockPos pos : h.positions) {
+                points += box(player, h.level, plan.options, pos, perEdge);
+            }
+        }
+        if (plan.glow) {
+            for (BlockPos pos : h.positions) {
                 glow(player, h, pos);
             }
         }
+        plan.lastPoints = points;
+        plan.draws++;
     }
 
     private static void glow(ServerPlayer player, Highlight h, BlockPos pos) {
@@ -177,6 +216,20 @@ public final class Highlighter {
                 if (ghost == null) {
                     ghost = Glow.build(h.level, pos);
                     h.ghosts.put(pos, ghost);
+                }
+                if (!h.teamSent && h.plan.glowColor != 0xFFFFFF) {
+                    // Colored glow: a team that only this player's game knows about (white needs no team).
+                    List<String> members = new ArrayList<>();
+                    for (BlockPos p : h.positions) {
+                        Glow.Ghost g = h.ghosts.get(p);
+                        if (g == null) {
+                            g = Glow.build(h.level, p);
+                            h.ghosts.put(p, g);
+                        }
+                        members.add(g.uuid);
+                    }
+                    Glow.color(player, members, StashRadarSettings.nearestChatColor(h.plan.glowColor));
+                    h.teamSent = true;
                 }
                 Glow.show(player, ghost);
                 h.shown.add(pos);
@@ -209,14 +262,16 @@ public final class Highlighter {
         return points;
     }
 
-    private static void box(ServerPlayer player, ServerLevel level, DustParticleOptions dust, BlockPos pos, int perEdge) {
-        for (double[] p : outline(pos, perEdge)) {
+    private static int box(ServerPlayer player, ServerLevel level, ParticleOptions particle, BlockPos pos, int perEdge) {
+        List<double[]> points = outline(pos, perEdge);
+        for (double[] p : points) {
 
 
 
-            level.sendParticles(player, dust, true, p[0], p[1], p[2], 1, 0, 0, 0, 0);
+            level.sendParticles(player, particle, true, p[0], p[1], p[2], 1, 0, 0, 0, 0);
 
         }
+        return points.size();
     }
 
     public static int parseColor(String hex, int fallback) {

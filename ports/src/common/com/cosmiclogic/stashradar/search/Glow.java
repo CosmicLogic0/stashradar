@@ -34,12 +34,101 @@ public final class Glow {
     /** One fake shulker: its entity id and the packets that make the player's game show it. */
     public static final class Ghost {
         public final int id;
+        /** The fake shulker's UUID as text (what a team lists as its member). */
+        public final String uuid;
         public final List<Packet<?>> spawn;
 
-        Ghost(int id, List<Packet<?>> spawn) {
+        Ghost(int id, String uuid, List<Packet<?>> spawn) {
             this.id = id;
+            this.uuid = uuid;
             this.spawn = spawn;
         }
+    }
+
+    /** Team name used for colored glow. Only the searching player's game ever hears of it. */
+    static final String TEAM = "stashradar_glow";
+
+    /**
+     * Colors the glow (1.2.0): puts the fake shulkers on a team with a color, in this player's game only. The
+     * server's own scoreboard is never touched (the team is made on a throwaway scoreboard and only sent).
+     *
+     * @param chatColor 0-15, see StashRadarSettings.CHAT_COLORS
+     */
+    public static void color(ServerPlayer player, List<String> members, int chatColor) {
+        player.connection.send(colorPacket(members, chatColor));
+    }
+
+    /** The team packet for {@link #color} (the self-test builds one on every version). */
+    public static net.minecraft.network.protocol.Packet<?> colorPacket(List<String> members, int chatColor) {
+        net.minecraft.world.scores.PlayerTeam team = team();
+        team.getPlayers().addAll(members);
+        //#if MC >= 26.1
+        setColor26(team, chatColor & 15);
+        //#else
+        team.setColor(net.minecraft.ChatFormatting.getById(chatColor & 15));
+        //#endif
+        //#if MC >= 1.17
+        return net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(team, true);
+        //#else
+        return new net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket(team, 0);
+        //#endif
+    }
+
+    /** True if the team in a packet built by {@link #colorPacket} got the color (self-test). */
+    public static boolean colorWorks(int chatColor) {
+        net.minecraft.world.scores.PlayerTeam team = team();
+        //#if MC >= 26.1
+        setColor26(team, chatColor);
+        Object c = team.getColor();
+        if (c instanceof java.util.Optional) {
+            c = ((java.util.Optional<?>) c).orElse(null);
+        }
+        return c instanceof Enum && ((Enum<?>) c).name().equals("GOLD");
+        //#else
+        team.setColor(net.minecraft.ChatFormatting.getById(chatColor));
+        return team.getColor() == net.minecraft.ChatFormatting.GOLD;
+        //#endif
+    }
+
+    /** Removes the color team from the player's game again. */
+    public static void uncolor(ServerPlayer player) {
+        //#if MC >= 1.17
+        player.connection.send(net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket.createRemovePacket(team()));
+        //#else
+        player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket(team(), 1));
+        //#endif
+    }
+
+    //#if MC >= 26.1
+    /**
+     * 26.1 and 26.2 take a ChatFormatting, 26.3 an Optional of the new TeamColor (same 16 colors, same order).
+     * 26.x runs with readable names, so one reflective call covers all three.
+     */
+    private static void setColor26(net.minecraft.world.scores.PlayerTeam team, int index) {
+        try {
+            for (java.lang.reflect.Method m : team.getClass().getMethods()) {
+                if (!m.getName().equals("setColor") || m.getParameterCount() != 1) {
+                    continue;
+                }
+                Class<?> p = m.getParameterTypes()[0];
+                if (p == java.util.Optional.class) {
+                    Object[] colors = Class.forName("net.minecraft.world.scores.TeamColor").getEnumConstants();
+                    m.invoke(team, java.util.Optional.of(colors[index]));
+                    return;
+                }
+                if (p == net.minecraft.ChatFormatting.class) {
+                    m.invoke(team, net.minecraft.ChatFormatting.getById(index));
+                    return;
+                }
+            }
+        } catch (ReflectiveOperationException e) {
+            com.cosmiclogic.stashradar.StashRadar.LOG.debug("Stash Radar: glow color not set ({})", e.toString());
+        }
+    }
+    //#endif
+
+    private static net.minecraft.world.scores.PlayerTeam team() {
+        return new net.minecraft.world.scores.PlayerTeam(new net.minecraft.world.scores.Scoreboard(), TEAM);
     }
 
     /** Builds (but doesn't send) the fake glowing shulker for a block. */
@@ -71,7 +160,7 @@ public final class Glow {
         //#else
         packets.add(new ClientboundSetEntityDataPacket(shulker.getId(), shulker.getEntityData(), true));
         //#endif
-        return new Ghost(shulker.getId(), packets);
+        return new Ghost(shulker.getId(), shulker.getUUID().toString(), packets);
     }
 
     @SuppressWarnings("unchecked")

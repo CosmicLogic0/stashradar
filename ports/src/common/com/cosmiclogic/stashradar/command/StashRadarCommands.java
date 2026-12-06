@@ -3,6 +3,7 @@ package com.cosmiclogic.stashradar.command;
 import com.cosmiclogic.stashradar.StashRadar;
 import com.cosmiclogic.stashradar.StashRadarConfig;
 import com.cosmiclogic.stashradar.StashRadarRules;
+import com.cosmiclogic.stashradar.StashRadarSettings;
 import com.cosmiclogic.stashradar.search.ContainerSearch;
 import com.cosmiclogic.stashradar.search.Highlighter;
 import com.cosmiclogic.stashradar.search.Ids;
@@ -16,6 +17,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.item.ItemPredicateArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.MutableComponent;
@@ -28,7 +30,10 @@ import net.minecraft.commands.CommandBuildContext;
 //#endif
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Predicate;
 
 /**
@@ -37,6 +42,7 @@ import java.util.function.Predicate;
  *   <li>{@code /find <item or #tag> [range]}: everyone (config permissionLevel), vanilla clients included</li>
  *   <li>{@code /find name <text> [range]}: items whose name contains the text (renamed boxes too)</li>
  *   <li>{@code /find help}, {@code /stashradar help}</li>
+ *   <li>{@code /find settings [reset | theme <name> | <setting> <value>]}: the player's own look (1.2.0)</li>
  *   <li>{@code /stashradar reload}: operators</li>
  *   <li>{@code /stashradar selftest}: server console only (used by CI)</li>
  * </ul>
@@ -60,6 +66,23 @@ public final class StashRadarCommands {
                 .requires(src -> Text.op(src, StashRadar.config().permissionLevel))
                 .executes(ctx -> help(ctx.getSource()))
                 .then(Commands.literal("help").executes(ctx -> help(ctx.getSource())))
+                .then(Commands.literal("settings")
+                        .executes(ctx -> PlayerSettings.menu(ctx.getSource()))
+                        .then(Commands.literal("reset").executes(ctx -> PlayerSettings.reset(ctx.getSource())))
+                        .then(Commands.literal("theme")
+                                .then(Commands.argument("name", StringArgumentType.word())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(PlayerSettings.themeIds(), b))
+                                        .executes(ctx -> PlayerSettings.theme(ctx.getSource(), StringArgumentType.getString(ctx, "name")))))
+                        .then(Commands.literal("sync")
+                                .then(Commands.argument("look", StringArgumentType.greedyString())
+                                        .executes(ctx -> PlayerSettings.sync(ctx.getSource(), StringArgumentType.getString(ctx, "look")))))
+                        .then(Commands.argument("setting", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(PlayerSettings.keys(), b))
+                                .then(Commands.argument("value", StringArgumentType.greedyString())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(
+                                                PlayerSettings.values(StringArgumentType.getString(c, "setting")), b))
+                                        .executes(ctx -> PlayerSettings.set(ctx.getSource(),
+                                                StringArgumentType.getString(ctx, "setting"), StringArgumentType.getString(ctx, "value"))))))
                 .then(Commands.literal("name")
                         .then(Commands.argument("text", StringArgumentType.string())
                                 .executes(ctx -> findName(ctx, -1))
@@ -97,6 +120,7 @@ public final class StashRadarCommands {
         line(source, "/find <item> [range]", "e.g. /find diamond or /find diamond 32");
         line(source, "/find #<tag> [range]", "a group of items, e.g. /find #logs");
         line(source, "/find name <text> [range]", "names contain the text, e.g. /find name sword or a renamed box");
+        line(source, "/find settings", "your own colors, particles, sounds (click to change)");
         line(source, "Search screen", "press K (needs the mod on your game; change it in Controls)");
         Text.ok(source, Text.of("Range " + c.range + " by default, up to " + Math.max(1, c.maxRange) + " blocks. "
                 + (c.cooldownSeconds > 0 ? "Wait " + c.cooldownSeconds + "s between searches. " : "")
@@ -161,6 +185,8 @@ public final class StashRadarCommands {
         ServerPlayer player = source.getPlayerOrException();
         StashRadarConfig config = StashRadar.config();
         int range = StashRadarRules.range(requestedRange, config);
+        StashRadarSettings.Look look = StashRadarSettings.effective(config, StashRadar.players().get(player.getUUID()));
+        int accent = look.chat;
 
         if (!Text.op(source, 2)) {
             long left = COOLDOWNS.tryUse(player.getUUID(), System.currentTimeMillis(), Math.max(0, config.cooldownSeconds) * 1000L);
@@ -180,12 +206,17 @@ public final class StashRadarCommands {
         int ender = config.searchEnderChest ? ContainerSearch.count(player.getEnderChestInventory(), match, config.searchInsideItems) : 0;
 
         if (StashRadarRules.rangeWasLimited(requestedRange, config)) {
-            Text.ok(source, Text.prefix().append(Text.of("This server searches at most " + range + " blocks, so that's what I used.", ChatFormatting.GRAY)), false);
+            Text.ok(source, Text.prefix(accent).append(Text.of("This server searches at most " + range + " blocks, so that's what I used.", ChatFormatting.GRAY)), false);
         }
 
         if (hits.isEmpty()) {
             Highlighter.stop(player);
-            MutableComponent msg = Text.prefix()
+            sendHud(source, player, what, 0, Collections.<ContainerSearch.Hit>emptyList(), eye, 0);
+            sound(player, look, false);
+            if (!look.chatResults) {
+                return 0;
+            }
+            MutableComponent msg = Text.prefix(accent)
                     .append(Text.of("No ", ChatFormatting.GRAY))
                     .append(what.copy())
                     .append(Text.of(" in containers within " + range + " blocks.", ChatFormatting.GRAY));
@@ -204,14 +235,28 @@ public final class StashRadarCommands {
             total += hit.count();
         }
         ContainerSearch.Hit nearest = hits.get(0);
-        MutableComponent msg = Text.prefix()
-                .append(Text.of("Found ", ChatFormatting.GREEN))
+        List<BlockPos> shown = new ArrayList<>();
+        for (ContainerSearch.Hit hit : hits) {
+            if (shown.size() >= Math.max(1, config.maxHighlights)) {
+                break;
+            }
+            shown.add(hit.pos());
+        }
+        Highlighter.Plan plan = new Highlighter.Plan(look, config.maxParticlesPerUpdate, config.updateMillis);
+        Highlighter.show(player, shown, Math.max(1, look.seconds), plan);
+        sendHud(source, player, what, total, hits, eye, look.seconds);
+        sound(player, look, true);
+        if (!look.chatResults) {
+            return hits.size();
+        }
+        MutableComponent msg = Text.prefix(accent)
+                .append(Text.of("Found ", accent))
                 .append(Text.of(total + " ", ChatFormatting.WHITE))
                 .append(what.copy())
-                .append(Text.of(" in ", ChatFormatting.GREEN))
+                .append(Text.of(" in ", accent))
                 .append(Text.of(String.valueOf(hits.size()), ChatFormatting.WHITE))
-                .append(Text.of(hits.size() == 1 ? " container. " : " containers. ", ChatFormatting.GREEN))
-                .append(Text.of("Nearest: ", ChatFormatting.GREEN))
+                .append(Text.of(hits.size() == 1 ? " container. " : " containers. ", accent))
+                .append(Text.of("Nearest: ", accent))
                 .append(Text.of(Math.round(nearest.distance()) + " blocks " + ContainerSearch.direction(eye, nearest.pos()), ChatFormatting.WHITE));
         Text.ok(source, msg, false);
         for (int i = 0; i < Math.min(LISTED, hits.size()); i++) {
@@ -227,16 +272,37 @@ public final class StashRadarCommands {
         if (ender > 0) {
             Text.ok(source, Text.of(" Also " + ender + " in your ender chest.", ChatFormatting.LIGHT_PURPLE), false);
         }
-
-        List<BlockPos> shown = new ArrayList<>();
-        for (ContainerSearch.Hit hit : hits) {
-            if (shown.size() >= Math.max(1, config.maxHighlights)) {
-                break;
-            }
-            shown.add(hit.pos());
-        }
-        Highlighter.show(player, shown, Math.max(1, config.highlightSeconds),
-                Highlighter.parseColor(config.highlightColor, 0x3CFF7A), config.glowThroughWalls);
         return hits.size();
+    }
+
+    /** Short sound for the searching player only (off unless they or the server turn it on). */
+    private static void sound(ServerPlayer player, StashRadarSettings.Look look, boolean found) {
+        if (!look.sound || look.volume <= 0f) {
+            return;
+        }
+        try {
+            Sounds.ping(player, look.volume, found ? 1.6f : 0.6f);
+        } catch (Throwable t) {
+            StashRadar.LOG.debug("Stash Radar sound skipped: {}", t.toString());
+        }
+    }
+
+    /** HUD data, only for players whose game has the mod (see PlayerSettings.sync). */
+    static void sendHud(CommandSourceStack source, ServerPlayer player, MutableComponent what, int total,
+                        List<ContainerSearch.Hit> hits, Vec3 eye, int seconds) {
+        if (!StashRadar.players().isModded(player.connection)) {
+            return;
+        }
+        StringBuilder sb = new StringBuilder(PlayerSettings.HUD_KEY).append("v1|")
+                .append(what.getString().replace('|', '/')).append('|').append(total).append('|').append(seconds).append('|');
+        for (int i = 0; i < Math.min(16, hits.size()); i++) {
+            ContainerSearch.Hit h = hits.get(i);
+            BlockPos p = h.pos();
+            if (i > 0) {
+                sb.append(';');
+            }
+            sb.append(p.getX()).append(',').append(p.getY()).append(',').append(p.getZ()).append(',').append(h.count());
+        }
+        Text.ok(source, Text.data(sb.toString()), false);
     }
 }

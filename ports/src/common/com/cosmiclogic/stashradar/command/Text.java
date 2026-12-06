@@ -32,9 +32,45 @@ final class Text {
     }
 
     static MutableComponent prefix() {
+        return prefix(0x55FF55);
+    }
+
+    /** "[Stash Radar] " with the name in the player's chat color. */
+    static MutableComponent prefix(int accent) {
         return of("[", ChatFormatting.DARK_GRAY)
-                .append(of("Stash Radar", ChatFormatting.GREEN))
+                .append(of("Stash Radar", accent))
                 .append(of("] ", ChatFormatting.DARK_GRAY));
+    }
+
+    /** Text in any RGB color. The default green is sent as the named color, exactly like 1.1.0. */
+    static MutableComponent of(String s, int rgb) {
+        if ((rgb & 0xFFFFFF) == 0x55FF55) {
+            return of(s, ChatFormatting.GREEN);
+        }
+        final net.minecraft.network.chat.TextColor color = net.minecraft.network.chat.TextColor.fromRgb(rgb & 0xFFFFFF);
+        return of(s, ChatFormatting.WHITE).withStyle(st -> st.withColor(color));
+    }
+
+    /** Clickable text that runs a command (works for players without the mod). */
+    static MutableComponent button(String label, String command, ChatFormatting color) {
+        //#if MC >= 1.21.5
+        final net.minecraft.network.chat.ClickEvent click = new net.minecraft.network.chat.ClickEvent.RunCommand(command);
+        //#else
+        final net.minecraft.network.chat.ClickEvent click = new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND, command);
+        //#endif
+        return of(label, color).withStyle(st -> st.withClickEvent(click));
+    }
+
+    /**
+     * Hidden HUD data for players whose game has the mod: a translation key the mod's chat hook catches and
+     * removes before it is shown. Only sent to games that told the server they have the mod.
+     */
+    static MutableComponent data(String key) {
+        //#if MC >= 1.19
+        return Component.translatable(key);
+        //#else
+        return new net.minecraft.network.chat.TranslatableComponent(key);
+        //#endif
     }
 
     /** Permission level check (0 everyone ... 4 console). 1.21.11 replaced levels with permission sets. */

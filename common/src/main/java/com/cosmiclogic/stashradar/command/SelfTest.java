@@ -221,6 +221,48 @@ final class SelfTest {
             checks++;
             expect(problems, "the loaded config is upgraded", 1,
                     StashRadar.config().configVersion == StashRadarRules.CONFIG_VERSION ? 1 : 0);
+
+            // 1.2.0: every setting (works, bad value -> default, reset), files, limits, themes.
+            com.cosmiclogic.stashradar.StashRadarSettingsTest st = com.cosmiclogic.stashradar.StashRadarSettingsTest.run(
+                    com.cosmiclogic.logiclib.platform.Services.PLATFORM.getConfigDir());
+            checks += st.checks();
+            problems.addAll(st.problems());
+            // Every particle type gives particle options on this version (missing ones become dust).
+            for (String type : com.cosmiclogic.stashradar.StashRadarSettings.PARTICLES) {
+                checks++;
+                expect(problems, "particle " + type, 1,
+                        com.cosmiclogic.stashradar.search.Particles.of(type, 0xFF8800, 1.3f) != null ? 1 : 0);
+            }
+
+            checks++;
+            expect(problems, "glow and spark particles exist here", 1,
+                    "glow".equals(com.cosmiclogic.stashradar.search.Particles.available("glow")) ? 1 : 0);
+
+            com.cosmiclogic.stashradar.StashRadarSettings.Look look = com.cosmiclogic.stashradar.StashRadarSettings.effective(
+                    new StashRadarConfig(), new java.util.HashMap<String, String>());
+            Highlighter.Plan plan = new Highlighter.Plan(look, 480, 500);
+            checks++;
+            expect(problems, "default highlight plan is 1.1.0's", 1, "dust".equals(plan.particle) && plan.size == 1.3f
+                    && plan.rgb == 0x3CFF7A && plan.glow && plan.glowColor == 0xFFFFFF ? 1 : 0);
+            look.style = "off";
+            checks++;
+            expect(problems, "outline off sends no particles", 1, new Highlighter.Plan(look, 480, 500).lastPoints == 0 ? 1 : 0);
+            look.style = "lines";
+            checks++;
+            expect(problems, "lines style", 1, new Highlighter.Plan(look, 480, 500).spacing
+                    == com.cosmiclogic.stashradar.StashRadarSettings.LINE_SPACING ? 1 : 0);
+            checks++;
+            expect(problems, "glow color team packet", 1,
+                    Glow.colorPacket(Collections.singletonList(ghost.uuid), 6) != null && Glow.colorWorks(6) ? 1 : 0);
+            checks++;
+            expect(problems, "colored chat text and buttons build", 1, Text.of("x", 0xFF8800).getString().equals("x")
+                    && Text.button("[x]", "/find settings", net.minecraft.ChatFormatting.GRAY).getString().equals("[x]")
+                    && Text.data(PlayerSettings.HUD_KEY + "v1|Diamond|5|12|1,2,3,5").getString().startsWith("stashradar.hud|") ? 1 : 0);
+            for (String cmd : new String[]{"find settings", "find settings reset", "find settings theme colorblind",
+                    "find settings particleType flame", "find settings highlightColor #FF8800", "find settings sync highlightColor=#FF8800;outlineStyle=lines"}) {
+                checks++;
+                expect(problems, "/" + cmd + " parses", 1, parses(server, cmd) ? 1 : 0);
+            }
         } catch (Throwable t) {
             problems.add("exception " + t);
         } finally {

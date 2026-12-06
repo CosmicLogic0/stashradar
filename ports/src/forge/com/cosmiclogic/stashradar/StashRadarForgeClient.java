@@ -44,6 +44,22 @@ final class StashRadarForgeClient {
         });
         //#endif
         InputEvent.Key.BUS.addListener(e -> StashRadarClient.onKeyInput());
+        // 1.2.0: per-tick work, hiding the HUD data from chat, and the results HUD layer
+        net.minecraftforge.event.TickEvent.ClientTickEvent.Post.BUS.addListener(e -> StashRadarClient.tick());
+        // returning true cancels: the HUD data never shows in chat
+        net.minecraftforge.client.event.ClientChatReceivedEvent.BUS.addListener(
+                (java.util.function.Predicate<net.minecraftforge.client.event.ClientChatReceivedEvent>) e -> StashRadarClient.onChat(e.getMessage()));
+        //#if MC < 26.1
+        net.minecraftforge.client.event.ClientChatReceivedEvent.System.BUS.addListener(
+                (java.util.function.Predicate<net.minecraftforge.client.event.ClientChatReceivedEvent.System>) e -> StashRadarClient.onChat(e.getMessage()));
+        net.minecraftforge.client.event.AddGuiOverlayLayersEvent.getBus(context.getModBusGroup()).addListener(e -> e.getLayeredDraw().add(
+                net.minecraft.resources.Identifier.fromNamespaceAndPath("stashradar", "hud"),
+                (g, delta) -> com.cosmiclogic.stashradar.client.Hud.render(new com.cosmiclogic.stashradar.client.Draw(g))));
+        //#else
+        net.minecraftforge.client.event.AddGuiOverlayLayersEvent.BUS.addListener(e -> e.getLayeredDraw().add(
+                net.minecraft.resources.Identifier.fromNamespaceAndPath("stashradar", "hud"),
+                (g, delta) -> com.cosmiclogic.stashradar.client.Hud.render(new com.cosmiclogic.stashradar.client.Draw(g))));
+        //#endif
         // Mods list → Stash Radar → Config
         context.registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class,
                 () -> new ConfigScreenHandler.ConfigScreenFactory((mc, parent) -> new ConfigScreen(parent)));
@@ -59,6 +75,18 @@ final class StashRadarForgeClient {
         MinecraftForge.EVENT_BUS.addListener((InputEvent.Key e) -> StashRadarClient.onKeyInput());
         ModLoadingContext.get().registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class,
                 () -> new ConfigScreenHandler.ConfigScreenFactory((mc, parent) -> new ConfigScreen(parent)));
+        commonHooks();
+        //#if MC >= 1.21
+        FMLJavaModLoadingContext.get().getModEventBus().addListener((net.minecraftforge.client.event.AddGuiOverlayLayersEvent e) ->
+                e.getLayeredDraw().add(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("stashradar", "hud"),
+                        (g, delta) -> com.cosmiclogic.stashradar.client.Hud.render(new com.cosmiclogic.stashradar.client.Draw(g))));
+        //#elif MC >= 1.20
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.RenderGuiEvent.Post e) ->
+                com.cosmiclogic.stashradar.client.Hud.render(new com.cosmiclogic.stashradar.client.Draw(e.getGuiGraphics())));
+        //#else
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.RenderGuiEvent.Post e) ->
+                com.cosmiclogic.stashradar.client.Hud.render(new com.cosmiclogic.stashradar.client.Draw(e.getPoseStack())));
+        //#endif
         //#elif MC >= 1.17
         FMLJavaModLoadingContext.get().getModEventBus().addListener((FMLClientSetupEvent e) -> {
             for (KeyMapping key : StashRadarClient.KEYS) {
@@ -68,6 +96,8 @@ final class StashRadarForgeClient {
         MinecraftForge.EVENT_BUS.addListener((InputEvent.KeyInputEvent e) -> StashRadarClient.onKeyInput());
         ModLoadingContext.get().registerExtensionPoint(ConfigGuiHandler.ConfigGuiFactory.class,
                 () -> new ConfigGuiHandler.ConfigGuiFactory((mc, parent) -> new ConfigScreen(parent)));
+        commonHooks();
+        overlay();
         //#else
         FMLJavaModLoadingContext.get().getModEventBus().addListener((FMLClientSetupEvent e) -> {
             for (KeyMapping key : StashRadarClient.KEYS) {
@@ -76,7 +106,38 @@ final class StashRadarForgeClient {
         });
         MinecraftForge.EVENT_BUS.addListener((InputEvent.KeyInputEvent e) -> StashRadarClient.onKeyInput());
         ModLoadingContext.get().registerExtensionPoint(ExtensionPoint.CONFIGGUIFACTORY, () -> (mc, parent) -> new ConfigScreen(parent));
+        commonHooks();
+        overlay();
         //#endif
     }
+
+    /** Client tick and chat hooks (1.2.0), the same on Forge 1.16.5 - 1.21.1. */
+    private static void commonHooks() {
+        //#if MC >= 1.21
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TickEvent.ClientTickEvent.Post e) -> StashRadarClient.tick());
+        //#else
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TickEvent.ClientTickEvent e) -> {
+            if (e.phase == net.minecraftforge.event.TickEvent.Phase.END) {
+                StashRadarClient.tick();
+            }
+        });
+        //#endif
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ClientChatReceivedEvent e) -> {
+            if (StashRadarClient.onChat(e.getMessage())) {
+                e.setCanceled(true);
+            }
+        });
+    }
+
+    //#if MC < 1.19
+    /** The results HUD on 1.16.5 / 1.18.2. */
+    private static void overlay() {
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.RenderGameOverlayEvent.Post e) -> {
+            if (e.getType() == net.minecraftforge.client.event.RenderGameOverlayEvent.ElementType.ALL) {
+                com.cosmiclogic.stashradar.client.Hud.render(new com.cosmiclogic.stashradar.client.Draw(e.getMatrixStack()));
+            }
+        });
+    }
+    //#endif
     //#endif
 }

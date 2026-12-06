@@ -15,7 +15,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -147,8 +146,11 @@ public final class StashRadarFiles {
     public static final class Players {
         private final Path file;
         private final Map<UUID, Map<String, String>> looks = new ConcurrentHashMap<UUID, Map<String, String>>();
-        /** Players whose game has the mod (they sent their look); only they get the HUD data. */
-        private final Set<UUID> modded = ConcurrentHashMap.newKeySet();
+        /**
+         * Connections whose game has the mod (it sent the player's look); only they get the HUD data. Keyed by the
+         * connection object, so it is forgotten by itself when the player leaves (no logout event needed).
+         */
+        private final Map<Object, Boolean> modded = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<Object, Boolean>());
 
         public Players(Path file) {
             this.file = file;
@@ -170,16 +172,16 @@ public final class StashRadarFiles {
             save();
         }
 
-        public void markModded(UUID player, boolean has) {
+        public void markModded(Object connection, boolean has) {
             if (has) {
-                modded.add(player);
+                modded.put(connection, Boolean.TRUE);
             } else {
-                modded.remove(player);
+                modded.remove(connection);
             }
         }
 
-        public boolean isModded(UUID player) {
-            return modded.contains(player);
+        public boolean isModded(Object connection) {
+            return connection != null && modded.containsKey(connection);
         }
 
         public int size() {

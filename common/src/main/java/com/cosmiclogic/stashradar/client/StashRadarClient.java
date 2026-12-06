@@ -95,7 +95,7 @@ public final class StashRadarClient {
         send(mc, lastSearch);
     }
 
-    private static void send(Minecraft mc, String command) {
+    static void send(Minecraft mc, String command) {
         if (mc.player == null) {
             return;
         }
@@ -106,6 +106,72 @@ public final class StashRadarClient {
 
 
 
+    }
+
+    // ---- 1.2.0: per-tick work, HUD data and sending the player's look ----
+
+    private static Object syncedConnection;
+    private static int joinTicks;
+
+    /** Called by the loader's client tick hook (end of tick). */
+    public static void tick() {
+        Minecraft mc = Minecraft.getInstance();
+        Object connection = mc.getConnection();
+        if (connection == null || mc.player == null) {
+            syncedConnection = null;
+            joinTicks = 0;
+            Hud.clear();
+            ClientTest.tick(mc);
+            return;
+        }
+        if (connection != syncedConnection) {
+            // Send my look once the server's command list says it has Stash Radar 1.2.0+ (it arrives just after joining).
+            joinTicks++;
+            if (serverHasSettings(mc)) {
+                sync(mc);
+                syncedConnection = connection;
+            } else if (joinTicks > 200) {
+                syncedConnection = connection;   // a server without Stash Radar (or an older one): nothing to send
+            }
+        }
+        ClientTest.tick(mc);
+    }
+
+    /** Sends the player's own look to the server (silent). Also tells the server this game can show the HUD. */
+    static void sync(Minecraft mc) {
+        if (!serverHasSettings(mc)) {
+            return;
+        }
+        String data = com.cosmiclogic.stashradar.StashRadarSettings.encode(com.cosmiclogic.stashradar.StashRadar.clientConfig().look);
+        send(mc, "find settings sync " + (data.isEmpty() ? "-" : data));
+    }
+
+    static boolean serverHasSettings(Minecraft mc) {
+        try {
+            com.mojang.brigadier.tree.CommandNode<?> find = mc.getConnection() == null ? null
+                    : mc.getConnection().getCommands().getRoot().getChild("find");
+            return find != null && find.getChild("settings") != null && find.getChild("settings").getChild("sync") != null;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** Called by the loader's chat hook. True = it was Stash Radar's hidden HUD data: hide it from chat. */
+    public static boolean onChat(net.minecraft.network.chat.Component message) {
+        if (message == null) {
+            return false;
+        }
+        String key = null;
+
+        if (message.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents) {
+            key = ((net.minecraft.network.chat.contents.TranslatableContents) message.getContents()).getKey();
+        }
+
+
+
+
+
+        return Hud.accept(key);
     }
 
     /** True when the server lets this player use /find (it has Stash Radar and allows it). */
@@ -120,6 +186,9 @@ public final class StashRadarClient {
     // ---- recent searches, kept in config/stashradar-recent.txt ----
 
     static List<String> recent() {
+        if (!com.cosmiclogic.stashradar.StashRadar.clientConfig().rememberSearches) {
+            return new ArrayList<>();
+        }
         if (recent == null) {
             recent = new ArrayList<>();
             try {
@@ -144,6 +213,9 @@ public final class StashRadarClient {
     }
 
     private static void rememberRecent(String query) {
+        if (!com.cosmiclogic.stashradar.StashRadar.clientConfig().rememberSearches) {
+            return;
+        }
         List<String> list = recent();
         list.remove(query);
         list.add(0, query);
@@ -154,6 +226,9 @@ public final class StashRadarClient {
     }
 
     private static void saveRecent() {
+        if (!com.cosmiclogic.stashradar.StashRadar.clientConfig().rememberSearches) {
+            return;   // keep the old list on disk untouched while the feature is off
+        }
         try {
             Files.write(recentFile(), recent(), StandardCharsets.UTF_8);
         } catch (Exception ignored) {

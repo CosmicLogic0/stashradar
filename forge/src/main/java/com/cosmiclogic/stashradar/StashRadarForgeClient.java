@@ -49,6 +49,22 @@ final class StashRadarForgeClient {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     static void init() {
 
         FMLJavaModLoadingContext.get().getModEventBus().addListener((RegisterKeyMappingsEvent e) -> {
@@ -59,6 +75,22 @@ final class StashRadarForgeClient {
         MinecraftForge.EVENT_BUS.addListener((InputEvent.Key e) -> StashRadarClient.onKeyInput());
         ModLoadingContext.get().registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class,
                 () -> new ConfigScreenHandler.ConfigScreenFactory((mc, parent) -> new ConfigScreen(parent)));
+        commonHooks();
+
+        FMLJavaModLoadingContext.get().getModEventBus().addListener((net.minecraftforge.client.event.AddGuiOverlayLayersEvent e) ->
+                e.getLayeredDraw().add(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("stashradar", "hud"),
+                        (g, delta) -> com.cosmiclogic.stashradar.client.Hud.render(new com.cosmiclogic.stashradar.client.Draw(g))));
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -78,5 +110,34 @@ final class StashRadarForgeClient {
 
 
     }
+
+    /** Client tick and chat hooks (1.2.0), the same on Forge 1.16.5 - 1.21.1. */
+    private static void commonHooks() {
+
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TickEvent.ClientTickEvent.Post e) -> StashRadarClient.tick());
+
+
+
+
+
+
+
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ClientChatReceivedEvent e) -> {
+            if (StashRadarClient.onChat(e.getMessage())) {
+                e.setCanceled(true);
+            }
+        });
+    }
+
+
+
+
+
+
+
+
+
+
+
 
 }

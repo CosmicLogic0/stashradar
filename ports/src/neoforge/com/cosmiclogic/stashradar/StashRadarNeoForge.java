@@ -37,6 +37,15 @@ public class StashRadarNeoForge {
             container.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
                     (mod, parent) -> new ConfigScreen(parent));
             NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.InputEvent.Key e) -> StashRadarClient.onKeyInput());
+            // 1.2.0: results HUD, per-tick work (sending my look, client test) and hiding the HUD data from chat
+            NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderGuiEvent.Post e) ->
+                    com.cosmiclogic.stashradar.client.Hud.render(new com.cosmiclogic.stashradar.client.Draw(e.getGuiGraphics())));
+            NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> StashRadarClient.tick());
+            NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientChatReceivedEvent.System e) -> {
+                if (StashRadarClient.onChat(e.getMessage())) {
+                    e.setCanceled(true);
+                }
+            });
         }
     }
 }

@@ -1,0 +1,375 @@
+package com.cosmiclogic.stashradar.client;
+
+import com.cosmiclogic.logiclib.platform.Services;
+import com.cosmiclogic.stashradar.StashRadar;
+import com.cosmiclogic.stashradar.StashRadarClientConfig;
+import com.cosmiclogic.stashradar.StashRadarConfig;
+import com.cosmiclogic.stashradar.StashRadarFiles;
+import com.cosmiclogic.stashradar.StashRadarSettings;
+import com.cosmiclogic.stashradar.StashRadarSettings.Kind;
+import com.cosmiclogic.stashradar.StashRadarSettings.Setting;
+import com.cosmiclogic.stashradar.search.Highlighter;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Client test (1.2.0), run by CI on every loader and version in a real game: only when
+ * config/stashradar-clienttest.txt exists. It drives the settings screen (every page, a theme, Save, Reset),
+ * checks every client setting (works, a bad value falls back to the default, reset), sends the player's look to
+ * the built-in server and runs a real search to check the HUD data, the chosen particle and the glow color.
+ * The screen stays open while it runs, so the runtime test waits for it. Ends with
+ * "Stash Radar client test PASSED (n checks)" or "... FAILED: reasons" in the log.
+ */
+public final class ClientTest {
+
+    private static int step = -1;
+    private static int wait;
+    private static int checks;
+    private static final List<String> failures = new ArrayList<>();
+    private static ConfigScreen screen;
+    private static BlockPos chest;
+    private static StashRadarClientConfig before;
+
+    private ClientTest() {
+    }
+
+    private static boolean enabled() {
+        return Files.exists(Services.PLATFORM.getConfigDir().resolve("stashradar-clienttest.txt"));
+    }
+
+    static void tick(Minecraft mc) {
+        if (step == -2 || mc.player == null) {
+            return;
+        }
+        if (step == -1) {
+            if (!enabled()) {
+                step = -2;
+                return;
+            }
+            if (mc.player.tickCount < 20 || mc.getSingleplayerServer() == null) {
+                return;
+            }
+            step = 0;
+        }
+        try {
+            run(mc);
+        } catch (Throwable t) {
+            fail("step " + step + " threw " + t);
+            finish(mc);
+        }
+    }
+
+    private static void check(String what, boolean ok) {
+        checks++;
+        if (!ok) {
+            fail(what);
+        }
+    }
+
+    private static void fail(String what) {
+        failures.add(what);
+        StashRadar.LOG.error("Stash Radar client test: FAILED check: {}", what);
+    }
+
+    private static void run(Minecraft mc) throws Exception {
+        switch (step) {
+            case 0:
+                settingsChecks();
+                fileChecks();
+                before = copy(StashRadar.clientConfig());
+                screen = new ConfigScreen(null);
+                StashRadarClient.open(mc, screen);
+                step = 1;
+                wait = 0;
+                return;
+            case 1: {
+                // Show every page for a few frames (the preview draws on each).
+                Object now = StashRadarClient.screen(mc);
+                if (!(now instanceof ConfigScreen)) {
+                    fail("settings screen didn't stay open");
+                    finish(mc);
+                    return;
+                }
+                ConfigScreen s = (ConfigScreen) now;
+                screen = s;
+                if (++wait % 4 == 0) {
+                    if (s.page() + 1 < ConfigScreen.PAGES.size()) {
+                        s.go(s.page() + 1);
+                    } else {
+                        check("preview drawn on every page (" + ConfigScreen.previewFrames + " frames)", ConfigScreen.previewFrames >= ConfigScreen.PAGES.size());
+                        step = 2;
+                    }
+                }
+                return;
+            }
+            case 2: {
+                // Pick a theme and some choices, then Save.
+                ConfigScreen.Working w = screen().working();
+                ConfigScreen.applyTheme(w, StashRadarSettings.theme("colorblind"));
+                w.look.put("particleType", "flame");
+                w.look.put("outlineStyle", "lines");
+                w.client.put("hudEnabled", "true");
+                w.client.put("hudCorner", "bottom_right");
+                w.client.put("hudScale", "1.5");
+                // A bad value must block Save and name the setting.
+                w.client.put("hudOpacity", "250");
+                screen().pressSave();
+                check("Save refuses hudOpacity 250", w.message != null && StashRadar.clientConfig().hudEnabled == before.hudEnabled);
+                w.client.put("hudOpacity", "70");
+                screen().pressSave();
+                StashRadarClientConfig c = StashRadar.clientConfig();
+                check("Save wrote hudEnabled", c.hudEnabled);
+                check("Save wrote hudCorner", "bottom_right".equals(c.hudCorner));
+                check("Save wrote hudScale", c.hudScale == 1.5);
+                check("Save wrote hudOpacity", c.hudOpacity == 70);
+                check("theme wrote hudAccentColor", "#E69F00".equals(c.hudAccentColor));
+                check("Save wrote my look", "#E69F00".equals(c.look.get("highlightColor")) && "flame".equals(c.look.get("particleType")));
+                StashRadarClient.sync(mc);
+                step = 3;
+                wait = 0;
+                // keep a screen up so the runtime test waits for us
+                screen = new ConfigScreen(null);
+                StashRadarClient.open(mc, screen);
+                return;
+            }
+            case 3: {
+                Map<String, String> onServer = StashRadar.players().get(mc.player.getUUID());
+                if ("#E69F00".equals(onServer.get("highlightColor"))) {
+                    check("server got my look", true);
+                    placeChest(mc);
+                    step = 4;
+                    wait = 0;
+                } else if (++wait > 100) {
+                    fail("server never got my look (has: " + onServer + ")");
+                    finish(mc);
+                }
+                return;
+            }
+            case 4:
+                if (++wait == 10) {
+                    Hud.clear();
+                    StashRadarClient.send(mc, "find minecraft:diamond 16");
+                    wait = 0;
+                    step = 5;
+                }
+                return;
+            case 5: {
+                Hud.Result r = Hud.current();
+                if (r != null && r.total > 0) {
+                    check("HUD data arrived (" + r.total + " " + r.label + ")", r.total == 5 && r.spots.size() == 1);
+                    check("HUD data was taken out of chat", Hud.caught > 0);
+                    ServerPlayer sp = serverPlayer(mc);
+                    Highlighter.Plan plan = sp == null ? null : Highlighter.current(sp);
+                    check("highlight uses my particle", plan != null && "flame".equals(plan.particle));
+                    check("highlight uses lines spacing", plan != null && plan.spacing == StashRadarSettings.LINE_SPACING);
+                    check("highlight glow color", plan != null && plan.glowColor == 0xFFAA00);
+                    step = 6;
+                    wait = 0;
+                } else if (++wait > 100) {
+                    fail("no HUD data after the search");
+                    finish(mc);
+                }
+                return;
+            }
+            case 6:
+                if (++wait >= 20) {
+                    check("HUD drawn (" + Hud.frames + " frames)", Hud.frames > 0);
+                    // Reset to defaults + Save: everything back, my look empty again on the server.
+                    screen().pressReset();
+                    ConfigScreen s = screen();
+                    s.pressSave();
+                    StashRadarClientConfig c = StashRadar.clientConfig();
+                    boolean allDefault = true;
+                    for (Setting st : StashRadarSettings.CLIENT) {
+                        if (!st.def.equals(StashRadarSettings.getText(c, st))) {
+                            allDefault = false;
+                            fail("reset left " + st.key + " = " + StashRadarSettings.getText(c, st));
+                        }
+                    }
+                    check("Reset to defaults (client)", allDefault);
+                    check("Reset to defaults (my look empty)", c.look.isEmpty());
+                    StashRadarConfig world = StashRadar.config();
+                    boolean worldDefault = true;
+                    for (Setting st : StashRadarSettings.SERVER) {
+                        if (st.kind != Kind.LIST && !st.def.equals(StashRadarSettings.getText(world, st))) {
+                            worldDefault = false;
+                            fail("reset left world " + st.key + " = " + StashRadarSettings.getText(world, st));
+                        }
+                    }
+                    check("Reset to defaults (world)", worldDefault);
+                    StashRadarClient.sync(mc);
+                    screen = new ConfigScreen(null);
+                    StashRadarClient.open(mc, screen);
+                    step = 7;
+                    wait = 0;
+                }
+                return;
+            case 7:
+                if (StashRadar.players().get(mc.player.getUUID()).isEmpty()) {
+                    check("server look cleared after reset", true);
+                    finish(mc);
+                } else if (++wait > 100) {
+                    fail("server still has my look after reset");
+                    finish(mc);
+                }
+                return;
+            default:
+                // done
+        }
+    }
+
+    private static ConfigScreen screen() {
+        Object now = StashRadarClient.screen(Minecraft.getInstance());
+        if (now instanceof ConfigScreen) {
+            screen = (ConfigScreen) now;
+        }
+        return screen;
+    }
+
+    /** Every client setting: a valid value is kept, a bad one falls back to the default with a warning, reset works. */
+    private static void settingsChecks() {
+        for (Setting s : StashRadarSettings.CLIENT) {
+            StashRadarClientConfig c = new StashRadarClientConfig();
+            String good = sample(s);
+            check(s.key + " takes " + good, StashRadarSettings.setText(c, s, good) && good.equals(StashRadarSettings.getText(c, s)));
+            if (forceBad(c, s)) {
+                List<String> w = StashRadarSettings.validate(c, StashRadarSettings.CLIENT);
+                check(s.key + " bad value falls back", s.def.equals(StashRadarSettings.getText(c, s)) && !w.isEmpty());
+            }
+            StashRadarSettings.setText(c, s, good);
+            StashRadarSettings.reset(c, StashRadarSettings.CLIENT);
+            check(s.key + " reset", s.def.equals(StashRadarSettings.getText(c, s)));
+        }
+        for (Setting s : StashRadarSettings.LOOK) {
+            Map<String, String> look = new LinkedHashMap<>();
+            look.put(s.key, sample(s));
+            look.put("nonsense", "1");
+            StashRadarSettings.cleanLook(look);
+            check("my look keeps " + s.key, sample(s).equals(look.get(s.key)) && !look.containsKey("nonsense"));
+            look.put(s.key, "???");
+            List<String> w = StashRadarSettings.cleanLook(look);
+            check("my look drops bad " + s.key, !look.containsKey(s.key) && !w.isEmpty());
+        }
+    }
+
+    /** A wrong-typed value in the client file is fixed on load; the other values stay. */
+    private static void fileChecks() throws Exception {
+        Path tmp = Services.PLATFORM.getConfigDir().resolve("stashradar-clienttest-tmp.json");
+        Files.write(tmp, "{ \"hudEnabled\": \"maybe\", \"hudScale\": \"big\", \"hudOffsetX\": 12, \"hudCorner\": 5, \"look\": [] }"
+                .getBytes(StandardCharsets.UTF_8));
+        List<String> w = StashRadarFiles.fixTypes(tmp, StashRadarClientConfig.class);
+        String fixed = new String(Files.readAllBytes(tmp), StandardCharsets.UTF_8);
+        check("client file: 3 bad types reported (" + w.size() + ")", w.size() == 3);
+        check("client file: good value kept", fixed.contains("\"hudOffsetX\": 12") && !fixed.contains("maybe"));
+        check("client file: number written as text is kept as text", fixed.contains("\"hudCorner\": \"5\""));
+        Files.deleteIfExists(tmp);
+    }
+
+    private static String sample(Setting s) {
+        switch (s.kind) {
+            case INT:
+                return String.valueOf((long) Math.min(s.max, s.min + 1));
+            case DOUBLE:
+                return StashRadarSettings.trimNumber(Math.min(s.max, s.min + 0.25));
+            case BOOL:
+                return "true".equals(s.def) ? "false" : "true";
+            case COLOR:
+                return "#FF8800";
+            case CHOICE:
+                return s.choices.get(s.choices.size() - 1);
+            default:
+                return s.def;
+        }
+    }
+
+    /** Puts a bad value in the field; false for on/off settings (a loaded boolean can't be bad: the file check covers them). */
+    private static boolean forceBad(Object c, Setting s) {
+        try {
+            java.lang.reflect.Field f = c.getClass().getField(s.key);
+            Class<?> t = f.getType();
+            if (t == int.class) {
+                f.setInt(c, (int) s.max + 1000);
+            } else if (t == double.class) {
+                f.setDouble(c, s.max + 1000);
+            } else if (t == String.class) {
+                f.set(c, "not-a-" + s.kind.name().toLowerCase(java.util.Locale.ROOT));
+            } else {
+                return false;
+            }
+            return true;
+        } catch (Exception e) {
+            fail("couldn't set a bad " + s.key);
+            return false;
+        }
+    }
+
+    private static StashRadarClientConfig copy(StashRadarClientConfig c) {
+        StashRadarClientConfig out = new StashRadarClientConfig();
+        for (Setting s : StashRadarSettings.CLIENT) {
+            StashRadarSettings.setText(out, s, StashRadarSettings.getText(c, s));
+        }
+        return out;
+    }
+
+    private static ServerPlayer serverPlayer(Minecraft mc) {
+        MinecraftServer server = mc.getSingleplayerServer();
+        return server == null ? null : server.getPlayerList().getPlayer(mc.player.getUUID());
+    }
+
+    private static void placeChest(Minecraft mc) {
+        MinecraftServer server = mc.getSingleplayerServer();
+        ServerPlayer sp = serverPlayer(mc);
+        if (server == null || sp == null) {
+            fail("no built-in server player");
+            return;
+        }
+        chest = sp.blockPosition().offset(3, 0, 3);
+        final BlockPos pos = chest;
+        server.execute(() -> {
+            ServerLevel level = com.cosmiclogic.stashradar.search.Players.level(sp);
+            level.setBlock(pos, Blocks.CHEST.defaultBlockState(), 3);
+            Object be = level.getBlockEntity(pos);
+            if (be instanceof Container) {
+                ((Container) be).setItem(0, new ItemStack(Items.DIAMOND, 5));
+            }
+        });
+    }
+
+    private static void finish(Minecraft mc) {
+        step = 99;
+        MinecraftServer server = mc.getSingleplayerServer();
+        ServerPlayer sp = serverPlayer(mc);
+        if (server != null && sp != null && chest != null) {
+            final BlockPos pos = chest;
+            server.execute(() -> {
+                ServerLevel level = com.cosmiclogic.stashradar.search.Players.level(sp);
+                Object be = level.getBlockEntity(pos);
+                if (be instanceof Container) {
+                    ((Container) be).clearContent();
+                }
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            });
+        }
+        if (failures.isEmpty()) {
+            StashRadar.LOG.info("Stash Radar client test PASSED ({} checks)", checks);
+        } else {
+            StashRadar.LOG.error("Stash Radar client test FAILED: {} of {} checks: {}", failures.size(), checks, failures);
+        }
+        StashRadarClient.open(mc, null);
+    }
+}

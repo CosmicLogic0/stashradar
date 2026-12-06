@@ -157,10 +157,28 @@ jobs:
           ok = c.get('range') == 20 and c.get('maxRange') == 40 and c.get('containers') == ['minecraft:chest', 'minecraft:barrel', 'copper_chests'] and c.get('configVersion') == 2 and c.get('searchItemFrames') is True
           print('upgraded config:', c); sys.exit(0 if ok else 1)
           PY
+          # 3) 1.2.0: bad values (wrong type, out of range, unknown choice) each fall back to the default with a
+          #    warning, while the good values next to them stay. The server starts and the self-test passes.
+          echo '{ "range": "abc", "maxRange": 40, "particleSize": 99, "outlineStyle": "zigzag", "highlightColor": "purple", "updateMillis": 10, "glowThroughWalls": "off", "soundVolume": 2.5, "configVersion": 2 }' > server/config/stashradar.json
+          mv server/server.log server/server-old.log
+          ALLOW_PATTERN="isn.t valid|isn.t a (integer|number|string|boolean|list)" TEST_COMMANDS="stashradar selftest" bash ci/server-test.sh server \
+            "Stash Radar loaded on $NAME" "particleSize = 99.0 isn.t valid" "outlineStyle = zigzag isn.t valid" "range = .abc. isn.t a integer" "Stash Radar self-test PASSED" -- $CMD > restart3.log 2>&1 \
+            || { grep -Ei "stash ?radar|logiclib|error|exception" restart3.log | tail -40; exit 1; }
+          tail -3 restart3.log
+          python3 - <<'PY'
+          import json, sys
+          c = json.load(open('server/config/stashradar.json'))
+          ok = (c.get('range') == 16 and c.get('maxRange') == 40 and c.get('particleSize') == 1.3 and c.get('outlineStyle') == 'particles'
+                and c.get('highlightColor') == '#3CFF7A' and c.get('updateMillis') == 500 and c.get('glowThroughWalls') is False
+                and c.get('soundVolume') == 100 and c.get('particleType') == 'dust')
+          print('fixed config:', c); sys.exit(0 if ok else 1)
+          PY
       - name: Client test files
         if: always() && steps.jar.outputs.file != ''
         run: |
           mkdir -p run/mods run/config && cp "${{ steps.jar.outputs.file }}" "${{ steps.ll.outputs.jar }}" run/mods/
+          # 1.2.0: turns on the in-game client test (settings screen, every client setting, HUD data, reset).
+          echo "on" > run/config/stashradar-clienttest.txt
           # mc-runtime-test gives the game the current JAVA_HOME, so point it at the Java this version needs
           # (otherwise 1.16.5 gets Java 25 and HeadlessMC can't install Forge).
           echo "JAVA_HOME=$(eval echo \$JAVA_HOME_${{ matrix.java }}_X64)" >> "$GITHUB_ENV"
@@ -194,6 +212,12 @@ jobs:
           grep -h "Logic Survival" run/logs/latest.log | head -3
           grep -q "requested by stashradar" run/logs/latest.log && echo "LogicLib added it for stashradar"
           grep -q "Stash Radar loaded on" run/logs/latest.log && echo "Stash Radar loaded in the client"
+      - name: In-game settings test result
+        id: ctest
+        if: always() && steps.client.outcome == 'success'
+        run: |
+          grep -a "Stash Radar client test" run/logs/latest.log | tail -5
+          grep -a -q "Stash Radar client test PASSED" run/logs/latest.log || { echo "::error::client settings test did not pass"; grep -a "client test" run/logs/latest.log | head -40; exit 1; }
       - name: Client log check (no warnings or errors about Stash Radar)
         id: clog
         if: always() && steps.client.outcome == 'success'
@@ -213,9 +237,11 @@ jobs:
         run: |
           mkdir -p result
           R="result/${{ matrix.id }}.txt"
-          B="${{ steps.build.outcome }}"; S="${{ steps.server.outcome }}"; C="${{ steps.client.outcome }}"; K="${{ steps.cs.outcome }}"; G="${{ steps.clog.outcome }}"; T="${{ steps.restart.outcome }}"
-          if [ "$B" = success ] && [ "$S" = success ] && [ "$T" = success ] && [ "$C" = success ] && [ "$K" = success ] && [ "$G" = success ]; then echo "PASS build+server(self-test)+restart(broken+old config)+client+creator-server+clean-logs (${{ steps.v.outputs.lv }}, LogicLib from ${{ steps.ll.outputs.src }})" > "$R";
-          else echo "FAIL build=$B server=$S restart=$T client=$C creator-server=$K client-log=$G (${{ steps.v.outputs.lv }}, LogicLib from ${{ steps.ll.outputs.src }})" > "$R"; fi
+          B="${{ steps.build.outcome }}"; S="${{ steps.server.outcome }}"; C="${{ steps.client.outcome }}"; K="${{ steps.cs.outcome }}"; G="${{ steps.clog.outcome }}"; T="${{ steps.restart.outcome }}"; Q="${{ steps.ctest.outcome }}"
+          if [ "$B" = success ] && [ "$S" = success ] && [ "$T" = success ] && [ "$C" = success ] && [ "$K" = success ] && [ "$G" = success ] && [ "$Q" = success ]; then echo "PASS build+server(self-test)+restart(broken+old+bad-value config)+client+settings-test+creator-server+clean-logs (${{ steps.v.outputs.lv }}, LogicLib from ${{ steps.ll.outputs.src }})" > "$R";
+          else echo "FAIL build=$B server=$S restart=$T client=$C settings-test=$Q creator-server=$K client-log=$G (${{ steps.v.outputs.lv }}, LogicLib from ${{ steps.ll.outputs.src }})" > "$R"; fi
+          if [ "$Q" = failure ]; then echo "--- settings test ---" >> "$R"; grep -a "client test" run/logs/latest.log | head -30 >> "$R"; fi
+          if [ "$T" = failure ]; then echo "--- restart ---" >> "$R"; for f in restart1.log restart2.log restart3.log; do [ -f $f ] && grep -Ei "::error|isn.t|self-test|FAILED|fixed config" $f | head -15 >> "$R"; done; fi
           if [ "$G" = failure ]; then echo "--- client log ---" >> "$R"; grep -Ein "stashradar|stash radar" run/clean.log | grep -Ei "/warn|/error|exception|couldn.t|could not|failed" | head -15 >> "$R"; fi
           if [ "$B" != success ] && [ -f ${{ matrix.dir }}/build.log ]; then python3 - ${{ matrix.dir }}/build.log >> "$R" <<'PY'
           import re, sys

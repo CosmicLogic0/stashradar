@@ -47,6 +47,8 @@ done
 # mentions the folder name doesn't count as a Stash Radar problem.
 CLEAN=$(sed -E 's#(/[A-Za-z0-9._%#!-]+)+/stashradar/[^ ]*##g; s#union:[^ ]*##g' server.log)
 if [ -n "${ALLOW_PATTERN:-}" ]; then CLEAN=$(echo "$CLEAN" | grep -Eiv "$ALLOW_PATTERN" || true); fi
+# The self-test breaks its own scratch files on purpose (stashradar-selftest*.json): their warnings are expected.
+CLEAN=$(echo "$CLEAN" | grep -Eiv "stashradar-selftest" || true)
 CHECK="${CHECK_PATTERN:-stash ?radar|stashradar}"
 BAD=$(echo "$CLEAN" | grep -Ei "$CHECK" | grep -Ei "exception|error|could not load|couldn.t load|failed|/warn" || true)
 LL=$(echo "$CLEAN" | grep -Ei "logiclib" | grep -Ei "exception|error|could not load|couldn.t load|failed|/warn" || true)
