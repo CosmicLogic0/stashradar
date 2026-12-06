@@ -8,7 +8,7 @@ on:
 env:
   MC: "1.21.1"
   LOGICLIB: "0.1.0"   # read-only dependency, taken from CosmicLogic0/logiclib branch "dist"
-  FORGE: "1.21.1-52.0.28"
+  FORGE: "1.21.1-52.1.21"
   NEOFORGE: "21.1.80"
 
 jobs:
@@ -46,6 +46,7 @@ jobs:
   server-test:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -90,6 +91,7 @@ jobs:
   client-test:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -109,6 +111,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - name: Refresh package lists (the client test installs Mesa without updating apt first)
+        run: sudo apt-get update -qq || true
       - name: Run the Minecraft client
         uses: headlesshq/mc-runtime-test@5.0.0
         with:
