@@ -277,7 +277,8 @@ public class ConfigScreen extends Screen {
         if (row.store == Store.THEME) {
             return SearchScreen.button(x, y, FIELD_W, 18, themeLabel(), () -> {
                 capture();
-                work.themeIndex = (work.themeIndex + 1) % StashRadarSettings.THEMES.size();
+                int now = work.themeIndex >= 0 ? work.themeIndex : matchingTheme(work);
+                work.themeIndex = (now + 1) % StashRadarSettings.THEMES.size();
                 applyTheme(work, StashRadarSettings.THEMES.get(work.themeIndex));
                 go(page);
             }, "config.stashradar.theme.tip");
@@ -317,8 +318,22 @@ public class ConfigScreen extends Screen {
     }
 
     private Component themeLabel() {
-        return work.themeIndex < 0 ? SearchScreen.tr("config.stashradar.theme.pick")
-                : SearchScreen.tr("config.stashradar.theme." + StashRadarSettings.THEMES.get(work.themeIndex).id);
+        int i = work.themeIndex >= 0 ? work.themeIndex : matchingTheme(work);
+        return i < 0 ? SearchScreen.tr("config.stashradar.theme.pick")
+                : SearchScreen.tr("config.stashradar.theme." + StashRadarSettings.THEMES.get(i).id);
+    }
+
+    /** The theme whose outline, glow and chat colors are the ones being edited, or -1. */
+    static int matchingTheme(Working w) {
+        for (int i = 0; i < StashRadarSettings.THEMES.size(); i++) {
+            StashRadarSettings.Theme t = StashRadarSettings.THEMES.get(i);
+            if (t.outline.equals(StashRadarSettings.color(w.look.get("highlightColor")))
+                    && t.glow.equals(StashRadarSettings.color(w.look.get("glowColor")))
+                    && t.chat.equals(StashRadarSettings.color(w.look.get("chatColor")))) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     /** The next value of an on/off or choice setting. My-look rows include "server default" (empty). */

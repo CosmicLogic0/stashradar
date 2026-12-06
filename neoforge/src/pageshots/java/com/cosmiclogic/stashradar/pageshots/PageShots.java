@@ -338,7 +338,8 @@ public final class PageShots {
             cmd("find settings particleType flame");
             then(10, () -> LOG.info("SRSHOT settings chosen"));
             cmd("find settings");
-            shot(40, "plugin-19-settings-menu");
+            then(30, () -> hoverSlot(1));   // the color-blind safe theme: its tooltip shows
+            shot(20, "plugin-19-settings-menu");
             closeScreen();
         }
 
@@ -349,6 +350,31 @@ public final class PageShots {
             Minecraft.getInstance().options.hideGui = false;
             LOG.info("SRSHOT done");
         });
+    }
+
+    /** Mouse over a slot of the open chest screen (top-left slot = 0). */
+    private static void hoverSlot(int slot) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!(mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen)) {
+            LOG.info("SRSHOT no chest screen to hover");
+            return;
+        }
+        try {
+            java.lang.reflect.Field l = net.minecraft.client.gui.screens.inventory.AbstractContainerScreen.class.getDeclaredField("leftPos");
+            java.lang.reflect.Field t = net.minecraft.client.gui.screens.inventory.AbstractContainerScreen.class.getDeclaredField("topPos");
+            l.setAccessible(true);
+            t.setAccessible(true);
+            double x = l.getInt(screen) + 8 + (slot % 9) * 18 + 8, y = t.getInt(screen) + 18 + (slot / 9) * 18 + 8;
+            double scale = mc.getWindow().getGuiScale();
+            org.lwjgl.glfw.GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), x * scale, y * scale);
+            for (String fn : new String[]{"xpos", "ypos"}) {
+                java.lang.reflect.Field mf = net.minecraft.client.MouseHandler.class.getDeclaredField(fn);
+                mf.setAccessible(true);
+                mf.setDouble(mc.mouseHandler, fn.equals("xpos") ? x * scale : y * scale);
+            }
+        } catch (ReflectiveOperationException e) {
+            LOG.info("SRSHOT hover failed {}", e.toString());
+        }
     }
 
     // ------------------------------------------------------------------ end-to-end tests (not screenshots)

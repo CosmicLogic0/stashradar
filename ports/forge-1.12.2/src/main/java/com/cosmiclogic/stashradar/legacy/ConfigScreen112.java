@@ -234,8 +234,9 @@ public class ConfigScreen112 extends GuiScreen {
 
     private String label(Row row) {
         if (row.store == Store.THEME) {
-            return work.theme < 0 ? I18n.format("config.stashradar.theme.pick")
-                    : I18n.format("config.stashradar.theme." + StashRadarSettings.THEMES.get(work.theme).id);
+            int i = work.theme >= 0 ? work.theme : matchingTheme(work);
+            return i < 0 ? I18n.format("config.stashradar.theme.pick")
+                    : I18n.format("config.stashradar.theme." + StashRadarSettings.THEMES.get(i).id);
         }
         if (row.store == Store.CONTROLS) {
             return I18n.format("config.stashradar.controls.open");
@@ -264,7 +265,8 @@ public class ConfigScreen112 extends GuiScreen {
         } else if (b.id < PAGES.get(page).size()) {
             Row row = PAGES.get(page).get(b.id);
             if (row.store == Store.THEME) {
-                work.theme = (work.theme + 1) % StashRadarSettings.THEMES.size();
+                int now = work.theme >= 0 ? work.theme : matchingTheme(work);
+                work.theme = (now + 1) % StashRadarSettings.THEMES.size();
                 applyTheme(work, StashRadarSettings.THEMES.get(work.theme));
             } else if (row.store == Store.CONTROLS) {
                 mc.displayGuiScreen(new net.minecraft.client.gui.GuiControls(this, mc.gameSettings));
@@ -290,6 +292,18 @@ public class ConfigScreen112 extends GuiScreen {
             }
             b.displayString = label(row);
         }
+    }
+
+    static int matchingTheme(Working w) {
+        for (int i = 0; i < StashRadarSettings.THEMES.size(); i++) {
+            StashRadarSettings.Theme t = StashRadarSettings.THEMES.get(i);
+            if (t.outline.equals(StashRadarSettings.color(w.look.get("highlightColor")))
+                    && t.glow.equals(StashRadarSettings.color(w.look.get("glowColor")))
+                    && t.chat.equals(StashRadarSettings.color(w.look.get("chatColor")))) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     static void applyTheme(Working w, StashRadarSettings.Theme t) {
