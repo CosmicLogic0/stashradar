@@ -351,7 +351,11 @@ public class ConfigScreen extends Screen {
 
     private static Screen controls(Screen parent) {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        //#if MC >= 1.20.5
+        return new net.minecraft.client.gui.screens.options.controls.ControlsScreen(parent, mc.options);
+        //#else
         return new net.minecraft.client.gui.screens.controls.ControlsScreen(parent, mc.options);
+        //#endif
     }
 
     private void capture() {
