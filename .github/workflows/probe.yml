@@ -106,3 +106,28 @@ jobs:
           curl -fsSL -o ../../libs/logiclib-$L-$mc-0.1.0.jar "https://raw.githubusercontent.com/CosmicLogic0/logiclib/dist/logiclib-$L-$mc-0.1.0.jar" || true
           CLS=$(sed -n 4p ../../.github/probe.txt)
           ./gradlew apiProbe --no-daemon -Pminecraft_version=$mc $A -Parch_loom_version=$LOOM -Pprobe="$CLS" -PprobeFilter="$(sed -n 5p ../../.github/probe.txt)" 2>&1 | grep -E "^=====|^  \|"
+  fabricapi:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mc: ['1.16.5', '1.18.2', '1.19.2', '1.20.1', '1.21.1', '1.21.11', '26.1.2', '26.2', '26.3']
+    name: fabric-api-${{ matrix.mc }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 25 }
+      - name: javap Fabric API
+        run: |
+          mc=${{ matrix.mc }}
+          V=$(curl -s https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml | grep -oE "<version>[^<]*\+$mc</version>" | sed 's/<[^>]*>//g' | sort -V | tail -1)
+          echo "##### fabric-api $V"
+          curl -fsSL -o api.jar "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/$V/fabric-api-$V.jar"
+          mkdir -p x && cd x && unzip -q -o ../api.jar 'META-INF/jars/*' && cd ..
+          CP=$(ls x/META-INF/jars/*.jar | tr '\n' ':')
+          ls x/META-INF/jars | grep -E "command|key|lifecycle|rendering-v1|message|screen|networking-api" 
+          for c in $(sed -n 6p .github/probe.txt | tr ',' ' '); do
+            if javap -cp "$CP" "$c" > o.txt 2>&1; then echo "===== $c"; grep -vE "^Compiled" o.txt; fi
+          done
+          MM=$(curl -s https://maven.terraformersmc.com/releases/com/terraformersmc/modmenu/maven-metadata.xml | grep -oE "<version>[^<]*</version>" | sed 's/<[^>]*>//g' | tr '\n' ' ')
+          echo "##### modmenu versions: $MM"
