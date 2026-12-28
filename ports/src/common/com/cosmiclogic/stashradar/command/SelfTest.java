@@ -6,7 +6,9 @@ import com.cosmiclogic.stashradar.StashRadarRules;
 import com.cosmiclogic.stashradar.search.ContainerSearch;
 import com.cosmiclogic.stashradar.search.Glow;
 import com.cosmiclogic.stashradar.search.Highlighter;
+//#if MC < 26.4
 import com.mojang.brigadier.ParseResults;
+//#endif
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.item.ItemPredicateArgument;
@@ -298,14 +300,34 @@ final class SelfTest {
     }
 
     private static boolean parses(MinecraftServer server, String command) {
+        //#if MC >= 26.4
+        try {
+            return context(server, command).getCommand() != null;
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            return false;
+        }
+        //#else
         ParseResults<CommandSourceStack> pr = server.getCommands().getDispatcher().parse(command, server.createCommandSourceStack());
         return pr.getExceptions().isEmpty() && !pr.getReader().canRead() && pr.getContext().getCommand() != null;
+        //#endif
     }
+
+    //#if MC >= 26.4
+    private static CommandContext<CommandSourceStack> context(MinecraftServer server, String command)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        return server.getCommands().parseBox().parse(command,
+                net.minecraft.commands.ParseContext.of(server.createCommandSourceStack())).unpack().getTopContext();
+    }
+    //#endif
 
     /** The real /find argument, parsed the way the server parses a player's command. */
     private static Predicate<ItemStack> predicate(MinecraftServer server, String command) throws Exception {
+        //#if MC >= 26.4
+        CommandContext<CommandSourceStack> ctx = context(server, command);
+        //#else
         ParseResults<CommandSourceStack> pr = server.getCommands().getDispatcher().parse(command, server.createCommandSourceStack());
         CommandContext<CommandSourceStack> ctx = pr.getContext().build(command);
+        //#endif
         return ItemPredicateArgument.getItemPredicate(ctx, "item");
     }
 

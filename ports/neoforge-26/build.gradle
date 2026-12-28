@@ -2,7 +2,7 @@
 // Build setup copied from CosmicLogic0/logiclib ports/neoforge-26 (originally villager-reroller).
 plugins {
     id 'java'
-    id 'net.neoforged.moddev' version '2.0.148'
+    id 'net.neoforged.moddev' version '2.0.150'
 }
 
 apply from: '../shared.gradle'

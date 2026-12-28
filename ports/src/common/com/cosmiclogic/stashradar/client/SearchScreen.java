@@ -230,7 +230,11 @@ public class SearchScreen extends Screen {
     }
 
     @Override
-    //#if MC >= 26.1
+    //#if MC >= 26.4
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        super.extractRenderState(g);
+        int mouseX = g.mouseX(), mouseY = g.mouseY();
+    //#elif MC >= 26.1
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(g, mouseX, mouseY, partialTick);
     //#elif MC >= 1.20

@@ -99,6 +99,7 @@ jobs:
           J="logiclib-$L-${{ matrix.mc }}-0.1.0.jar"
           if curl -fsSL -o "libs/$J" "https://raw.githubusercontent.com/CosmicLogic0/logiclib/dist/$J"; then SRC=dist
           elif curl -fsSL -o "libs/$J" "https://raw.githubusercontent.com/CosmicLogic0/logiclib/port-results/jars/$J"; then SRC=port-results
+          elif curl -fsSL -o "libs/$J" "https://raw.githubusercontent.com/CosmicLogic0/logiclib/port-results-mc-26.4/jars/$J"; then SRC=port-results-mc-26.4
           else echo "::error::LogicLib has no jar for $L ${{ matrix.mc }} yet"; exit 1; fi
           # Fabric API (required on Fabric): the same build the jar was compiled against, for the server and client tests.
           case "${{ matrix.loader }}" in fabric*) FAPI="${{ steps.v.outputs.fapi }}"
@@ -216,8 +217,20 @@ jobs:
       - name: Refresh package lists (the runtime-test action installs Mesa/Xvfb without doing this)
         if: always() && steps.jar.outputs.file != ''
         run: sudo apt-get update -qq || true
+      - name: Client test mod (built from source where it has no release yet)
+        id: tm
+        if: always() && steps.jar.outputs.file != ''
+        run: |
+          set -o pipefail
+          case "${{ matrix.loader }}" in fabric*) L=fabric ;; neoforge120|forge*) L=forge ;; *) L=neoforge ;; esac
+          before=$(ls run/mods | wc -l)
+          JAVA_HOME="$JAVA_HOME_25_X64" bash ci/get-testmod.sh "${{ matrix.mc }}" "$L" run/mods 2>&1 | tee testmod.log
+          [ "$(ls run/mods | wc -l)" -gt "$before" ] && echo "own=yes" >> "$GITHUB_OUTPUT" || true
+          # 26.4 refuses software Vulkan, and its OpenGL window needs EGL on GitHub's virtual screen.
+          case "${{ matrix.mc }}" in 26.4*) sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libegl1 libegl-mesa0 > /dev/null; echo "SDL_VIDEO_FORCE_EGL=1" >> "$GITHUB_ENV" ;; esac
       - name: Client test (real game)
         id: client
+        timeout-minutes: 15
         if: always() && steps.jar.outputs.file != ''
         uses: headlesshq/mc-runtime-test@5.0.0
         with:
@@ -225,7 +238,7 @@ jobs:
           mc: ${{ matrix.mc }}
           modloader: ${{ startsWith(matrix.loader, 'fabric') && 'fabric' || (startsWith(matrix.loader, 'neo') && 'neoforge' || 'forge') }}
           # NeoForge 1.20.1 still runs Forge mods, and the test tool only has a Forge test mod for 1.20.1 (same fix as LogicLib).
-          mc-runtime-test: ${{ startsWith(matrix.loader, 'fabric') && 'fabric' || ((startsWith(matrix.loader, 'neo') && matrix.loader != 'neoforge120') && 'neoforge' || 'forge') }}
+          mc-runtime-test: ${{ steps.tm.outputs.own == 'yes' && 'none' || (startsWith(matrix.loader, 'fabric') && 'fabric' || ((startsWith(matrix.loader, 'neo') && matrix.loader != 'neoforge120') && 'neoforge' || 'forge')) }}
           java: ${{ matrix.java }}
       - name: Creator server check (added once, marker written)
         id: cs
@@ -319,4 +332,5 @@ jobs:
           echo "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" > RUN
           { for f in *.txt; do echo "$(basename "$f" .txt): $(head -1 "$f" | cut -c1-140)"; done; } > SUMMARY
           git add -A; git commit -qm "results for ${GITHUB_SHA}"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" port-results
+          B=port-results; [ "$GITHUB_REF_NAME" = main ] || B="port-results-$GITHUB_REF_NAME"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" "port-results:$B"

@@ -28,7 +28,11 @@ public class StashRadarFabricClient implements ClientModInitializer {
             StashRadarClient.tick();
         });
 
-        //#if MC >= 26.1
+        //#if MC >= 26.4
+        net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(
+                net.minecraft.resources.Identifier.fromNamespaceAndPath("stashradar", "hud"),
+                g -> Hud.render(new Draw(g)));
+        //#elif MC >= 26.1
         net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(
                 net.minecraft.resources.Identifier.fromNamespaceAndPath("stashradar", "hud"),
                 (g, delta) -> Hud.render(new Draw(g)));

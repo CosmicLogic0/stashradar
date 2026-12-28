@@ -9,15 +9,12 @@ import com.cosmiclogic.stashradar.search.Highlighter;
 import com.cosmiclogic.stashradar.search.Ids;
 import com.cosmiclogic.stashradar.search.Players;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.context.ParsedCommandNode;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.item.ItemPredicateArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.MutableComponent;
@@ -63,53 +60,68 @@ public final class StashRadarCommands {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
     //#endif
         dispatcher.register(Commands.literal("find")
+                //#if MC >= 26.4
+                // Fixed when the commands are built (server start or /reload); findItem and findName check the current value.
+                .requires(Args.needs(StashRadar.config().permissionLevel))
+                //#else
                 .requires(src -> Text.op(src, StashRadar.config().permissionLevel))
+                //#endif
                 .executes(ctx -> help(ctx.getSource()))
                 .then(Commands.literal("help").executes(ctx -> help(ctx.getSource())))
                 .then(Commands.literal("settings")
                         .executes(ctx -> PlayerSettings.menu(ctx.getSource()))
                         .then(Commands.literal("reset").executes(ctx -> PlayerSettings.reset(ctx.getSource())))
                         .then(Commands.literal("theme")
-                                .then(Commands.argument("name", StringArgumentType.word())
-                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(PlayerSettings.themeIds(), b))
-                                        .executes(ctx -> PlayerSettings.theme(ctx.getSource(), StringArgumentType.getString(ctx, "name")))))
+                                .then(Commands.argument("name", Args.word())
+                                        .suggests(Args.suggest(c -> PlayerSettings.themeIds()))
+                                        .executes(ctx -> PlayerSettings.theme(ctx.getSource(), Args.text(ctx, "name")))))
                         .then(Commands.literal("sync")
-                                .then(Commands.argument("look", StringArgumentType.greedyString())
-                                        .executes(ctx -> PlayerSettings.sync(ctx.getSource(), StringArgumentType.getString(ctx, "look")))))
-                        .then(Commands.argument("setting", StringArgumentType.word())
-                                .suggests((c, b) -> SharedSuggestionProvider.suggest(PlayerSettings.keys(), b))
-                                .then(Commands.argument("value", StringArgumentType.greedyString())
-                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(
-                                                PlayerSettings.values(StringArgumentType.getString(c, "setting")), b))
+                                .then(Commands.argument("look", Args.greedy())
+                                        .executes(ctx -> PlayerSettings.sync(ctx.getSource(), Args.text(ctx, "look")))))
+                        .then(Commands.argument("setting", Args.word())
+                                .suggests(Args.suggest(c -> PlayerSettings.keys()))
+                                .then(Commands.argument("value", Args.greedy())
+                                        .suggests(Args.suggest(c -> PlayerSettings.values(Args.text(c, "setting"))))
                                         .executes(ctx -> PlayerSettings.set(ctx.getSource(),
-                                                StringArgumentType.getString(ctx, "setting"), StringArgumentType.getString(ctx, "value"))))))
+                                                Args.text(ctx, "setting"), Args.text(ctx, "value"))))))
                 .then(Commands.literal("name")
-                        .then(Commands.argument("text", StringArgumentType.string())
+                        .then(Commands.argument("text", Args.quoted())
                                 .executes(ctx -> findName(ctx, -1))
-                                .then(Commands.argument("range", IntegerArgumentType.integer(1, 256))
-                                        .executes(ctx -> findName(ctx, IntegerArgumentType.getInteger(ctx, "range"))))))
-                //#if MC >= 1.19
+                                .then(Commands.argument("range", Args.number(1, 256))
+                                        .executes(ctx -> findName(ctx, Args.number(ctx, "range"))))))
+                //#if MC >= 26.4
+                .then(Commands.argument("item", ItemPredicateArgument.itemPredicate())
+                //#elif MC >= 1.19
                 .then(Commands.argument("item", ItemPredicateArgument.itemPredicate(context))
                 //#else
                 .then(Commands.argument("item", ItemPredicateArgument.itemPredicate())
                 //#endif
                         .executes(ctx -> findItem(ctx, -1))
-                        .then(Commands.argument("range", IntegerArgumentType.integer(1, 256))
-                                .executes(ctx -> findItem(ctx, IntegerArgumentType.getInteger(ctx, "range"))))));
+                        .then(Commands.argument("range", Args.number(1, 256))
+                                .executes(ctx -> findItem(ctx, Args.number(ctx, "range"))))));
 
         dispatcher.register(Commands.literal("stashradar")
                 .executes(ctx -> adminHelp(ctx.getSource()))
                 .then(Commands.literal("help").executes(ctx -> adminHelp(ctx.getSource())))
                 .then(Commands.literal("reload")
-                        .requires(src -> Text.op(src, 2))
+                        .requires(Args.needs(2))
                         .executes(ctx -> {
                             StashRadar.reloadConfig();
                             Text.ok(ctx.getSource(), Text.prefix().append(Text.of("Config reloaded.", ChatFormatting.GREEN)), true);
                             return 1;
                         }))
                 .then(Commands.literal("selftest")
-                        .requires(src -> Text.op(src, 4) && src.getEntity() == null)
-                        .executes(ctx -> SelfTest.run(ctx.getSource().getServer()))));
+                        .requires(Args.needs(4))
+                        .executes(ctx -> selftest(ctx.getSource()))));
+    }
+
+    /** Server console only (operators in the game don't get it). */
+    private static int selftest(CommandSourceStack source) {
+        if (source.getEntity() != null) {
+            source.sendFailure(Text.prefix().append(Text.of("This runs from the server console only.", ChatFormatting.GRAY)));
+            return 0;
+        }
+        return SelfTest.run(source.getServer());
     }
 
     // ---------------------------------------------------------------- help
@@ -148,7 +160,7 @@ public final class StashRadarCommands {
     }
 
     private static int findName(CommandContext<CommandSourceStack> ctx, int requestedRange) throws CommandSyntaxException {
-        String text = StringArgumentType.getString(ctx, "text");
+        String text = Args.text(ctx, "text");
         return find(ctx.getSource(), ContainerSearch.named(text),
                 Text.of("items named \"" + text + "\"", ChatFormatting.WHITE), requestedRange);
     }
@@ -184,6 +196,10 @@ public final class StashRadarCommands {
             throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
         StashRadarConfig config = StashRadar.config();
+        if (!Text.op(source, config.permissionLevel)) {
+            source.sendFailure(Text.prefix().append(Text.of("You aren't allowed to search on this server.", ChatFormatting.GRAY)));
+            return 0;
+        }
         int range = StashRadarRules.range(requestedRange, config);
         StashRadarSettings.Look look = StashRadarSettings.effective(config, StashRadar.players().get(player.getUUID()));
         int accent = look.chat;

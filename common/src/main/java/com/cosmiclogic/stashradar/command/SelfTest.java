@@ -6,7 +6,9 @@ import com.cosmiclogic.stashradar.StashRadarRules;
 import com.cosmiclogic.stashradar.search.ContainerSearch;
 import com.cosmiclogic.stashradar.search.Glow;
 import com.cosmiclogic.stashradar.search.Highlighter;
+
 import com.mojang.brigadier.ParseResults;
+
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.item.ItemPredicateArgument;
@@ -298,14 +300,34 @@ final class SelfTest {
     }
 
     private static boolean parses(MinecraftServer server, String command) {
+
+
+
+
+
+
+
         ParseResults<CommandSourceStack> pr = server.getCommands().getDispatcher().parse(command, server.createCommandSourceStack());
         return pr.getExceptions().isEmpty() && !pr.getReader().canRead() && pr.getContext().getCommand() != null;
+
     }
+
+
+
+
+
+
+
+
 
     /** The real /find argument, parsed the way the server parses a player's command. */
     private static Predicate<ItemStack> predicate(MinecraftServer server, String command) throws Exception {
+
+
+
         ParseResults<CommandSourceStack> pr = server.getCommands().getDispatcher().parse(command, server.createCommandSourceStack());
         CommandContext<CommandSourceStack> ctx = pr.getContext().build(command);
+
         return ItemPredicateArgument.getItemPredicate(ctx, "item");
     }
 
