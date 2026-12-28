@@ -91,6 +91,13 @@ public final class ClientTest {
     private static void run(Minecraft mc) throws Exception {
         switch (step) {
             case 0:
+                String key = StashRadarClient.KEY.getDefaultKey().getName();
+                check("default search key is K (is " + key + ")", "key.keyboard.k".equals(key));
+                // Press K the way Minecraft reports it: the search screen must open.
+                net.minecraft.client.KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.k"));
+                StashRadarClient.open(mc, null);
+                StashRadarClient.onKeyInput();
+                check("K opens the search screen", StashRadarClient.screen(mc) instanceof SearchScreen);
                 settingsChecks();
                 fileChecks();
                 before = copy(StashRadar.clientConfig());
