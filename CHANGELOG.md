@@ -1,3 +1,8 @@
+## Stash Radar 1.2.1
+
+### Fixed
+- **Minecraft 26.3:** the search key was Page Up instead of **K**, because 26.3 changed how keys are numbered. New installs now use K. If you already played with Stash Radar on 26.3, your game saved Page Up: open Options → Controls → Key Binds and press **Reset** next to the Stash Radar search key.
+
 ## Stash Radar 1.2.0: make it yours
 
 ### New

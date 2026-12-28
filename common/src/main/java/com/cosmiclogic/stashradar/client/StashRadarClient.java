@@ -17,8 +17,12 @@ import java.util.List;
  */
 public final class StashRadarClient {
 
-    /** GLFW_KEY_K. Written as a number: 26.x no longer ships org.lwjgl.glfw on the compile classpath. */
+    /** The K key. 26.3 numbers keys differently (75 is Page Up there), so 26.x uses Minecraft's own constant. */
+
+
+
     private static final int KEY_K = 75;
+
     // "Repeat last search" starts unbound: Minecraft's own UNKNOWN key. A plain -1 key crashes 26.3 when a world
     // loads (KeyMapping.setAll reads key -1 from the keyboard state); found by the 26.3 client test.
 
