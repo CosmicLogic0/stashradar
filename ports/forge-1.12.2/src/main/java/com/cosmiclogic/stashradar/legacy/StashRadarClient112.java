@@ -43,10 +43,14 @@ public final class StashRadarClient112 {
         Object connection = mc.getConnection();
         if (connection == null) {
             syncedConnection = null;
+            pluginServer = false;
             Hud112.current = null;
         } else if (connection != syncedConnection && mc.player != null) {
             syncedConnection = connection;
-            sync(mc);
+            sync(mc, false);
+        } else if (pluginServer && !pluginSynced && mc.player != null) {
+            pluginSynced = true;
+            sync(mc, false);
         }
         ClientTest112.tick(mc);
         while (key.isPressed()) {
@@ -79,13 +83,28 @@ public final class StashRadarClient112 {
         }
     }
 
-    /** Sends my look to the server (silent); also tells it this game can show the HUD. */
-    static void sync(Minecraft mc) {
-        if (mc.player == null || !serverHasMod(mc)) {
+    /** True on a Paper server with Stash Radar Plugin 1.5.0+: it says so by listening on this channel. */
+    private static volatile boolean pluginServer;
+    private static boolean pluginSynced;
+
+    @SubscribeEvent
+    public void onChannels(net.minecraftforge.fml.common.network.FMLNetworkEvent.CustomPacketRegistrationEvent<?> event) {
+        if (event.getSide().isClient() && event.getOperation().equals("REGISTER") && event.getRegistrations().contains("stashradar:sync")) {
+            pluginSynced = false;
+            pluginServer = true;
+        }
+    }
+
+    /**
+     * Sends my look to the server (silent); also tells it this game can show the HUD. After Save ({@code saved}) an
+     * empty look really means "use the server's default".
+     */
+    static void sync(Minecraft mc, boolean saved) {
+        if (mc.player == null || !(pluginServer || serverHasMod(mc))) {
             return;
         }
         String data = com.cosmiclogic.stashradar.StashRadarSettings.encode(com.cosmiclogic.stashradar.StashRadar.clientConfig().look);
-        mc.player.sendChatMessage("/find settings sync " + (data.isEmpty() ? "-" : data));
+        mc.player.sendChatMessage((pluginServer ? "/stashsync " : "/find settings sync ") + (!data.isEmpty() ? data : saved ? "reset" : "-"));
     }
 
     @SubscribeEvent

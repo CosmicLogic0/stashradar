@@ -6,7 +6,8 @@
 # The client also has stashradar-pageshots.jar (neoforge/src/pageshots), which joins the server and takes the shots.
 #   mode "e2e-vanilla":  end-to-end test, server WITH Stash Radar, client WITHOUT it (only LogicLib + the helper)
 #   mode "e2e-noserver": end-to-end test, server WITHOUT Stash Radar (only LogicLib), client WITH it
-# usage: ci/gallery.sh <mod|plugin|e2e-vanilla|e2e-noserver> <out dir>
+#   mode "e2e-paper":    end-to-end test, Paper server with the Stash Radar plugin, client WITH the mod (HUD, own look)
+# usage: ci/gallery.sh <mod|plugin|e2e-vanilla|e2e-noserver|e2e-paper> <out dir>
 set -u
 mode="$1"; out="$2"; MC=1.21.1
 NF=$(grep '^neoforge_version=' gradle.properties | cut -d= -f2)
@@ -18,7 +19,7 @@ SR=$(ls neoforge/build/libs/stashradar-neoforge-$MC-*.jar | grep -v -- '-sources
 LL=$(ls libs/logiclib-neoforge-$MC-*.jar | head -1)
 cp neoforge/build/pageshots/stashradar-pageshots.jar "$G/mods/"
 case "$mode" in
-  mod|e2e-noserver) cp "$SR" "$LL" "$G/mods/" ;;
+  mod|e2e-noserver|e2e-paper) cp "$SR" "$LL" "$G/mods/" ;;
   e2e-vanilla) cp "$LL" "$G/mods/" ;;
 esac
 ls -la "$G/mods"
@@ -28,7 +29,7 @@ ok=0; for i in 1 2 3; do portablemc --main-dir "$G" start --dry --jvm-policy moj
 [ "$ok" = 1 ] || { echo "::error::client install failed"; tail -30 "$out/$mode-install.log"; exit 1; }
 
 # ---- server: Superflat (Classic Flat), no structures, peaceful, creative, flying allowed
-if [ "$mode" != plugin ]; then
+if [ "$mode" != plugin ] && [ "$mode" != e2e-paper ]; then
   curl -fsSL -o "$S/installer.jar" "https://maven.neoforged.net/releases/net/neoforged/neoforge/$NF/neoforge-$NF-installer.jar"
   (cd "$S" && "$J21" -jar installer.jar --install-server . > install.log 2>&1) || { tail -30 "$S/install.log"; exit 1; }
   mkdir -p "$S/mods"; cp "$LL" "$S/mods/"
@@ -93,4 +94,9 @@ cp game.log "$out/$mode-game.log"; cp "$G/logs/latest.log" "$out/$mode-latest.lo
 cp "$G"/screenshots/*.png "$out/" 2>/dev/null || true
 grep -hE "SRSHOT|SRTEST|SRCHAT|Stash Radar|\[CHAT\]" game.log "$G/logs/latest.log" 2>/dev/null | head -200
 ls -la "$out"
+if [ "$mode" = e2e-paper ]; then   # the plugin saved the look the mod sent
+  cp "$S/plugins/StashRadar/players.yml" "$out/$mode-players.yml" 2>/dev/null
+  if grep -q "FF8800" "$out/$mode-players.yml" && grep -q flame "$out/$mode-players.yml"; then echo "SRTEST pass the server saved my color and particle" >> "$out/$mode-game.log"
+  else echo "SRTEST FAIL the server saved my color and particle" >> "$out/$mode-game.log"; exit 1; fi
+fi
 grep -qh "SRSHOT done" game.log "$G/logs/latest.log" 2>/dev/null && ! grep -qh "SRSHOT done (with an error)" game.log "$G/logs/latest.log" 2>/dev/null

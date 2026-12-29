@@ -342,7 +342,7 @@ public class ConfigScreen112 extends GuiScreen {
             work.problem = true;
             return;
         }
-        StashRadarClient112.sync(mc);
+        StashRadarClient112.sync(mc, true);
         mc.displayGuiScreen(parent);
     }
 

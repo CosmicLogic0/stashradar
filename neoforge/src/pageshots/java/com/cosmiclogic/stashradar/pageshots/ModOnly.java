@@ -144,6 +144,45 @@ final class ModOnly {
         moveMouse(left + 30, 42 + row * 21 + 8);
     }
 
+    /** Turns the HUD on and picks an outline color and particle, like a player who used the settings screen before. */
+    static void myLook() {
+        com.cosmiclogic.stashradar.StashRadarClientConfig c = com.cosmiclogic.stashradar.StashRadar.clientConfig();
+        c.hudEnabled = true;
+        c.look.put("highlightColor", "#FF8800");
+        c.look.put("particleType", "flame");
+        com.cosmiclogic.stashradar.StashRadar.saveClientConfig();
+    }
+
+    /** What Save does: sends the look to the server. */
+    static void sendLook() {
+        call(com.cosmiclogic.stashradar.client.StashRadarClient.class, "sync", null,
+                new Class<?>[]{Minecraft.class, boolean.class}, Minecraft.getInstance(), true);
+    }
+
+    private static void call(Class<?> owner, String name, Object on, Class<?>[] types, Object... args) {
+        try {
+            Method m = owner.getDeclaredMethod(name, types);
+            m.setAccessible(true);
+            m.invoke(on, args);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    static String hud() {
+        com.cosmiclogic.stashradar.client.Hud.Result r = com.cosmiclogic.stashradar.client.Hud.current();
+        return r == null ? "nothing" : r.total + " " + r.label + " in " + r.spots.size() + " spots";
+    }
+
+    static boolean hudHasResults(String label) {
+        com.cosmiclogic.stashradar.client.Hud.Result r = com.cosmiclogic.stashradar.client.Hud.current();
+        return r != null && r.total > 0 && r.spots.size() > 0 && r.label.equals(label);
+    }
+
+    static int hudFrames() {
+        return com.cosmiclogic.stashradar.client.Hud.frames;
+    }
+
     static void openSettings() {
         Minecraft.getInstance().setScreen(new com.cosmiclogic.stashradar.client.ConfigScreen(null));
     }

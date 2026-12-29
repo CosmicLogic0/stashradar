@@ -99,6 +99,7 @@ public final class ClientTest {
                 StashRadarClient.onKeyInput();
                 check("K opens the search screen", StashRadarClient.screen(mc) instanceof SearchScreen);
                 favoriteChecks();
+                check("no plugin sync command on a server with the mod", StashRadarClient.pluginSync(mc) == null);
                 SearchScreen search = (SearchScreen) StashRadarClient.screen(mc);
                 if (StashRadarClient.favorites().has("minecraft:diamond")) {
                     StashRadarClient.favorites().toggle("minecraft:diamond");
@@ -166,7 +167,7 @@ public final class ClientTest {
                 check("Save wrote hudOpacity", c.hudOpacity == 70);
                 check("theme wrote hudAccentColor", "#E69F00".equals(c.hudAccentColor));
                 check("Save wrote my look", "#E69F00".equals(c.look.get("highlightColor")) && "flame".equals(c.look.get("particleType")));
-                StashRadarClient.sync(mc);
+                StashRadarClient.sync(mc, true);
                 step = 3;
                 wait = 0;
                 // keep a screen up so the runtime test waits for us
@@ -248,7 +249,7 @@ public final class ClientTest {
                         }
                     }
                     check("Reset to defaults (world)", worldDefault);
-                    StashRadarClient.sync(mc);
+                    StashRadarClient.sync(mc, true);
                     screen = new ConfigScreen(null);
                     StashRadarClient.open(mc, screen);
                     step = 7;

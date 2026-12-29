@@ -1,3 +1,12 @@
+## Stash Radar 1.5.0
+
+### New
+- **The results HUD works on Paper servers:** on a server with Stash Radar Plugin 1.5.0 or newer, the small results panel shows the item, how many, the nearest one's distance and direction, and the time left, just like on a server with the mod.
+- **Your look comes along too:** colors, particle, sound and the rest that you picked in the mod's settings screen are used on those Paper servers. If you never changed anything in the mod, a look you made there with `/find settings` stays as it is.
+
+### Improved
+- Pressing **Reset to defaults** and **Save** also puts your look back to the server's defaults on Paper servers.
+
 ## Stash Radar 1.4.0
 
 ### New

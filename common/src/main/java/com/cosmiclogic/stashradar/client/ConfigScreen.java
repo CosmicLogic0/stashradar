@@ -408,7 +408,7 @@ public class ConfigScreen extends Screen {
             return;
         }
         if (minecraft != null && minecraft.player != null) {
-            StashRadarClient.sync(minecraft);
+            StashRadarClient.sync(minecraft, true);
         }
         onClose();
     }

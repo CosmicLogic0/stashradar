@@ -53,7 +53,7 @@ jobs:
           echo "e2e tested commit: $(cat e2e/COMMIT)  run: $(cat e2e/RUN)"
           CHANGED=$(git diff --name-only "$(cat e2e/COMMIT)" "${{ github.sha }}" -- ports/src common/src/main/resources)
           if [ -n "$CHANGED" ]; then echo "::error::Code changed since the e2e-tested commit:"; echo "$CHANGED"; exit 1; fi
-          for m in e2e-vanilla e2e-noserver; do cat "e2e/$m-results.txt"; tail -1 "e2e/$m-results.txt" | grep -qx PASS || { echo "::error::$m did not pass"; exit 1; }; done
+          for m in e2e-vanilla e2e-noserver e2e-paper; do cat "e2e/$m-results.txt"; tail -1 "e2e/$m-results.txt" | grep -qx PASS || { echo "::error::$m did not pass"; exit 1; }; done
       - id: m
         name: Plan the uploads
         run: |

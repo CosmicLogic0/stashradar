@@ -199,6 +199,10 @@ public final class PageShots {
             e2eVanillaClient();
             return;
         }
+        if (MODE.equals("e2e-paper")) {
+            e2ePaperServer();
+            return;
+        }
         if (MODE.equals("e2e-noserver")) {
             e2eServerWithoutMod();
             return;
@@ -439,6 +443,30 @@ public final class PageShots {
         then(20, () -> check("/find #tag", chatHas("#logs")));
         cmd("find minecraft:diamond 100");
         then(20, () -> check("range above the server's limit is explained", chatHas("searches at most")));
+        finish();
+    }
+
+    /** A player WITH the mod on a Paper server with the plugin: the results HUD and the player's own look (1.5.0). */
+    private void e2ePaperServer() {
+        then(5, ModOnly::myLook);
+        then(100, () -> LOG.info("SRSHOT setting up"));
+        cmds(List.of("gamemode creative", "gamerule doDaylightCycle false", "time set 6000", "weather clear 1000000",
+                "gamerule doMobSpawning false", "kill @e[type=!player]"));
+        cmds(Scene.build());
+        look(7.5, -58.9, -8.0, 7.5, -59.0, 10.5);
+        then(20, ModOnly::sendLook);
+        then(40, () -> chat.clear());
+        cmd("find diamond 32");
+        then(60, () -> {
+            check("the plugin's answer arrives in chat", chatHas("Found"));
+            check("the HUD got the results: " + ModOnly.hud(), ModOnly.hudHasResults("Diamond"));
+            check("the HUD is on screen", ModOnly.hudFrames() > 0);
+            check("the HUD data isn't shown in chat", !chatHas("stashradar.hud"));
+        });
+        shot(5, "e2e-paper-hud");
+        cmd("find barrier 8");
+        then(40, () -> check("nothing found is shown on the HUD too: " + ModOnly.hud(), ModOnly.hud().startsWith("0 ")));
+        then(5, () -> check("no error in chat", !chatHas("isn't a valid") && !chatHas("Unknown")));
         finish();
     }
 

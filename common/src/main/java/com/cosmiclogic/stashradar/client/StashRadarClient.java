@@ -129,10 +129,11 @@ public final class StashRadarClient {
             return;
         }
         if (connection != syncedConnection) {
-            // Send my look once the server's command list says it has Stash Radar 1.2.0+ (it arrives just after joining).
+            // Send my look once the server's command list says it has Stash Radar 1.2.0+, or Stash Radar Plugin 1.5.0+
+            // (the list arrives just after joining).
             joinTicks++;
-            if (serverHasSettings(mc)) {
-                sync(mc);
+            if (serverHasSettings(mc) || pluginSync(mc) != null) {
+                sync(mc, false);
                 syncedConnection = connection;
             } else if (joinTicks > 200) {
                 syncedConnection = connection;   // a server without Stash Radar (or an older one): nothing to send
@@ -141,23 +142,49 @@ public final class StashRadarClient {
         ClientTest.tick(mc);
     }
 
-    /** Sends the player's own look to the server (silent). Also tells the server this game can show the HUD. */
-    static void sync(Minecraft mc) {
-        if (!serverHasSettings(mc)) {
+    /**
+     * Sends the player's own look to the server (silent). Also tells the server this game can show the HUD.
+     *
+     * @param saved true after Save in the settings screen: an empty look then really means "use the server's default"
+     */
+    static void sync(Minecraft mc, boolean saved) {
+        String plugin = pluginSync(mc);
+        if (plugin == null && !serverHasSettings(mc)) {
             return;
         }
         String data = com.cosmiclogic.stashradar.StashRadarSettings.encode(com.cosmiclogic.stashradar.StashRadar.clientConfig().look);
-        send(mc, "find settings sync " + (data.isEmpty() ? "-" : data));
+        send(mc, (plugin != null ? plugin : "find settings sync") + " " + (!data.isEmpty() ? data : saved ? "reset" : "-"));
+    }
+
+    /**
+     * The command Stash Radar Plugin 1.5.0+ (Paper servers) listens on for {@link #sync}, or null. Older plugins and
+     * other servers don't have it, so nothing is sent to them.
+     */
+    static String pluginSync(Minecraft mc) {
+        try {
+            for (String name : new String[]{"stashradar:stashsync", "stashsync"}) {
+                if (mc.getConnection() != null && command(mc, name) != null) {
+                    return name;
+                }
+            }
+        } catch (Throwable t) {
+            // can't tell: a server without it
+        }
+        return null;
     }
 
     /** /find in the command list the server sent, or null. */
     private static com.mojang.brigadier.tree.CommandNode<?> findCommand(Minecraft mc) {
+        return command(mc, "find");
+    }
+
+    private static com.mojang.brigadier.tree.CommandNode<?> command(Minecraft mc, String name) {
 
 
 
 
 
-        return mc.getConnection().getCommands().getRoot().getChild("find");
+        return mc.getConnection().getCommands().getRoot().getChild(name);
 
     }
 

@@ -7,6 +7,8 @@ name: End-to-end (mod missing on one side)
 
 on:
   workflow_dispatch:
+    inputs:
+      plugin_ref: {description: "stashradar-plugin branch for e2e-paper", default: "main"}
   push:
     branches: [main]
     paths: ['common/**', 'neoforge/**', 'ports/src/**', 'ci/gallery.sh', '.github/workflows/e2e.yml']
@@ -25,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [e2e-vanilla, e2e-noserver]
+        mode: [e2e-vanilla, e2e-noserver, e2e-paper]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -45,6 +47,15 @@ jobs:
           chmod +x gradlew
           ./gradlew :neoforge:build :neoforge:pageshotsJar -x test --no-daemon -q
           ls -la neoforge/build/libs neoforge/build/pageshots
+      - name: Stash Radar Plugin (built from source) + LogicLib Plugin
+        if: matrix.mode == 'e2e-paper'
+        run: |
+          git clone -q --depth 1 -b "${{ inputs.plugin_ref || 'main' }}" https://github.com/CosmicLogic0/stashradar-plugin sp
+          LP=$(grep '^logiclib_version=' sp/gradle.properties | cut -d= -f2); mkdir -p sp/libs plugin-jars
+          curl -fsSL -o "sp/libs/logiclib-paper-$LP.jar" "https://raw.githubusercontent.com/CosmicLogic0/logiclib-paper/dist/logiclib-paper-$LP.jar"
+          (cd sp && chmod +x gradlew && ./gradlew build -q --no-daemon)
+          cp sp/libs/logiclib-paper-$LP.jar $(ls sp/build/libs/stashradar-paper-*.jar | grep -v sources) plugin-jars/
+          ls plugin-jars
       - name: Virtual screen, software OpenGL, launcher
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-utils libgl1-mesa-dri libglx-mesa0 libopenal1 imagemagick > /dev/null
