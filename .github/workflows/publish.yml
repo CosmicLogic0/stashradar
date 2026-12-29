@@ -19,6 +19,10 @@ on:
         description: "Optional: upload just these ids (space separated, e.g. forge-1.12.2)"
         type: string
         default: ""
+      results:
+        description: "Branch with the tested jars"
+        type: string
+        default: "port-results"
 
 permissions:
   contents: read
@@ -34,8 +38,10 @@ jobs:
         with:
           fetch-depth: 0
       - name: Get the ported jars (port-results)
+        env:
+          RESULTS: ${{ inputs.results }}
         run: |
-          git clone -q --depth 1 -b port-results "https://github.com/${{ github.repository }}" pr
+          git clone -q --depth 1 -b "$RESULTS" "https://github.com/${{ github.repository }}" pr
           echo "port-results tested commit: $(cat pr/COMMIT)  run: $(cat pr/RUN)"
           # The tested commit may be older than this one, but nothing that goes into a port jar may have changed since.
           CHANGED=$(git diff --name-only "$(cat pr/COMMIT)" "${{ github.sha }}" -- ports common/src/main/resources ci .github/ports.txt .github/workflows/ports.yml)
