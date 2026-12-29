@@ -150,10 +150,20 @@ public final class StashRadarClient {
         send(mc, "find settings sync " + (data.isEmpty() ? "-" : data));
     }
 
+    /** /find in the command list the server sent, or null. */
+    private static com.mojang.brigadier.tree.CommandNode<?> findCommand(Minecraft mc) {
+
+
+
+
+
+        return mc.getConnection().getCommands().getRoot().getChild("find");
+
+    }
+
     static boolean serverHasSettings(Minecraft mc) {
         try {
-            com.mojang.brigadier.tree.CommandNode<?> find = mc.getConnection() == null ? null
-                    : mc.getConnection().getCommands().getRoot().getChild("find");
+            com.mojang.brigadier.tree.CommandNode<?> find = mc.getConnection() == null ? null : findCommand(mc);
             return find != null && find.getChild("settings") != null && find.getChild("settings").getChild("sync") != null;
         } catch (Throwable t) {
             return false;
@@ -181,7 +191,7 @@ public final class StashRadarClient {
     /** True when the server lets this player use /find (it has Stash Radar and allows it). */
     static boolean serverHasFind(Minecraft mc) {
         try {
-            return mc.getConnection() == null || mc.getConnection().getCommands().getRoot().getChild("find") != null;
+            return mc.getConnection() == null || findCommand(mc) != null;
         } catch (Throwable t) {
             return true;   // can't tell: let the server answer
         }
