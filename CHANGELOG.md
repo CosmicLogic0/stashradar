@@ -1,3 +1,14 @@
+## Stash Radar 1.6.0
+
+### New
+- **Color picker:** every color in the settings screen now has a **...** button. It opens sliders for hue, saturation and brightness, a box for the color code and Minecraft's 16 dye colors. The preview shows the outline, the glow, the chat text and the HUD in the color you're trying. **Done** keeps it, **Cancel** brings the old one back.
+
+### Improved
+- The picker is part of LogicLib, so this version needs **LogicLib 0.4.0 or newer**. The CurseForge app updates it for you.
+
+### Fixed
+- On Minecraft 1.12.2 the Mods list showed version 1.2.0 for every newer version. It now shows the right one.
+
 ## Stash Radar 1.5.0
 
 ### New

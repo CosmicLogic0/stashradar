@@ -1,6 +1,7 @@
 package com.cosmiclogic.stashradar.legacy;
 
 import com.cosmiclogic.logiclib.platform.Services;
+import com.cosmiclogic.logiclib.client.LogicColorScreen;
 import com.cosmiclogic.stashradar.StashRadar;
 import com.cosmiclogic.stashradar.StashRadarClientConfig;
 import com.cosmiclogic.stashradar.StashRadarConfig;
@@ -31,6 +32,7 @@ final class ClientTest112 {
 
     private static int step = -1;
     private static int framesAtPage;
+    private static int colorsPicked;
     private static int pagesDrawn;
     private static int wait;
     private static int checks;
@@ -138,11 +140,45 @@ final class ClientTest112 {
                         s.go(s.page + 1);
                     } else {
                         check("preview drawn on every page (" + pagesDrawn + ")", pagesDrawn == ConfigScreen112.PAGES.size());
-                        step = 2;
+                        s.go(0);
+                        screen(mc).pickColor(ConfigScreen112.PAGES.get(0).get(1));
+                        step = 10;
                     }
                 } else if (++wait > 200) {
                     fail("page " + s.page + " never drew its preview");
                     finish(mc);
+                }
+                return;
+            }
+            case 10: {
+                // The color picker (1.6.0), from the first page: Cancel changes nothing, Done keeps the color.
+                if (!(mc.currentScreen instanceof LogicColorScreen)) {
+                    fail("the color picker didn't stay open");
+                    finish(mc);
+                    return;
+                }
+                LogicColorScreen picker = (LogicColorScreen) mc.currentScreen;
+                if (picker.frames() == 0) {
+                    if (++wait > 200) {
+                        fail("the color picker was never drawn");
+                        finish(mc);
+                    }
+                    return;
+                }
+                wait = 0;
+                boolean first = colorsPicked++ == 0;
+                check("the picker starts with the color in use", picker.color().equals(StashRadarSettings.color(first ? StashRadar.config().highlightColor : StashRadar.clientConfig().hudTextColor)));
+                picker.pick("#3366CC");
+                if (first) {
+                    picker.onClose();
+                    ConfigScreen112 s = screen(mc);
+                    check("Cancel in the picker keeps \"server default\"", s != null && "".equals(s.work.look.get("highlightColor")));
+                    s.pickColor(ConfigScreen112.PAGES.get(0).get(4));
+                } else {
+                    picker.pressDone();
+                    ConfigScreen112 s = screen(mc);
+                    check("Done in the picker keeps the color", s != null && "#3366CC".equals(s.work.client.get("hudTextColor")));
+                    step = 2;
                 }
                 return;
             }

@@ -96,11 +96,8 @@ jobs:
         run: |
           mkdir -p libs
           case "${{ matrix.loader }}" in neoforge120|forge*) L=forge ;; fabric*) L=fabric ;; *) L=neoforge ;; esac
-          J="logiclib-$L-${{ matrix.mc }}-0.1.0.jar"
-          if curl -fsSL -o "libs/$J" "https://raw.githubusercontent.com/CosmicLogic0/logiclib/dist/$J"; then SRC=dist
-          elif curl -fsSL -o "libs/$J" "https://raw.githubusercontent.com/CosmicLogic0/logiclib/port-results/jars/$J"; then SRC=port-results
-          elif curl -fsSL -o "libs/$J" "https://raw.githubusercontent.com/CosmicLogic0/logiclib/port-results-mc-26.4/jars/$J"; then SRC=port-results-mc-26.4
-          else echo "::error::LogicLib has no jar for $L ${{ matrix.mc }} yet"; exit 1; fi
+          V=$(grep '^logiclib_version=' ports/forge/gradle.properties | cut -d= -f2); J="logiclib-$L-${{ matrix.mc }}-$V.jar"
+          SRC=$(bash ci/get-logiclib.sh "$L" "${{ matrix.mc }}" "$V" libs)
           # Fabric API (required on Fabric): the same build the jar was compiled against, for the server and client tests.
           case "${{ matrix.loader }}" in fabric*) FAPI="${{ steps.v.outputs.fapi }}"
               case "${{ matrix.mc }}" in

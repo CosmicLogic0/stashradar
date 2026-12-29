@@ -18,7 +18,7 @@ permissions:
 
 env:
   MC: "1.21.1"
-  LOGICLIB: "0.1.0"
+  LOGICLIB: "0.4.0"
 
 jobs:
   e2e:
@@ -38,7 +38,7 @@ jobs:
         run: |
           mkdir -p libs
           for l in forge neoforge; do
-            curl -fsSL -o "libs/logiclib-$l-${MC}-${LOGICLIB}.jar" "https://raw.githubusercontent.com/CosmicLogic0/logiclib/dist/logiclib-$l-${MC}-${LOGICLIB}.jar"
+            bash ci/get-logiclib.sh "$l" "$MC" "$LOGICLIB" libs
           done
       - name: Root project = ports code for 1.21.1
         run: python3 ci/sync-root.py

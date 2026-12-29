@@ -225,7 +225,7 @@ public class ConfigScreen extends Screen {
     public static volatile int previewFrames;
 
     private final Screen parent;
-    private final Working work;
+    final Working work;
     private final int page;
     private final List<Object[]> boxes = new ArrayList<>();      // {Row, EditBox}
     private final List<Object[]> rowWidgets = new ArrayList<>(); // {Row, AbstractWidget}
@@ -299,7 +299,11 @@ public class ConfigScreen extends Screen {
             }, null);
             return b[0];
         }
-        EditBox box = new EditBox(font, x + 1, y, FIELD_W - 2, 18, SearchScreen.tr("config.stashradar." + s.key));
+        boolean color = s.kind == Kind.COLOR;
+        if (color) {
+            add(SearchScreen.button(x + FIELD_W - 20, y, 20, 18, Component.nullToEmpty("..."), () -> pickColor(row), null));
+        }
+        EditBox box = new EditBox(font, x + 1, y, FIELD_W - (color ? 24 : 2), 18, SearchScreen.tr("config.stashradar." + s.key));
         box.setMaxLength(12);
         box.setValue(values.get(s.key) == null ? "" : values.get(s.key));
         box.setResponder(v -> values.put(s.key, v));
@@ -371,6 +375,17 @@ public class ConfigScreen extends Screen {
 
 
 
+    }
+
+    /** The color picker for one color; the preview follows every color tried there. Cancel brings the old value back. */
+    void pickColor(Row row) {
+        capture();
+        Map<String, String> values = work.map(row.store);
+        String key = row.setting.key, before = values.get(key);
+        String start = StashRadarSettings.color(row.store == Store.LOOK ? work.shown(key) : before);
+        String shown = start == null ? row.setting.def : start;
+        com.cosmiclogic.logiclib.client.LogicColorScreen.open(new ConfigScreen(parent, work, page), SearchScreen.tr("config.stashradar." + key).getString(), shown,
+                color -> values.put(key, color.equals(shown) ? before : color), (d, x0, y0, x1, y1) -> preview(new Draw(d.g)));
     }
 
     private void capture() {

@@ -13,7 +13,7 @@ permissions:
 
 env:
   MC: "1.21.1"
-  LOGICLIB: "0.1.0"
+  LOGICLIB: "0.4.0"
   LOGICLIB_PLUGIN: "0.2.0"
   PLUGIN: "1.2.0"
 
@@ -35,7 +35,7 @@ jobs:
         run: |
           mkdir -p libs plugin-jars
           for l in forge neoforge; do
-            curl -fsSL -o "libs/logiclib-$l-${MC}-${LOGICLIB}.jar" "https://raw.githubusercontent.com/CosmicLogic0/logiclib/dist/logiclib-$l-${MC}-${LOGICLIB}.jar"
+            bash ci/get-logiclib.sh "$l" "$MC" "$LOGICLIB" libs
           done
           curl -fsSL -o plugin-jars/logiclib-paper-${LOGICLIB_PLUGIN}.jar "https://raw.githubusercontent.com/CosmicLogic0/logiclib-paper/dist/logiclib-paper-${LOGICLIB_PLUGIN}.jar"
           curl -fsSL -o plugin-jars/stashradar-paper-${PLUGIN}.jar "https://raw.githubusercontent.com/CosmicLogic0/stashradar-plugin/dist/stashradar-paper-${PLUGIN}.jar"

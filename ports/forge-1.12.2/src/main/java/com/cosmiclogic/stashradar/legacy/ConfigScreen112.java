@@ -181,7 +181,7 @@ public class ConfigScreen112 extends GuiScreen {
     }
 
     private static final int ROW_H = 21, LABEL_W = 118, FIELD_W = 92;
-    private static final int PREV = 900, NEXT = 901, RESET = 902, SAVE = 903, CANCEL = 904;
+    private static final int PICK = 200, PREV = 900, NEXT = 901, RESET = 902, SAVE = 903, CANCEL = 904;
     static volatile int previewFrames;
 
     private final GuiScreen parent;
@@ -214,7 +214,11 @@ public class ConfigScreen112 extends GuiScreen {
             if (row.store == Store.THEME || row.store == Store.CONTROLS || row.setting.kind == Kind.BOOL || row.setting.kind == Kind.CHOICE) {
                 buttonList.add(new GuiButton(i, x, y, FIELD_W, 18, label(row)));
             } else {
-                GuiTextField box = new GuiTextField(100 + i, fontRenderer, x + 1, y, FIELD_W - 2, 18);
+                boolean color = row.setting.kind == Kind.COLOR;
+                if (color) {
+                    buttonList.add(new GuiButton(PICK + i, x + FIELD_W - 20, y, 20, 18, "..."));
+                }
+                GuiTextField box = new GuiTextField(100 + i, fontRenderer, x + 1, y, FIELD_W - (color ? 24 : 2), 18);
                 box.setMaxStringLength(12);
                 String v = work.map(row.store).get(row.setting.key);
                 box.setText(v == null ? "" : v);
@@ -262,6 +266,8 @@ public class ConfigScreen112 extends GuiScreen {
             pressSave();
         } else if (b.id == CANCEL) {
             mc.displayGuiScreen(parent);
+        } else if (b.id >= PICK && b.id < PREV) {
+            pickColor(PAGES.get(page).get(b.id - PICK));
         } else if (b.id < PAGES.get(page).size()) {
             Row row = PAGES.get(page).get(b.id);
             if (row.store == Store.THEME) {
@@ -313,6 +319,17 @@ public class ConfigScreen112 extends GuiScreen {
         w.client.put("hudTextColor", t.hudText);
         w.client.put("hudAccentColor", t.hudAccent);
         w.client.put("hudBackgroundColor", t.hudBackground);
+    }
+
+    /** The color picker for one color; the preview follows every color tried there. Cancel brings the old value back. */
+    void pickColor(Row row) {
+        capture();
+        Map<String, String> values = work.map(row.store);
+        String key = row.setting.key, before = values.get(key);
+        String start = StashRadarSettings.color(row.store == Store.LOOK ? work.shown(key) : before);
+        String shown = start == null ? row.setting.def : start;
+        com.cosmiclogic.logiclib.client.LogicColorScreen.open(new ConfigScreen112(parent, work, page), I18n.format("config.stashradar." + key), shown,
+                color -> values.put(key, color.equals(shown) ? before : color), (d, x0, y0, x1, y1) -> preview());
     }
 
     private void capture() {

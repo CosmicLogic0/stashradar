@@ -7,7 +7,7 @@ on:
 
 env:
   MC: "1.21.1"
-  LOGICLIB: "0.1.0"   # read-only dependency, taken from CosmicLogic0/logiclib branch "dist"
+  LOGICLIB: "0.4.0"   # read-only dependency, taken from CosmicLogic0/logiclib branch "dist"
   FORGE: "1.21.1-52.1.21"
   NEOFORGE: "21.1.80"
 
@@ -27,7 +27,7 @@ jobs:
         run: |
           mkdir -p libs
           for l in forge neoforge; do
-            curl -fsSL -o "libs/logiclib-$l-${MC}-${LOGICLIB}.jar" "https://raw.githubusercontent.com/CosmicLogic0/logiclib/dist/logiclib-$l-${MC}-${LOGICLIB}.jar"
+            bash ci/get-logiclib.sh "$l" "$MC" "$LOGICLIB" libs
           done
       - name: Build Forge + NeoForge jars
         run: |
@@ -75,7 +75,7 @@ jobs:
           fi
           ls
           find ../jars -name "stashradar-${{ matrix.loader }}-${MC}-*.jar" ! -name "*-sources.jar" ! -name "*-javadoc.jar" -exec cp {} mods/ \;
-          curl -fsSL -o "mods/logiclib-${{ matrix.loader }}-${MC}-${LOGICLIB}.jar" "https://raw.githubusercontent.com/CosmicLogic0/logiclib/dist/logiclib-${{ matrix.loader }}-${MC}-${LOGICLIB}.jar"
+          bash ci/get-logiclib.sh "${{ matrix.loader }}" "$MC" "$LOGICLIB" mods
           ls mods
       - name: Start server and check Stash Radar
         run: |
@@ -105,7 +105,7 @@ jobs:
         run: |
           mkdir -p run/mods
           find jars -name "stashradar-${{ matrix.loader }}-${MC}-*.jar" ! -name "*-sources.jar" ! -name "*-javadoc.jar" -exec cp {} run/mods/ \;
-          curl -fsSL -o "run/mods/logiclib-${{ matrix.loader }}-${MC}-${LOGICLIB}.jar" "https://raw.githubusercontent.com/CosmicLogic0/logiclib/dist/logiclib-${{ matrix.loader }}-${MC}-${LOGICLIB}.jar"
+          bash ci/get-logiclib.sh "${{ matrix.loader }}" "$MC" "$LOGICLIB" run/mods
           ls run/mods
       - uses: actions/setup-java@v4
         with:

@@ -2,7 +2,7 @@
 
 **Stop opening every chest. Just ask the radar.**
 
-⚠️ Requires [LogicLib](https://www.curseforge.com/minecraft/mc-mods/logiclib)
+⚠️ Requires [LogicLib](https://www.curseforge.com/minecraft/mc-mods/logiclib) 0.4.0 or newer
 
 **Forge · NeoForge · Fabric · Paper plugin**
 
@@ -64,7 +64,7 @@ Range, max range, cooldown, who can use it, which containers are searched, the d
 - Every version is tested in a real game and on a real server before it goes up.
 - **Minecraft 1.12.2:** no item tags (Minecraft added them in 1.13), and particles have one size there.
 - **Running a Paper server?** Get **Stash Radar Plugin** here: https://www.curseforge.com/minecraft/bukkit-plugins/stash-radar
-- **Requires [LogicLib](https://www.curseforge.com/minecraft/mc-mods/logiclib)** (shared code for my mods). The mod won't start without it.
+- **Requires [LogicLib](https://www.curseforge.com/minecraft/mc-mods/logiclib) 0.4.0 or newer** (shared code for my mods). The mod won't start without it.
 - Install on the **server** for searching. Install on the **client** too for the search screen (K). Singleplayer: just install it.
 - Pick the file for your Minecraft version and loader on the Files tab.
 
