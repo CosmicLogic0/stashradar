@@ -1,3 +1,12 @@
+## Stash Radar 1.2.2
+
+### New
+- **Minecraft 26.4 and 26.4.1** on Forge, NeoForge and Fabric, with everything the 26.3 version has. The two versions can't join each other's worlds, so each has its own file.
+
+### Improved
+- `/stashradar selftest` now says that it only runs from the server console, instead of looking like an unknown command.
+- On 26.4 and newer, a changed `permissionLevel` applies fully after `/reload` or a restart, because Minecraft now fixes who can see a command when it loads.
+
 ## Stash Radar 1.2.1
 
 ### Fixed

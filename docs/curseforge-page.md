@@ -58,9 +58,9 @@ Range, max range, cooldown, who can use it, which containers are searched, the d
 - `/stashradar reload`: reload the config (operators)
 
 ## 📦 Requirements
-- **Forge:** Minecraft 1.12.2, 1.16.5, 1.18.2, 1.19.2, 1.20.1, 1.21.1, 1.21.11, 26.1.2, 26.2, 26.3
-- **NeoForge:** Minecraft 1.20.1, 1.21.1, 1.21.11, 26.1.2, 26.2, 26.3
-- **Fabric:** Minecraft 1.16.5, 1.18.2, 1.19.2, 1.20.1, 1.21.1, 1.21.11, 26.1.2, 26.2, 26.3. Needs **[Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api)**. The settings screen opens from [Mod Menu](https://www.curseforge.com/minecraft/mc-mods/modmenu) (optional) or the search screen.
+- **Forge:** Minecraft 1.12.2, 1.16.5, 1.18.2, 1.19.2, 1.20.1, 1.21.1, 1.21.11, 26.1.2, 26.2, 26.3, 26.4, 26.4.1
+- **NeoForge:** Minecraft 1.20.1, 1.21.1, 1.21.11, 26.1.2, 26.2, 26.3, 26.4, 26.4.1
+- **Fabric:** Minecraft 1.16.5, 1.18.2, 1.19.2, 1.20.1, 1.21.1, 1.21.11, 26.1.2, 26.2, 26.3, 26.4, 26.4.1. Needs **[Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api)**. The settings screen opens from [Mod Menu](https://www.curseforge.com/minecraft/mc-mods/modmenu) (optional) or the search screen.
 - Every version is tested in a real game and on a real server before it goes up.
 - **Minecraft 1.12.2:** no item tags (Minecraft added them in 1.13), and particles have one size there.
 - **Running a Paper server?** Get **Stash Radar Plugin** here: https://www.curseforge.com/minecraft/bukkit-plugins/stash-radar
