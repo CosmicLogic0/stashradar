@@ -25,6 +25,8 @@ public class StashRadarConfig {
     public boolean searchInsideItems = true;
     /** Also look at items shown in item frames and glow item frames. */
     public boolean searchItemFrames = true;
+    /** Also find items lying on the ground (1.3.0). */
+    public boolean searchDroppedItems = true;
     /** Also tell the player how many they have in their own ender chest. */
     public boolean searchEnderChest = true;
     /** How long results are highlighted, and the outline color. */

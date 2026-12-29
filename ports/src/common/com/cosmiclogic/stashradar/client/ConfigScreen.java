@@ -193,13 +193,13 @@ public class ConfigScreen extends Screen {
                 client("hudShowTime")));
         PAGES.add(rows(look("chatResults"), look("soundOnResults"), look("soundVolume"), client("rememberSearches"),
                 new Row(Store.CONTROLS, null)));
-        PAGES.add(rows(server("range"), server("maxRange"), server("cooldownSeconds"), server("maxHighlights"),
+        PAGES.add(rows(server("range"), server("maxRange"), server("maxHighlights"), server("searchDroppedItems"),
                 server("searchInsideItems"), server("searchItemFrames"), server("searchEnderChest")));
         PAGES.add(rows(server("glowThroughWalls"), server("allowPlayerSettings"), server("updateMillis"),
                 server("maxParticlesPerUpdate"), server("maxHighlightSeconds"), server("highlightSeconds"), server("addCreatorServer")));
         PAGES.add(rows(server("highlightColor"), server("glowColor"), server("chatColor"), server("outlineStyle"),
                 server("particleType"), server("particleSize"), server("particleSpacing")));
-        PAGES.add(rows(server("chatResults"), server("soundOnResults"), server("soundVolume"), server("permissionLevel")));
+        PAGES.add(rows(server("chatResults"), server("soundOnResults"), server("soundVolume"), server("permissionLevel"), server("cooldownSeconds")));
     }
 
     private static List<Row> rows(Row... rows) {

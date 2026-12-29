@@ -102,7 +102,7 @@ public class FindCommand112 extends CommandBase {
 
         Vec3d eye = player.getPositionEyes(1.0f);
         List<ContainerSearch112.Hit> hits = ContainerSearch112.search(player.getServerWorld(), eye, match, range,
-                config.containers, config.searchInsideItems, config.searchItemFrames);
+                config.containers, config.searchInsideItems, config.searchItemFrames, config.searchDroppedItems);
         int ender = config.searchEnderChest ? ContainerSearch112.count(player.getInventoryEnderChest(), match, config.searchInsideItems) : 0;
         StashRadarSettings.Look look = StashRadarSettings.effective(config, StashRadar.players().get(player.getUniqueID()));
         TextFormatting accent = Text112.accent(look.chat);
@@ -116,7 +116,7 @@ public class FindCommand112 extends CommandBase {
             ITextComponent msg = Text112.prefix(accent)
                     .appendSibling(Text112.of("No ", TextFormatting.GRAY))
                     .appendSibling(Text112.of(name, TextFormatting.WHITE))
-                    .appendSibling(Text112.of(" in containers within " + range + " blocks.", TextFormatting.GRAY));
+                    .appendSibling(Text112.of(" in containers" + (config.searchDroppedItems ? " or on the ground" : "") + " within " + range + " blocks.", TextFormatting.GRAY));
             if (range < Math.max(1, config.maxRange)) {
                 msg.appendSibling(Text112.of(" Try a bigger range (up to " + config.maxRange + ").", TextFormatting.DARK_GRAY));
             }
@@ -149,15 +149,15 @@ public class FindCommand112 extends CommandBase {
                 .appendSibling(Text112.of("Found ", accent))
                 .appendSibling(Text112.of(total + " " + name, TextFormatting.WHITE))
                 .appendSibling(Text112.of(" in ", accent))
-                .appendSibling(Text112.of(String.valueOf(hits.size()), TextFormatting.WHITE))
-                .appendSibling(Text112.of(hits.size() == 1 ? " container. " : " containers. ", accent))
+                .appendSibling(Text112.of(StashRadarRules.places(hits.size() - ContainerSearch112.onGround(hits), ContainerSearch112.onGround(hits)), TextFormatting.WHITE))
+                .appendSibling(Text112.of(". ", accent))
                 .appendSibling(Text112.of("Nearest: ", accent))
                 .appendSibling(Text112.of(Math.round(nearest.distance) + " blocks " + ContainerSearch112.direction(eye, nearest.pos), TextFormatting.WHITE));
         sender.sendMessage(msg);
         for (int i = 0; i < Math.min(3, hits.size()); i++) {
             ContainerSearch112.Hit hit = hits.get(i);
             BlockPos p = hit.pos;
-            sender.sendMessage(Text112.of(" " + hit.count + " in " + StashRadarRules.pretty(hit.blockId), TextFormatting.WHITE)
+            sender.sendMessage(Text112.of(" " + hit.count + " " + StashRadarRules.where(hit.blockId), TextFormatting.WHITE)
                     .appendSibling(Text112.of(" at " + p.getX() + ", " + p.getY() + ", " + p.getZ()
                             + " (" + Math.round(hit.distance) + " blocks " + ContainerSearch112.direction(eye, p) + ")", TextFormatting.GRAY)));
         }
@@ -171,7 +171,7 @@ public class FindCommand112 extends CommandBase {
 
     static void help(ICommandSender sender) {
         StashRadarConfig c = StashRadar.config();
-        sender.sendMessage(Text112.prefix().appendSibling(Text112.of("finds items in nearby chests and shulker boxes.", TextFormatting.GRAY)));
+        sender.sendMessage(Text112.prefix().appendSibling(Text112.of("finds items in nearby chests and shulker boxes, and on the ground.", TextFormatting.GRAY)));
         line(sender, "/find <item> [range]", "e.g. /find diamond or /find diamond 32");
         line(sender, "/find name <text> [range]", "names contain the text, e.g. /find name sword or a renamed box");
         line(sender, "Search screen", "press K (needs the mod on your game; change it in Controls)");

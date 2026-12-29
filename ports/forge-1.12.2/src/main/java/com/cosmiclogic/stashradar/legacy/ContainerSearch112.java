@@ -1,7 +1,9 @@
 package com.cosmiclogic.stashradar.legacy;
 
+import com.cosmiclogic.stashradar.StashRadarRules;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockShulkerBox;
+import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.item.EntityItemFrame;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.inventory.IInventory;
@@ -18,6 +20,7 @@ import net.minecraft.world.chunk.Chunk;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -60,12 +63,21 @@ public final class ContainerSearch112 {
 
     /** Old call, used by the first self-test checks: one item, no item frames. */
     public static List<Hit> search(WorldServer world, Vec3d center, Item item, int range, List<String> containers, boolean insideItems) {
-        return search(world, center, of(item), range, containers, insideItems, false);
+        return search(world, center, of(item), range, containers, insideItems, false, false);
     }
 
-    /** Containers (and item frames) within {@code range} blocks of {@code center} with matching items, nearest first. */
+    /** How many of the results are items on the ground. */
+    public static int onGround(List<Hit> hits) {
+        int n = 0;
+        for (Hit hit : hits) {
+            n += StashRadarRules.GROUND.equals(hit.blockId) ? 1 : 0;
+        }
+        return n;
+    }
+
+    /** Containers, item frames and dropped items within {@code range} blocks of {@code center} with matching items, nearest first. */
     public static List<Hit> search(WorldServer world, Vec3d center, Predicate<ItemStack> item, int range, List<String> containers,
-                                   boolean insideItems, boolean itemFrames) {
+                                   boolean insideItems, boolean itemFrames, boolean dropped) {
         List<Hit> hits = new ArrayList<>();
         if (range < 1) {
             return hits;
@@ -109,6 +121,23 @@ public final class ContainerSearch112 {
                 if (count > 0 && distSq <= rangeSq && !frame.isDead) {
                     hits.add(new Hit(new BlockPos(frame.posX, frame.posY, frame.posZ), "item_frame", count, Math.sqrt(distSq)));
                 }
+            }
+        }
+        if (dropped) {
+            // Everything lying in the same block is one result (a broken chest leaves dozens of stacks).
+            Map<BlockPos, int[]> piles = new LinkedHashMap<>();
+            AxisAlignedBB box = new AxisAlignedBB(center.x - range, center.y - range, center.z - range,
+                    center.x + range, center.y + range, center.z + range);
+            for (EntityItem e : world.getEntitiesWithinAABB(EntityItem.class, box)) {
+                int count = !e.isDead && center.squareDistanceTo(e.posX, e.posY, e.posZ) <= rangeSq ? count(e.getItem(), item, insideItems, 0) : 0;
+                if (count > 0) {
+                    piles.computeIfAbsent(new BlockPos(e.posX, e.posY, e.posZ), p -> new int[1])[0] += count;
+                }
+            }
+            for (Map.Entry<BlockPos, int[]> pile : piles.entrySet()) {
+                BlockPos p = pile.getKey();
+                hits.add(new Hit(p, StashRadarRules.GROUND, pile.getValue()[0],
+                        Math.sqrt(center.squareDistanceTo(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5))));
             }
         }
         Collections.sort(hits, new Comparator<Hit>() {

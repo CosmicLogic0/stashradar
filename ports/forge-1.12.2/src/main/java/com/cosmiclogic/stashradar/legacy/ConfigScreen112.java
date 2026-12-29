@@ -159,13 +159,13 @@ public class ConfigScreen112 extends GuiScreen {
                 client("hudShowTime")));
         PAGES.add(Arrays.asList(look("chatResults"), look("soundOnResults"), look("soundVolume"), client("rememberSearches"),
                 new Row(Store.CONTROLS, null)));
-        PAGES.add(Arrays.asList(server("range"), server("maxRange"), server("cooldownSeconds"), server("maxHighlights"),
+        PAGES.add(Arrays.asList(server("range"), server("maxRange"), server("maxHighlights"), server("searchDroppedItems"),
                 server("searchInsideItems"), server("searchItemFrames"), server("searchEnderChest")));
         PAGES.add(Arrays.asList(server("glowThroughWalls"), server("allowPlayerSettings"), server("updateMillis"),
                 server("maxParticlesPerUpdate"), server("maxHighlightSeconds"), server("highlightSeconds"), server("addCreatorServer")));
         PAGES.add(Arrays.asList(server("highlightColor"), server("glowColor"), server("chatColor"), server("outlineStyle"),
                 server("particleType"), server("particleSpacing")));
-        PAGES.add(Arrays.asList(server("chatResults"), server("soundOnResults"), server("soundVolume"), server("permissionLevel")));
+        PAGES.add(Arrays.asList(server("chatResults"), server("soundOnResults"), server("soundVolume"), server("permissionLevel"), server("cooldownSeconds")));
     }
 
     private static Row look(String k) {

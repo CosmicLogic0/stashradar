@@ -3,6 +3,7 @@ package com.cosmiclogic.stashradar.legacy;
 import com.cosmiclogic.stashradar.StashRadar;
 import com.cosmiclogic.stashradar.StashRadarConfig;
 import com.cosmiclogic.stashradar.StashRadarRules;
+import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.item.EntityItemFrame;
 import net.minecraft.inventory.InventoryBasic;
 import net.minecraft.util.EnumFacing;
@@ -98,22 +99,49 @@ final class SelfTest112 {
             chest.setInventorySlotContents(2, oreBox);
             checks++;
             expect(problems, "name search finds the renamed \"Ore Box\"", 1,
-                    total(ContainerSearch112.search(world, from, ContainerSearch112.named("ore box"), 8, defaults, true, true)));
+                    total(ContainerSearch112.search(world, from, ContainerSearch112.named("ore box"), 8, defaults, true, true, true)));
             checks++;
             expect(problems, "name search \"iron\" finds the iron inside it", 5,
-                    total(ContainerSearch112.search(world, from, ContainerSearch112.named("iron"), 8, defaults, true, true)));
+                    total(ContainerSearch112.search(world, from, ContainerSearch112.named("iron"), 8, defaults, true, true, true)));
 
             EntityItemFrame frame = new EntityItemFrame(world, new BlockPos(x - 2, y + 2, z), EnumFacing.NORTH);
             frame.setDisplayedItem(new ItemStack(Items.CLOCK));
             world.spawnEntity(frame);
             try {
-                List<ContainerSearch112.Hit> clocks = ContainerSearch112.search(world, from, ContainerSearch112.of(Items.CLOCK), 8, defaults, true, true);
+                List<ContainerSearch112.Hit> clocks = ContainerSearch112.search(world, from, ContainerSearch112.of(Items.CLOCK), 8, defaults, true, true, true);
                 checks++;
                 expect(problems, "clock in an item frame", 1, clocks.size() == 1 && clocks.get(0).blockId.equals("item_frame") ? 1 : 0);
                 checks++;
-                expect(problems, "item frames off", 0, ContainerSearch112.search(world, from, ContainerSearch112.of(Items.CLOCK), 8, defaults, true, false).size());
+                expect(problems, "item frames off", 0, ContainerSearch112.search(world, from, ContainerSearch112.of(Items.CLOCK), 8, defaults, true, false, false).size());
             } finally {
                 frame.setDead();
+            }
+
+            // 1.3.0: items lying on the ground. Two stacks in one block are one result; a shulker box item counts what's inside.
+            List<EntityItem> drops = new ArrayList<>();
+            drops.add(drop(world, x + 0.3, y + 0.2, z - 2.5, new ItemStack(Items.GOLD_NUGGET, 5)));
+            ItemStack lucky = new ItemStack(Items.GOLD_NUGGET, 3);
+            lucky.setStackDisplayName("Lucky");
+            drops.add(drop(world, x + 0.7, y + 0.2, z - 2.5, lucky));
+            drops.add(drop(world, x - 1.5, y + 0.2, z - 2.5, shulkerItemWith(new ItemStack(Items.GOLD_NUGGET, 2))));
+            try {
+                java.util.function.Predicate<ItemStack> nugget = ContainerSearch112.of(Items.GOLD_NUGGET);
+                List<ContainerSearch112.Hit> ground = ContainerSearch112.search(world, from, nugget, 8, defaults, true, true, true);
+                checks++;
+                expect(problems, "dropped items: 2 spots", 2, ground.size());
+                checks++;
+                expect(problems, "dropped items: 10 in total", 10, total(ground));
+                checks++;
+                expect(problems, "dropped items are marked as on the ground", 2, ContainerSearch112.onGround(ground));
+                checks++;
+                expect(problems, "dropped items turned off", 0, ContainerSearch112.search(world, from, nugget, 8, defaults, true, true, false).size());
+                checks++;
+                expect(problems, "dropped items found by name", 3,
+                        total(ContainerSearch112.search(world, from, ContainerSearch112.named("lucky"), 8, defaults, true, true, true)));
+            } finally {
+                for (EntityItem e : drops) {
+                    e.setDead();
+                }
             }
 
             InventoryBasic enderLike = new InventoryBasic("ender", false, 27);
@@ -128,10 +156,10 @@ final class SelfTest112 {
                 place(nether, new BlockPos(8, 100, 8), Blocks.CHEST.getDefaultState(), placedNether).setInventorySlotContents(0, new ItemStack(Items.GOLD_INGOT, 9));
                 checks++;
                 expect(problems, "gold in a Nether chest, searched in the Nether", 9,
-                        total(ContainerSearch112.search(nether, new Vec3d(8.5, 100.5, 5.5), ContainerSearch112.of(Items.GOLD_INGOT), 8, defaults, true, true)));
+                        total(ContainerSearch112.search(nether, new Vec3d(8.5, 100.5, 5.5), ContainerSearch112.of(Items.GOLD_INGOT), 8, defaults, true, true, true)));
                 checks++;
                 expect(problems, "the Nether chest is not found from the overworld", 0,
-                        ContainerSearch112.search(world, new Vec3d(8.5, 100.5, 5.5), ContainerSearch112.of(Items.GOLD_INGOT), 8, defaults, true, true).size());
+                        ContainerSearch112.search(world, new Vec3d(8.5, 100.5, 5.5), ContainerSearch112.of(Items.GOLD_INGOT), 8, defaults, true, true, true).size());
             }
 
             Glow112.Ghost ghost = Glow112.build(world, new BlockPos(x, y, z));
@@ -211,6 +239,14 @@ final class SelfTest112 {
                 // best effort cleanup
             }
         }
+    }
+
+    private static EntityItem drop(WorldServer world, double x, double y, double z, ItemStack stack) {
+        EntityItem e = new EntityItem(world, x, y, z, stack);
+        e.setNoGravity(true);
+        e.motionX = e.motionY = e.motionZ = 0;
+        world.spawnEntity(e);
+        return e;
     }
 
     private static ItemStack shulkerItemWith(ItemStack content) {

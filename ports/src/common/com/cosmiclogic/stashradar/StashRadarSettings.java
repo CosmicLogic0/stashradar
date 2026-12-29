@@ -200,6 +200,7 @@ public final class StashRadarSettings {
             new Setting("containers", Kind.LIST, 0, 0, null, ""),
             bool("searchInsideItems", true),
             bool("searchItemFrames", true),
+            bool("searchDroppedItems", true),
             bool("searchEnderChest", true),
             num("highlightSeconds", 1, 600, 12),
             color("highlightColor", "#3CFF7A"),

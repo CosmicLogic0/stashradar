@@ -1,9 +1,11 @@
 package com.cosmiclogic.stashradar.search;
 
+import com.cosmiclogic.stashradar.StashRadarRules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
@@ -23,6 +25,7 @@ import net.minecraft.nbt.ListTag;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
@@ -53,21 +56,24 @@ public final class ContainerSearch {
         public double distance() { return distance; }
     }
 
-    /** Which containers to search, whether to look inside shulker box / bundle items, and item frames. */
+    /** Which containers to search, whether to look inside shulker box / bundle items, item frames, and items on the ground. */
     public static final class Options {
         private final List<String> containers;
         private final boolean insideItems;
         private final boolean itemFrames;
+        private final boolean dropped;
 
-        public Options(List<String> containers, boolean insideItems, boolean itemFrames) {
+        public Options(List<String> containers, boolean insideItems, boolean itemFrames, boolean dropped) {
             this.containers = containers;
             this.insideItems = insideItems;
             this.itemFrames = itemFrames;
+            this.dropped = dropped;
         }
 
         public List<String> containers() { return containers; }
         public boolean insideItems() { return insideItems; }
         public boolean itemFrames() { return itemFrames; }
+        public boolean dropped() { return dropped; }
     }
 
     /** What we look for: one item, a tag ("#logs") or a name ("sword"). */
@@ -85,7 +91,16 @@ public final class ContainerSearch {
     private ContainerSearch() {
     }
 
-    /** Containers (and item frames) within {@code range} blocks of {@code center} that hold matching items, nearest first. */
+    /** How many of the results are items on the ground. */
+    public static int onGround(List<Hit> hits) {
+        int n = 0;
+        for (Hit hit : hits) {
+            n += StashRadarRules.GROUND.equals(hit.blockId()) ? 1 : 0;
+        }
+        return n;
+    }
+
+    /** Containers, item frames and dropped items within {@code range} blocks of {@code center} that hold matching items, nearest first. */
     public static List<Hit> search(ServerLevel level, Vec3 center, Predicate<ItemStack> match, int range, Options options) {
         List<Hit> hits = new ArrayList<>();
         if (range < 1) {
@@ -128,6 +143,23 @@ public final class ContainerSearch {
                 if (count > 0 && distSq <= rangeSq && frame.isAlive()) {
                     hits.add(new Hit(frame.blockPosition().immutable(), "item_frame", count, Math.sqrt(distSq)));
                 }
+            }
+        }
+        if (options.dropped()) {
+            // Everything lying in the same block is one result (a broken chest leaves dozens of stacks).
+            Map<BlockPos, int[]> piles = new LinkedHashMap<>();
+            AABB box = new AABB(center.x - range, center.y - range, center.z - range, center.x + range, center.y + range, center.z + range);
+            for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, box)) {
+                int count = item.isAlive() && center.distanceToSqr(item.position()) <= rangeSq
+                        ? count(item.getItem(), match, options.insideItems(), 0) : 0;
+                if (count > 0) {
+                    piles.computeIfAbsent(item.blockPosition().immutable(), p -> new int[1])[0] += count;
+                }
+            }
+            for (Map.Entry<BlockPos, int[]> pile : piles.entrySet()) {
+                BlockPos p = pile.getKey();
+                hits.add(new Hit(p, StashRadarRules.GROUND, pile.getValue()[0],
+                        Math.sqrt(center.distanceToSqr(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5))));
             }
         }
         Collections.sort(hits, Comparator.comparingDouble(Hit::distance));

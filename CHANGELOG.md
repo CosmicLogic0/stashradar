@@ -1,3 +1,12 @@
+## Stash Radar 1.3.0
+
+### New
+- **Items on the ground:** a search now also finds items that were dropped nearby, for example after a creeper blew up a chest. They get the same outline and glow, and the chat answer says "3 containers and 1 spot on the ground". Items in the same block count as one spot.
+- **Server owners:** `searchDroppedItems` in `config/stashradar.json` (or **Dropped items** in the settings screen) turns this off. It's on by default.
+
+### Improved
+- In the settings screen, the wait between searches moved to the world page with chat, sound and who may search.
+
 ## Stash Radar 1.2.2
 
 ### New

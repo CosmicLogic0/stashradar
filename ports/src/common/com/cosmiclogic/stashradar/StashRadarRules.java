@@ -47,6 +47,21 @@ public final class StashRadarRules {
         return true;
     }
 
+    /** What a result that isn't a container is called: items lying on the ground (1.3.0). */
+    public static final String GROUND = "dropped_item";
+
+    /** "2 containers", "1 spot on the ground" or "2 containers and 1 spot on the ground". */
+    public static String places(int containers, int ground) {
+        String c = containers + (containers == 1 ? " container" : " containers");
+        String g = ground + (ground == 1 ? " spot" : " spots") + " on the ground";
+        return ground == 0 ? c : containers == 0 ? g : c + " and " + g;
+    }
+
+    /** Where one result is: "in Trapped Chest" or "on the ground". */
+    public static String where(String id) {
+        return GROUND.equals(id) ? "on the ground" : "in " + pretty(id);
+    }
+
     /** "minecraft:trapped_chest" becomes "Trapped Chest". */
     public static String pretty(String id) {
         String path = id.indexOf(':') >= 0 ? id.substring(id.indexOf(':') + 1) : id;

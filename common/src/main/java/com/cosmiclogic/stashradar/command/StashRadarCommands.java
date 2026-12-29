@@ -128,7 +128,7 @@ public final class StashRadarCommands {
 
     static int help(CommandSourceStack source) {
         StashRadarConfig c = StashRadar.config();
-        Text.ok(source, Text.prefix().append(Text.of("finds items in nearby chests, barrels and shulker boxes.", ChatFormatting.GRAY)), false);
+        Text.ok(source, Text.prefix().append(Text.of("finds items in nearby chests, barrels and shulker boxes, and on the ground.", ChatFormatting.GRAY)), false);
         line(source, "/find <item> [range]", "e.g. /find diamond or /find diamond 32");
         line(source, "/find #<tag> [range]", "a group of items, e.g. /find #logs");
         line(source, "/find name <text> [range]", "names contain the text, e.g. /find name sword or a renamed box");
@@ -218,7 +218,7 @@ public final class StashRadarCommands {
 
 
         List<ContainerSearch.Hit> hits = ContainerSearch.search(Players.level(player), eye, match, range,
-                new ContainerSearch.Options(config.containers, config.searchInsideItems, config.searchItemFrames));
+                new ContainerSearch.Options(config.containers, config.searchInsideItems, config.searchItemFrames, config.searchDroppedItems));
         int ender = config.searchEnderChest ? ContainerSearch.count(player.getEnderChestInventory(), match, config.searchInsideItems) : 0;
 
         if (StashRadarRules.rangeWasLimited(requestedRange, config)) {
@@ -235,7 +235,7 @@ public final class StashRadarCommands {
             MutableComponent msg = Text.prefix(accent)
                     .append(Text.of("No ", ChatFormatting.GRAY))
                     .append(what.copy())
-                    .append(Text.of(" in containers within " + range + " blocks.", ChatFormatting.GRAY));
+                    .append(Text.of(" in containers" + (config.searchDroppedItems ? " or on the ground" : "") + " within " + range + " blocks.", ChatFormatting.GRAY));
             if (range < Math.max(1, config.maxRange)) {
                 msg.append(Text.of(" Try a bigger range (up to " + config.maxRange + ").", ChatFormatting.DARK_GRAY));
             }
@@ -270,15 +270,15 @@ public final class StashRadarCommands {
                 .append(Text.of(total + " ", ChatFormatting.WHITE))
                 .append(what.copy())
                 .append(Text.of(" in ", accent))
-                .append(Text.of(String.valueOf(hits.size()), ChatFormatting.WHITE))
-                .append(Text.of(hits.size() == 1 ? " container. " : " containers. ", accent))
+                .append(Text.of(StashRadarRules.places(hits.size() - ContainerSearch.onGround(hits), ContainerSearch.onGround(hits)), ChatFormatting.WHITE))
+                .append(Text.of(". ", accent))
                 .append(Text.of("Nearest: ", accent))
                 .append(Text.of(Math.round(nearest.distance()) + " blocks " + ContainerSearch.direction(eye, nearest.pos()), ChatFormatting.WHITE));
         Text.ok(source, msg, false);
         for (int i = 0; i < Math.min(LISTED, hits.size()); i++) {
             ContainerSearch.Hit hit = hits.get(i);
             BlockPos p = hit.pos();
-            Text.ok(source, Text.of(" " + hit.count() + " in " + StashRadarRules.pretty(hit.blockId()), ChatFormatting.WHITE)
+            Text.ok(source, Text.of(" " + hit.count() + " " + StashRadarRules.where(hit.blockId()), ChatFormatting.WHITE)
                     .append(Text.of(" at " + p.getX() + ", " + p.getY() + ", " + p.getZ()
                             + " (" + Math.round(hit.distance()) + " blocks " + ContainerSearch.direction(eye, p) + ")", ChatFormatting.GRAY)), false);
         }

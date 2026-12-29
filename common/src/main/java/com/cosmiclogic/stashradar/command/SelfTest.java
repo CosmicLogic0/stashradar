@@ -19,6 +19,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -96,7 +97,7 @@ final class SelfTest {
 
             Vec3 from = new Vec3(x + 0.5, y + 0.5, z - 3.5);
             // The default container list, not the server's own (an owner may have changed it; the test must not care).
-            ContainerSearch.Options options = new ContainerSearch.Options(new StashRadarConfig().containers, true, true);
+            ContainerSearch.Options options = new ContainerSearch.Options(new StashRadarConfig().containers, true, true, true);
             Predicate<ItemStack> diamond = ContainerSearch.of(Items.DIAMOND);
 
             List<ContainerSearch.Hit> diamonds = ContainerSearch.search(level, from, diamond, 8, options);
@@ -110,16 +111,16 @@ final class SelfTest {
             expect(problems, "emeralds inside a shulker box item", 3, total(ContainerSearch.search(level, from, ContainerSearch.of(Items.EMERALD), 8, options)));
             checks++;
             expect(problems, "emeralds with item search off", 0,
-                    ContainerSearch.search(level, from, ContainerSearch.of(Items.EMERALD), 8, new ContainerSearch.Options(options.containers(), false, true)).size());
+                    ContainerSearch.search(level, from, ContainerSearch.of(Items.EMERALD), 8, new ContainerSearch.Options(options.containers(), false, true, false)).size());
             checks++;
             expect(problems, "gold (not stored)", 0, ContainerSearch.search(level, from, ContainerSearch.of(Items.GOLD_INGOT), 8, options).size());
             checks++;
             expect(problems, "only chests searched", 1,
-                    ContainerSearch.search(level, from, diamond, 8, new ContainerSearch.Options(Collections.singletonList("minecraft:chest"), true, true)).size());
+                    ContainerSearch.search(level, from, diamond, 8, new ContainerSearch.Options(Collections.singletonList("minecraft:chest"), true, true, false)).size());
             checks++;
             expect(problems, "dropper added to the list", 4,
                     ContainerSearch.search(level, from, diamond, 8,
-                            new ContainerSearch.Options(Arrays.asList("minecraft:chest", "minecraft:barrel", "shulker_boxes", "minecraft:dropper"), true, true)).size());
+                            new ContainerSearch.Options(Arrays.asList("minecraft:chest", "minecraft:barrel", "shulker_boxes", "minecraft:dropper"), true, true, false)).size());
             checks++;
             expect(problems, "far chest with a 24 block range", 4, ContainerSearch.search(level, from, diamond, 24, options).size());
             checks++;
@@ -150,7 +151,7 @@ final class SelfTest {
                 expect(problems, "clock in an item frame", 1, clocks.size() == 1 && clocks.get(0).blockId().equals("item_frame") ? 1 : 0);
                 checks++;
                 expect(problems, "item frames off", 0,
-                        ContainerSearch.search(level, from, ContainerSearch.of(Items.CLOCK), 8, new ContainerSearch.Options(options.containers(), true, false)).size());
+                        ContainerSearch.search(level, from, ContainerSearch.of(Items.CLOCK), 8, new ContainerSearch.Options(options.containers(), true, false, false)).size());
             } finally {
 
                 frame.discard();
@@ -158,6 +159,43 @@ final class SelfTest {
 
 
             }
+
+            // 1.3.0: items lying on the ground. Two stacks in one block are one result; a shulker box item counts what's inside.
+            List<ItemEntity> drops = new ArrayList<>();
+            drops.add(drop(level, x + 0.3, y + 0.2, z - 2.5, new ItemStack(Items.GOLD_NUGGET, 5)));
+            drops.add(drop(level, x + 0.7, y + 0.2, z - 2.5, renamed(new ItemStack(Items.GOLD_NUGGET, 3), "Lucky")));
+            drops.add(drop(level, x - 1.5, y + 0.2, z - 2.5, shulkerItemWith(new ItemStack(Items.GOLD_NUGGET, 2))));
+            try {
+                Predicate<ItemStack> nugget = ContainerSearch.of(Items.GOLD_NUGGET);
+                List<ContainerSearch.Hit> ground = ContainerSearch.search(level, from, nugget, 8, options);
+                checks++;
+                expect(problems, "dropped items: 2 spots", 2, ground.size());
+                checks++;
+                expect(problems, "dropped items: 10 in total", 10, total(ground));
+                checks++;
+                expect(problems, "dropped items are marked as on the ground", 2, ContainerSearch.onGround(ground));
+                checks++;
+                expect(problems, "dropped items turned off", 0, ContainerSearch.search(level, from, nugget, 8,
+                        new ContainerSearch.Options(options.containers(), true, true, false)).size());
+                checks++;
+                expect(problems, "dropped items out of range", 0, ContainerSearch.search(level, new Vec3(x + 0.5, y + 0.5, z + 9.5), nugget, 8, options).size());
+                checks++;
+                expect(problems, "dropped items found by name", 3, total(ContainerSearch.search(level, from, ContainerSearch.named("lucky"), 8, options)));
+            } finally {
+                for (ItemEntity e : drops) {
+
+                    e.discard();
+
+
+
+                }
+            }
+            checks++;
+            expect(problems, "answer texts for containers and the ground", 1, StashRadarRules.places(1, 0).equals("1 container")
+                    && StashRadarRules.places(0, 2).equals("2 spots on the ground")
+                    && StashRadarRules.places(3, 1).equals("3 containers and 1 spot on the ground")
+                    && StashRadarRules.where(StashRadarRules.GROUND).equals("on the ground")
+                    && StashRadarRules.where("minecraft:chest").equals("in Chest") ? 1 : 0);
 
             SimpleContainer enderLike = new SimpleContainer(27);
             enderLike.setItem(3, new ItemStack(Items.DIAMOND, 9));
@@ -340,6 +378,14 @@ final class SelfTest {
 
 
         return stack;
+    }
+
+    private static ItemEntity drop(ServerLevel level, double x, double y, double z, ItemStack stack) {
+        ItemEntity e = new ItemEntity(level, x, y, z, stack);
+        e.setNoGravity(true);
+        e.setDeltaMovement(0, 0, 0);
+        level.addFreshEntity(e);
+        return e;
     }
 
     private static int maxY(ServerLevel level) {
