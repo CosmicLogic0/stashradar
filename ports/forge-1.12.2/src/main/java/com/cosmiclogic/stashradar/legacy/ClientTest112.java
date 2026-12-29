@@ -78,7 +78,24 @@ final class ClientTest112 {
         return mc.currentScreen instanceof ConfigScreen112 ? (ConfigScreen112) mc.currentScreen : null;
     }
 
-    private static void run(Minecraft mc) {
+    /** Pinned searches: the file keeps them in order, a second click unpins, a hand-edited file is cleaned up. */
+    private static void favoriteChecks() throws java.io.IOException {
+        java.nio.file.Path f = Services.PLATFORM.getConfigDir().resolve("stashradar-favorites-test.txt");
+        Files.write(f, java.util.Arrays.asList("#minecraft:logs", "", " name \"ore box\" ", "#minecraft:logs"), java.nio.charset.StandardCharsets.UTF_8);
+        com.cosmiclogic.stashradar.StashRadarFavorites fav = new com.cosmiclogic.stashradar.StashRadarFavorites(f);
+        check("favorites file: read, trimmed, no doubles", fav.list().equals(java.util.Arrays.asList("#minecraft:logs", "name \"ore box\"")));
+        check("favorite pinned", fav.toggle("minecraft:diamond") && fav.has("minecraft:diamond"));
+        check("favorite unpinned", !fav.toggle("#minecraft:logs"));
+        check("favorites kept after a restart", new com.cosmiclogic.stashradar.StashRadarFavorites(f).list()
+                .equals(java.util.Arrays.asList("name \"ore box\"", "minecraft:diamond")));
+        for (int i = 0; i < 100; i++) {
+            fav.toggle("minecraft:test_" + i);
+        }
+        check("favorites limit", fav.list().size() == com.cosmiclogic.stashradar.StashRadarFavorites.MAX && !fav.toggle("minecraft:one_more"));
+        Files.delete(f);
+    }
+
+    private static void run(Minecraft mc) throws Exception {
         switch (step) {
             case 0:
                 for (Setting s : StashRadarSettings.CLIENT) {
@@ -90,6 +107,17 @@ final class ClientTest112 {
                     StashRadarSettings.reset(c, StashRadarSettings.CLIENT);
                     check(s.key + " reset", s.def.equals(StashRadarSettings.getText(c, s)));
                 }
+                favoriteChecks();
+                if (StashRadarClient112.favorites().has("minecraft:diamond")) {
+                    StashRadarClient112.favorites().toggle("minecraft:diamond");
+                }
+                StashRadarClient112.favorites().toggle("minecraft:diamond");
+                SearchScreen112 search = new SearchScreen112();
+                mc.displayGuiScreen(search);
+                search.showStart();
+                check("a favorite is on top of the empty search screen", "minecraft:diamond".equals(search.rowQuery(0)));
+                search.clickRow(0, true);
+                check("clicking the star unpins it", !StashRadarClient112.favorites().has("minecraft:diamond") && mc.currentScreen == search);
                 framesAtPage = ConfigScreen112.previewFrames;
                 mc.displayGuiScreen(new ConfigScreen112(null));
                 step = 1;
@@ -152,7 +180,15 @@ final class ClientTest112 {
             case 4:
                 if (++wait == 10) {
                     Hud112.current = null;
-                    mc.player.sendChatMessage("/find minecraft:diamond 16");
+                    // One click on a favorite searches for it.
+                    StashRadarClient112.favorites().toggle("minecraft:diamond");
+                    SearchScreen112 favorites = new SearchScreen112();
+                    mc.displayGuiScreen(favorites);
+                    favorites.showStart();
+                    favorites.clickRow(0, false);
+                    check("a click on a favorite closes the screen and searches", mc.currentScreen != favorites);
+                    StashRadarClient112.favorites().toggle("minecraft:diamond");
+                    mc.displayGuiScreen(new ConfigScreen112(null));
                     step = 5;
                     wait = 0;
                 }

@@ -197,6 +197,17 @@ public final class StashRadarClient {
         }
     }
 
+    // ---- pinned searches (1.4.0), kept in config/stashradar-favorites.txt ----
+
+    private static com.cosmiclogic.stashradar.StashRadarFavorites favorites;
+
+    static com.cosmiclogic.stashradar.StashRadarFavorites favorites() {
+        if (favorites == null) {
+            favorites = new com.cosmiclogic.stashradar.StashRadarFavorites(Services.PLATFORM.getConfigDir().resolve("stashradar-favorites.txt"));
+        }
+        return favorites;
+    }
+
     // ---- recent searches, kept in config/stashradar-recent.txt ----
 
     static List<String> recent() {

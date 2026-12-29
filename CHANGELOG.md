@@ -1,3 +1,9 @@
+## Stash Radar 1.4.0
+
+### New
+- **Favorite searches:** click the star next to any item in the search screen (or next to a recent search) to pin it. Open the screen with an empty search box and your favorites are on top: one click searches for it. Click the star again to remove it.
+- Favorites work for items, `#tags` and name searches, on every server, and stay after a restart (`config/stashradar-favorites.txt`, up to 50). They stay even if you turned recent searches off.
+
 ## Stash Radar 1.3.0
 
 ### New

@@ -33,12 +33,14 @@ import java.util.Locale;
 /**
  * The search screen: type part of an item name, pick it from the suggestions (with icons), and the
  * server is asked via /find. The server does the real search, so this screen can't be used to cheat.
- * With an empty box it lists recent searches; the button under the box searches item names (or a #tag).
+ * With an empty box it lists favorites (the star pins a search, 1.4.0) and recent searches; the button under the box searches item names (or a #tag).
  */
 public class SearchScreen extends Screen {
 
     private static final int ROW_HEIGHT = 20;
     private static final int LIST_WIDTH = 260;
+    /** The clickable star at the right end of a row. */
+    private static final int STAR_WIDTH = 16;
     private static final int[] RANGES = {8, 16, 24, 32, 48, 64};
 
     /** Remembered between openings. */
@@ -180,8 +182,14 @@ public class SearchScreen extends Screen {
                 : tr("screen.stashradar.text", typed));
         showingRecent = q.isEmpty();
         if (q.isEmpty()) {
-            for (String query : StashRadarClient.recent()) {
+            // Favorites first, then the recent searches that aren't pinned.
+            for (String query : StashRadarClient.favorites().list()) {
                 results.add(recentEntry(query));
+            }
+            for (String query : StashRadarClient.recent()) {
+                if (!StashRadarClient.favorites().has(query)) {
+                    results.add(recentEntry(query));
+                }
             }
             return;
         }
@@ -282,7 +290,7 @@ public class SearchScreen extends Screen {
             return;
         }
         if (showingRecent) {
-            text(g, tr("screen.stashradar.recent").getString(), left + 2, listTop() - 11, 0xA0A0A0);
+            text(g, tr(StashRadarClient.favorites().list().isEmpty() ? "screen.stashradar.recent" : "screen.stashradar.favorites").getString(), left + 2, listTop() - 11, 0xA0A0A0);
         }
         int rows = visibleRows();
         for (int i = 0; i < rows && scroll + i < results.size(); i++) {
@@ -292,9 +300,14 @@ public class SearchScreen extends Screen {
             rect(g, left, y, left + LIST_WIDTH, y + ROW_HEIGHT - 1, hover ? 0x8040A060 : (i % 2 == 0 ? 0x40000000 : 0x20000000));
             item(g, e.stack, left + 2, y + 1);
             text(g, e.name, left + 22, y + 6, 0xFFFFFF);
-            String id = showingRecent ? tr("screen.stashradar.recent.remove").getString()
+            boolean pinned = StashRadarClient.favorites().has(e.query);
+            boolean onStar = hover && mouseX >= left + LIST_WIDTH - STAR_WIDTH;
+            text(g, pinned ? "\u2605" : "\u2606", left + LIST_WIDTH - STAR_WIDTH + 3, y + 6, pinned || onStar ? 0xFFD75E : 0x707070);
+            String id = onStar ? tr(pinned ? "screen.stashradar.favorite.unpin" : "screen.stashradar.favorite.pin").getString()
+                    : showingRecent && pinned ? ""
+                    : showingRecent ? tr("screen.stashradar.recent.remove").getString()
                     : e.id.startsWith("minecraft:") ? e.id.substring(10) : e.id;
-            text(g, id, left + LIST_WIDTH - 4 - font.width(id), y + 6, 0x707070);
+            text(g, id, left + LIST_WIDTH - STAR_WIDTH - 2 - font.width(id), y + 6, 0x707070);
         }
         if (results.size() > rows) {
             String more = (scroll + 1) + "-" + Math.min(results.size(), scroll + rows) + " / " + results.size();
@@ -321,16 +334,50 @@ public class SearchScreen extends Screen {
     private void item(PoseStack g, ItemStack stack, int x, int y) { itemRenderer.renderAndDecorateItem(stack, x, y); }
     //#endif
 
+    /** Pins or unpins a search. In the start list it moves to the other group; search results stay where they are. */
+    private void toggleFavorite(String query) {
+        StashRadarClient.favorites().toggle(query);
+        if (showingRecent) {
+            int at = scroll;
+            refresh();
+            scroll = Math.max(0, Math.min(at, results.size() - visibleRows()));
+        }
+    }
+
+    // ---- for the client test ----
+
+    /** Empties the search box, so the favorites and recent searches show. */
+    void showStart() {
+        searchBox.setValue("");
+        refresh();
+    }
+
+    /** What a row searches for, or null. */
+    String rowQuery(int row) {
+        return row < results.size() ? results.get(row).query : null;
+    }
+
+    /** Clicks a row's name or its star. */
+    boolean clickRow(int row, boolean star) {
+        return clickList((width - LIST_WIDTH) / 2.0 + (star ? LIST_WIDTH - STAR_WIDTH / 2.0 : 40), listTop() + row * ROW_HEIGHT + 5, 0);
+    }
+
     /** @return true if the click picked an item */
-    private boolean clickList(double mouseX, double mouseY, int button) {
+    boolean clickList(double mouseX, double mouseY, int button) {
         int left = (width - LIST_WIDTH) / 2;
         if ((button == 0 || button == 1) && available && mouseX >= left && mouseX < left + LIST_WIDTH && mouseY >= listTop()) {
             int row = (int) ((mouseY - listTop()) / ROW_HEIGHT);
             if (row < visibleRows() && scroll + row < results.size()) {
                 Entry e = results.get(scroll + row);
-                if (button == 1 && showingRecent) {
-                    StashRadarClient.forgetRecent(e.query);   // right-click forgets a recent search
-                    refresh();
+                if (button == 0 && mouseX >= left + LIST_WIDTH - STAR_WIDTH) {
+                    toggleFavorite(e.query);
+                } else if (button == 1 && showingRecent) {
+                    if (StashRadarClient.favorites().has(e.query)) {
+                        toggleFavorite(e.query);
+                    } else {
+                        StashRadarClient.forgetRecent(e.query);   // right-click forgets a recent search
+                        refresh();
+                    }
                 } else if (button == 0) {
                     pick(e);
                 }
