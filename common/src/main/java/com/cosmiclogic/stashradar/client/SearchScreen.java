@@ -169,7 +169,12 @@ public class SearchScreen extends Screen {
         results.clear();
         scroll = 0;
         String typed = searchBox.getValue().trim();
-        textButton.visible = !typed.isEmpty() && !typed.contains("\"");
+        boolean byText = !typed.isEmpty() && !typed.contains("\"");
+
+
+
+        textButton.visible = byText;
+
         textButton.setMessage(typed.startsWith("#")
                 ? tr("screen.stashradar.tag", typed)
                 : tr("screen.stashradar.text", typed));
@@ -223,6 +228,14 @@ public class SearchScreen extends Screen {
 
     private int listTop() {
         return 82;
+    }
+
+    private boolean textButtonShown() {
+
+
+
+        return textButton.visible;
+
     }
 
     private int visibleRows() {
@@ -355,7 +368,7 @@ public class SearchScreen extends Screen {
         if (keyCode == 257 || keyCode == 335) {   // GLFW Enter, keypad Enter
             if (!results.isEmpty()) {
                 pick(results.get(0));
-            } else if (textButton.visible) {
+            } else if (textButtonShown()) {
                 searchText();
             }
             return true;
