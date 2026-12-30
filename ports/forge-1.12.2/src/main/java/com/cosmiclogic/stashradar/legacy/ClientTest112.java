@@ -455,10 +455,53 @@ final class ClientTest112 {
                 EntityPlayerMP sp = serverPlayer(mc);
                 if (sp != null && Highlighter112.current(sp) == null && Hud112.current == null) {
                     check("an empty chest goes dark by itself", Guide112.route(sp).full().isEmpty());
-                    step = 6;
+                    putAway(mc, 5, 10);
+                    step = 22;
                     wait = 0;
                 } else if (++wait > 200) {
                     fail("the emptied chest is still lit");
+                    finish(mc);
+                }
+                return;
+            }
+            // 1.13.0: where does this go? 10 diamonds in the inventory, 5 in the chest.
+            case 22:
+                if (++wait == 120) {   // the server's wait between searches
+                    Guide112.lastBar = "";
+                    Hud112.current = null;
+                    check("where does this go", StashRadarClient112.findPlace(mc, "all"));
+                } else if (wait > 120 && Hud112.current != null) {
+                    check("10 diamonds belong in one chest (" + Hud112.current.total + ")", Hud112.current.total == 10 && Hud112.current.spots.size() == 1);
+                    StashRadarClient112.findNext(mc);
+                    step = 23;
+                    wait = 0;
+                } else if (wait > 400) {
+                    fail("no answer to where things go");
+                    finish(mc);
+                }
+                return;
+            case 23: {
+                String way = Guide112.lastBar;
+                if (!way.isEmpty()) {
+                    check("the way there (" + way + ")", way.endsWith(": put 10 Diamond in Chest (last one)"));
+                    putAway(mc, 15, 0);
+                    step = 24;
+                    wait = 0;
+                } else if (++wait > 200) {
+                    fail("/find next to where things go");
+                    finish(mc);
+                }
+                return;
+            }
+            case 24: {
+                EntityPlayerMP sp = serverPlayer(mc);
+                if (sp != null && Highlighter112.current(sp) == null && Hud112.current == null) {
+                    check("put in: it goes dark by itself", Guide112.route(sp).putting && Guide112.route(sp).full().isEmpty());
+                    putAway(mc, 0, 0);
+                    step = 6;
+                    wait = 0;
+                } else if (++wait > 200) {
+                    fail("the chest is still lit after everything was put in");
                     finish(mc);
                 }
                 return;
@@ -521,6 +564,21 @@ final class ClientTest112 {
             TileEntity te = world.getTileEntity(pos);
             if (te instanceof IInventory) {
                 ((IInventory) te).setInventorySlotContents(0, new ItemStack(Items.DIAMOND, 5));
+            }
+        });
+    }
+
+    /** This many diamonds in the chest and in the first slot of the player's inventory (not the hotbar). */
+    private static void putAway(Minecraft mc, int stored, int carried) {
+        final EntityPlayerMP sp = serverPlayer(mc);
+        final BlockPos pos = chest;
+        mc.getIntegratedServer().addScheduledTask(() -> {
+            TileEntity te = sp.getServerWorld().getTileEntity(pos);
+            if (te instanceof IInventory) {
+                ((IInventory) te).setInventorySlotContents(0, new ItemStack(net.minecraft.init.Items.DIAMOND, stored));
+            }
+            for (int i = 9; i < 36; i++) {
+                sp.inventory.setInventorySlotContents(i, i == 9 ? new ItemStack(net.minecraft.init.Items.DIAMOND, carried) : ItemStack.EMPTY);
             }
         });
     }

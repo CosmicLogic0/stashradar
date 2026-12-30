@@ -32,8 +32,12 @@ public final class StashRadarClient112 {
     static KeyBinding next;
     /** 1.11.0, unbound at first: everything stored nearby. */
     static KeyBinding storage;
+    /** 1.13.0, unbound at first: where does this go? */
+    static KeyBinding place;
     private static int seenEdits;
     private static String lastSearch;
+    /** "Where does this go?" was asked, so there is something to go on to. */
+    private static boolean placed;
     private static List<String> recent;
 
     static void init() {
@@ -49,6 +53,8 @@ public final class StashRadarClient112 {
         ClientRegistry.registerKeyBinding(next);
         storage = new KeyBinding("key.stashradar.storage", Keyboard.KEY_NONE, "key.categories.stashradar");
         ClientRegistry.registerKeyBinding(storage);
+        place = new KeyBinding("key.stashradar.place", Keyboard.KEY_NONE, "key.categories.stashradar");
+        ClientRegistry.registerKeyBinding(place);
         MinecraftForge.EVENT_BUS.register(new StashRadarClient112());
         MinecraftForge.EVENT_BUS.register(new SlotGlow112());
     }
@@ -107,6 +113,11 @@ public final class StashRadarClient112 {
                 mc.displayGuiScreen(new StockScreen112());
             }
         }
+        while (place.isPressed()) {
+            if (mc.currentScreen == null && mc.player != null) {
+                findPlace(mc, mc.player.isSneaking() ? "all" : "");
+            }
+        }
         while (repeat.isPressed()) {
             if (mc.currentScreen == null && mc.player != null) {
                 if (lastSearch != null) {
@@ -133,10 +144,21 @@ public final class StashRadarClient112 {
 
     /** On to the next result of the last search (1.10.0). False when there was no search, or the server's version is older. */
     static boolean findNext(Minecraft mc) {
-        if (lastSearch == null || !serverIsAtLeast(mc, "1.10.0")) {
+        if (lastSearch == null && !placed || !serverIsAtLeast(mc, "1.10.0")) {
             return false;
         }
         mc.player.sendChatMessage("/find next");
+        return true;
+    }
+
+    /** "Where does this go?" (1.13.0) for the item in my hand (""), everything I carry ("all") or an item's id. False when the server's version is older. */
+    static boolean findPlace(Minecraft mc, String what) {
+        if (!serverIsAtLeast(mc, "1.13.0")) {
+            return false;
+        }
+        placed = true;
+        SlotGlow112.clear();
+        mc.player.sendChatMessage(("/find place " + what).trim() + " " + SearchScreen112.range());
         return true;
     }
 
@@ -174,6 +196,17 @@ public final class StashRadarClient112 {
     @SubscribeEvent
     public void onScreenKey(net.minecraftforge.client.event.GuiScreenEvent.KeyboardInputEvent.Pre event) {
         int code = Keyboard.getEventKey();
+        if (Keyboard.getEventKeyState() && code != Keyboard.KEY_NONE && code == place.getKeyCode() && event.getGui() instanceof GuiContainer) {
+            Slot slot = ((GuiContainer) event.getGui()).getSlotUnderMouse();
+            Minecraft mc = Minecraft.getMinecraft();
+            if (slot != null && slot.getHasStack() && !typing((GuiContainer) event.getGui()) && serverIsAtLeast(mc, "1.13.0")) {
+                String id = ContainerSearch112.itemId(slot.getStack().getItem());
+                mc.player.closeScreen();
+                findPlace(mc, id);
+                event.setCanceled(true);
+            }
+            return;
+        }
         if (Keyboard.getEventKeyState() && code != Keyboard.KEY_NONE && (code == key.getKeyCode() || code == point.getKeyCode())
                 && event.getGui() instanceof GuiContainer
                 && pointAt(Minecraft.getMinecraft(), (GuiContainer) event.getGui(), ((GuiContainer) event.getGui()).getSlotUnderMouse())) {

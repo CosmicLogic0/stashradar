@@ -292,6 +292,27 @@ final class SelfTest {
                     && lines.get(0).getString().equals("[Stash Radar] Within 8 blocks: " + stock.summary() + ".") && lines.get(2).getString().equals(" 13 Diamond in 3 places") ? 1 : 0);
             expect(problems, "nothing with that name", 3, StockList.answer(stock, com.cosmiclogic.stashradar.StashRadarStock.ask("zzz"), 0x55FF55).size());
 
+            // 1.13.0: where does this go?
+            problems.addAll(com.cosmiclogic.stashradar.StashRadarPlaces.selfTest());
+            checks += 20;
+            List<com.cosmiclogic.stashradar.StashRadarPlaces.Thing> toPut = new ArrayList<>();
+            SimpleContainer bag = new SimpleContainer(36);
+            bag.setItem(0, new ItemStack(Items.DIRT, 5));   // the hotbar stays
+            bag.setItem(9, new ItemStack(Items.SPRUCE_LOG, 5));
+            bag.setItem(10, new ItemStack(Items.DIAMOND, 60));
+            bag.setItem(20, new ItemStack(Items.OAK_LOG, 10));
+            bag.setItem(34, new ItemStack(Items.DIAMOND, 4));
+            bag.setItem(35, new ItemStack(Items.BONE, 1));
+            toPut.addAll(Places.carriedThings(bag, Places.FIRST, Places.LAST));
+            expect(problems, "4 kinds in the inventory: " + toPut, 4, toPut.size());
+            com.cosmiclogic.stashradar.StashRadarPlaces places = com.cosmiclogic.stashradar.StashRadarPlaces.plan(toPut, ContainerSearch.boxes(level, from, 8, options));
+            List<String> put = Places.lines(places, from, 8);
+            expect(problems, "where they go: " + put, 1, put.size() == 5 && put.get(0).equals("Your things go in 2 containers:")
+                    && put.get(1).startsWith(" 64 Diamond in Chest at ") && put.get(2).startsWith(" 10 Oak Log, 5 Spruce Log in Barrel at ")
+                    && put.get(3).equals(" Nothing like these is stored here: Bone.") && put.get(4).startsWith(" Most room: ") ? 1 : 0);
+            expect(problems, "the typed item is the player's own one", 60, Places.item(bag, "Diamond").getCount());
+            expect(problems, "an item they don't have", 1, Places.item(bag, "golden carrot").getItem() == Items.GOLDEN_CARROT && Places.item(bag, "no such thing").isEmpty() ? 1 : 0);
+
             // 1.7.0: a whole list in one search, read by the real command.
             List<String> listProblems = com.cosmiclogic.stashradar.StashRadarLists.selfTest();
             checks += 24;

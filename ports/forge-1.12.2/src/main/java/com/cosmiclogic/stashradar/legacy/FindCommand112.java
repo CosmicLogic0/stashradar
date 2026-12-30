@@ -78,6 +78,10 @@ public class FindCommand112 extends CommandBase {
             stock(getCommandSenderAsPlayer(sender), String.join(" ", Arrays.copyOfRange(args, 1, args.length)));
             return;
         }
+        if (args[0].equalsIgnoreCase("place")) {
+            Places112.run(getCommandSenderAsPlayer(sender), String.join(" ", Arrays.copyOfRange(args, 1, args.length)));
+            return;
+        }
         if (args[0].equalsIgnoreCase("next")) {
             Guide112.next(getCommandSenderAsPlayer(sender));
             return;
@@ -247,7 +251,7 @@ public class FindCommand112 extends CommandBase {
                 Text112.button(places == 1 ? "[Take me there]" : "[Take me from one to the next]", "/find next", TextFormatting.AQUA));
     }
 
-    private static boolean mustWait(EntityPlayerMP player, StashRadarConfig config) {
+    static boolean mustWait(EntityPlayerMP player, StashRadarConfig config) {
         if (player.canUseCommand(2, "stashradar")) {
             return false;
         }
@@ -267,7 +271,7 @@ public class FindCommand112 extends CommandBase {
     static final StashRadarLists.Names NAMES = words -> item(words) != null || Gear112.parse(words) != null;
 
     @Nullable
-    private static Item item(String words) {
+    static Item item(String words) {
         String id = words.trim().toLowerCase(java.util.Locale.ROOT).replace(' ', '_');
         Item item = id.matches("[a-z0-9_.:/-]+") ? Item.getByNameOrId(id) : null;
         return item == net.minecraft.init.Items.AIR || id.matches("\\d+") ? null : item;
@@ -503,6 +507,8 @@ public class FindCommand112 extends CommandBase {
         line(sender, "/find enchanted [name] [level]", "gear and books, e.g. /find enchanted mending or /find enchanted sharpness 4");
         line(sender, "/find damaged [percent]", "gear that needs repairing: less than 25% left, or as much as you say");
         line(sender, "/find list [text]", "everything stored nearby and the free space, e.g. /find list or /find list wood");
+        line(sender, "/find place [item]", "where the item in your hand belongs: the container that has most of it and still has room");
+        line(sender, "/find place all", "the same for everything in your inventory (not the hotbar)");
         line(sender, "/find next", "after a search: go to the next one, nearest first, with an arrow above your hotbar");
         line(sender, "/find stop", "turn the highlight off");
         line(sender, "Search screen", "press K (needs the mod on your game; change it in Controls)");
@@ -520,7 +526,7 @@ public class FindCommand112 extends CommandBase {
     @Override
     public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args, @Nullable BlockPos targetPos) {
         if (args.length == 1) {
-            List<String> out = new ArrayList<>(getListOfStringsMatchingLastWord(args, "help", "all", "damaged", "enchanted", "held", "list", "look", "name", "next", "refill", "settings", "stop"));
+            List<String> out = new ArrayList<>(getListOfStringsMatchingLastWord(args, "help", "all", "damaged", "enchanted", "held", "list", "look", "name", "next", "place", "refill", "settings", "stop"));
             out.addAll(getListOfStringsMatchingLastWord(args, Item.REGISTRY.getKeys()));
             return out;
         }
@@ -535,6 +541,11 @@ public class FindCommand112 extends CommandBase {
         }
         if (args[0].equalsIgnoreCase("list")) {
             return getListOfStringsMatchingLastWord(args, "by:count", "by:name", "by:places", "r8", "r16", "r32");
+        }
+        if (args[0].equalsIgnoreCase("place") && args.length == 2) {
+            List<String> out = new ArrayList<>(getListOfStringsMatchingLastWord(args, "all", "held"));
+            out.addAll(getListOfStringsMatchingLastWord(args, Item.REGISTRY.getKeys()));
+            return out;
         }
         if (args[0].equalsIgnoreCase("all")) {
             return getListOfStringsMatchingLastWord(args, Item.REGISTRY.getKeys());

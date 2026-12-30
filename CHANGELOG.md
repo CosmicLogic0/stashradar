@@ -1,3 +1,21 @@
+## Stash Radar 1.13.0
+
+### New
+- **Where does this go?** Point at an item in your inventory and press the new key: the container that already has the most of it lights up, and the chat says how many are in there and how many more fit. It also works for the item in your hand (`/find place`) and for any item (`/find place oak planks`).
+- **Put away your whole inventory:** Sneak + the key (or `/find place all`) sorts everything you carry, except your hotbar: "64 Cobblestone, 32 Dirt in Barrel", chest by chest.
+- **Full chests are taken into account:** when the best chest has no room left, the rest goes to the next one. When nothing like it is stored yet, you get a chest with the same sort of things (other planks for planks), or the one with the most free slots.
+- **One chest after the other:** click **[Take me from one to the next]** or type `/find next`. The line above your hotbar says what to put in, and as soon as it's in, the next container lights up.
+- **Where does this go?** is a new key in Options → Controls, not bound at first. The commands work without it.
+
+### Improved
+- Different potions and tipped arrows are told apart, and a shulker box is never sent into a shulker box.
+- `/find help` and tab completion know the new commands.
+
+### Fixed
+- Nothing was broken in 1.12.0 that we know of.
+
+On a server, this needs Stash Radar (or Stash Radar Plugin) 1.13.0 or newer there.
+
 ## Stash Radar 1.12.0
 
 ### New

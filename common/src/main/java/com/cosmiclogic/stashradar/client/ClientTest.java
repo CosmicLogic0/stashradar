@@ -519,10 +519,54 @@ public final class ClientTest {
                 ServerPlayer sp = serverPlayer(mc);
                 if (sp != null && Highlighter.current(sp) == null && Hud.current() == null) {
                     check("an empty chest goes dark by itself", com.cosmiclogic.stashradar.command.Guide.route(sp).full().isEmpty());
-                    step = 6;
+                    putAway(mc, 5, 10);
+                    step = 21;
                     wait = 0;
                 } else if (++wait > 200) {
                     fail("the emptied chest is still lit");
+                    finish(mc);
+                }
+                return;
+            }
+            // 1.13.0: where does this go? 10 diamonds in the inventory, 5 in the chest.
+            case 21:
+                if (++wait == 120) {   // the server's wait between searches
+                    com.cosmiclogic.stashradar.command.Guide.lastBar = "";
+                    Hud.clear();
+                    check("where does this go", StashRadarClient.findPlace(mc, "all"));
+                } else if (wait > 120 && Hud.current() != null) {
+                    check("10 diamonds belong in one chest (" + Hud.current().total + ")", Hud.current().total == 10 && Hud.current().spots.size() == 1);
+                    StashRadarClient.findNext(mc);
+                    step = 22;
+                    wait = 0;
+                } else if (wait > 400) {
+                    fail("no answer to where things go");
+                    finish(mc);
+                }
+                return;
+            case 22: {
+                String way = com.cosmiclogic.stashradar.command.Guide.lastBar;
+                if (!way.isEmpty()) {
+                    check("the way there (" + way + ")", way.endsWith(": put 10 Diamond in Chest (last one)"));
+                    putAway(mc, 15, 0);
+                    step = 23;
+                    wait = 0;
+                } else if (++wait > 200) {
+                    fail("/find next to where things go");
+                    finish(mc);
+                }
+                return;
+            }
+            case 23: {
+                ServerPlayer sp = serverPlayer(mc);
+                if (sp != null && Highlighter.current(sp) == null && Hud.current() == null) {
+                    com.cosmiclogic.stashradar.StashRadarRoute route = com.cosmiclogic.stashradar.command.Guide.route(sp);
+                    check("put in: it goes dark by itself", route.putting && route.full().isEmpty());
+                    putAway(mc, 0, 0);
+                    step = 6;
+                    wait = 0;
+                } else if (++wait > 200) {
+                    fail("the chest is still lit after everything was put in");
                     finish(mc);
                 }
                 return;
@@ -731,6 +775,26 @@ public final class ClientTest {
             Object be = com.cosmiclogic.stashradar.search.Players.level(sp).getBlockEntity(pos);
             if (be instanceof Container) {
                 ((Container) be).setItem(0, ItemStack.EMPTY);
+            }
+        });
+    }
+
+    /** This many diamonds in the chest and in the first slot of the player's inventory (not the hotbar). */
+    private static void putAway(Minecraft mc, int stored, int carried) {
+        ServerPlayer sp = serverPlayer(mc);
+        final BlockPos pos = chest;
+        mc.getSingleplayerServer().execute(() -> {
+            Object be = com.cosmiclogic.stashradar.search.Players.level(sp).getBlockEntity(pos);
+            if (be instanceof Container) {
+                ((Container) be).setItem(0, new ItemStack(Items.DIAMOND, stored));
+            }
+
+            Container mine = sp.getInventory();
+
+
+
+            for (int i = 9; i < 36; i++) {
+                mine.setItem(i, i == 9 ? new ItemStack(Items.DIAMOND, carried) : ItemStack.EMPTY);
             }
         });
     }

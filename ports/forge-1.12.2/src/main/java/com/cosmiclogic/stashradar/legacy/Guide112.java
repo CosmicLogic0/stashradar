@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
 
 /**
  * "/find next" (1.10.0): from one result to the next. Only that container stays lit, the line above the hotbar points the
@@ -34,6 +35,8 @@ public final class Guide112 {
         final WeakReference<WorldServer> level;
         final StashRadarRoute route;
         final Predicate<ItemStack> match;
+        /** "/find place" (1.13.0): how many are left to put in. Null after a search. */
+        ToIntFunction<Stop> left;
         int ticks;
 
         Walk(WorldServer level, StashRadarRoute route, Predicate<ItemStack> match) {
@@ -59,6 +62,16 @@ public final class Guide112 {
             stops.add(new Stop(h.pos.getX(), h.pos.getY(), h.pos.getZ(), h.blockId, h.count));
         }
         WALKS.put(player.getUniqueID(), new Walk(player.getServerWorld(), new StashRadarRoute(what, stops, now), match));
+    }
+
+    /** Remembers where the player's things belong (1.13.0): the stops count what is left to put in. */
+    static void rememberPlaces(EntityPlayerMP player, List<Stop> stops, ToIntFunction<Stop> left) {
+        remember(player, "to put away", Collections.<ContainerSearch112.Hit>emptyList(), stack -> false);
+        StashRadarRoute route = new StashRadarRoute("to put away", stops, System.currentTimeMillis());
+        route.putting = true;
+        Walk w = new Walk(player.getServerWorld(), route, stack -> false);
+        w.left = left;
+        WALKS.put(player.getUniqueID(), w);
     }
 
     static void forget(EntityPlayerMP player) {
@@ -164,7 +177,7 @@ public final class Guide112 {
                     Highlighter112.remove(player, new BlockPos(stop.x, stop.y, stop.z));
                     if (stop == w.route.target()) {
                         if (look.autoNext) {
-                            go(player, w, true, "That one is empty. ");
+                            go(player, w, true, w.route.finished());
                             return;
                         }
                         Highlighter112.stop(player);
@@ -191,6 +204,9 @@ public final class Guide112 {
 
     /** How many are there right now; -1 if that can't be seen. */
     private static int count(Walk w, Stop stop, StashRadarConfig config) {
+        if (w.left != null) {
+            return w.left.applyAsInt(stop);
+        }
         WorldServer level = w.level.get();
         return level == null ? -1 : ContainerSearch112.countAt(level, new BlockPos(stop.x, stop.y, stop.z), stop.where, w.match, config.searchInsideItems);
     }

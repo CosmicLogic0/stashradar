@@ -192,6 +192,7 @@ config.stashradar.slotMine.tip=Also light up what you already carry.
 config.stashradar.slotText=Count above the chest
 config.stashradar.slotText.tip=Shows how many are in this chest, and how many you still need if you searched for an amount.
 key.stashradar.storage=Everything stored nearby
+key.stashradar.place=Where does this go? (sneak: all my things)
 screen.stashradar.storage=Storage
 screen.stashradar.storage.title=Everything stored nearby
 screen.stashradar.storage.filter=Filter by name

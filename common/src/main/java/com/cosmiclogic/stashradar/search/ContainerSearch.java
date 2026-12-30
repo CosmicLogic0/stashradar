@@ -1,5 +1,6 @@
 package com.cosmiclogic.stashradar.search;
 
+import com.cosmiclogic.stashradar.StashRadarPlaces;
 import com.cosmiclogic.stashradar.StashRadarRules;
 import com.cosmiclogic.stashradar.StashRadarStock;
 import net.minecraft.core.BlockPos;
@@ -214,6 +215,46 @@ public final class ContainerSearch {
             }
         }
         return stock;
+    }
+
+    /** Tells things apart for "/find place": potions and the like are one item with many names. */
+    public static String key(ItemStack stack) {
+        return Ids.item(stack.getItem()) + "|" + Pointed.name(stack);
+    }
+
+    /** The containers within {@code range} blocks with what's in them and their empty slots (1.13.0, "/find place"). */
+    public static List<StashRadarPlaces.Box> boxes(ServerLevel level, Vec3 center, int range, Options options) {
+        List<StashRadarPlaces.Box> out = new ArrayList<>();
+        double rangeSq = (double) range * range;
+        for (int cx = ((int) Math.floor(center.x - range)) >> 4; cx <= ((int) Math.floor(center.x + range)) >> 4; cx++) {
+            for (int cz = ((int) Math.floor(center.z - range)) >> 4; cz <= ((int) Math.floor(center.z + range)) >> 4; cz++) {
+                LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null) {
+                    continue;
+                }
+                for (Map.Entry<BlockPos, BlockEntity> entry : chunk.getBlockEntities().entrySet()) {
+                    BlockPos pos = entry.getKey();
+                    BlockEntity be = entry.getValue();
+                    double distSq = center.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+                    if (distSq > rangeSq || !(be instanceof Container) || be.isRemoved()
+                            || !isSearched(Ids.block(be.getBlockState().getBlock()), be.getBlockState().getBlock() instanceof ShulkerBoxBlock, options.containers())) {
+                        continue;
+                    }
+                    Container container = (Container) be;
+                    StashRadarPlaces.Box box = new StashRadarPlaces.Box(pos.getX(), pos.getY(), pos.getZ(), Ids.block(be.getBlockState().getBlock()), Math.sqrt(distSq));
+                    for (int slot = 0; slot < container.getContainerSize(); slot++) {
+                        ItemStack stack = container.getItem(slot);
+                        if (stack.isEmpty()) {
+                            box.free++;
+                        } else {
+                            box.add(key(stack), Pointed.name(stack), stack.getCount(), stack.getMaxStackSize());
+                        }
+                    }
+                    out.add(box);
+                }
+            }
+        }
+        return out;
     }
 
     private static void add(StashRadarStock stock, ItemStack stack, String place, boolean insideItems) {

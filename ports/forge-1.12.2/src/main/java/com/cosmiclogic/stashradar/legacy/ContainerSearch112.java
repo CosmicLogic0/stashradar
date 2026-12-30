@@ -150,6 +150,49 @@ public final class ContainerSearch112 {
         return hits;
     }
 
+    /** Tells things apart for "/find place": one id can be many things (wool, planks, potions). */
+    static String key(ItemStack stack) {
+        return itemId(stack.getItem()) + "|" + Pointed112.name(stack);
+    }
+
+    /** The containers within {@code range} blocks with what's in them and their empty slots (1.13.0, "/find place"). */
+    static List<com.cosmiclogic.stashradar.StashRadarPlaces.Box> boxes(WorldServer world, Vec3d center, int range, List<String> containers) {
+        List<com.cosmiclogic.stashradar.StashRadarPlaces.Box> out = new ArrayList<>();
+        for (int cx = ((int) Math.floor(center.x - range)) >> 4; cx <= ((int) Math.floor(center.x + range)) >> 4; cx++) {
+            for (int cz = ((int) Math.floor(center.z - range)) >> 4; cz <= ((int) Math.floor(center.z + range)) >> 4; cz++) {
+                Chunk chunk = world.getChunkProvider().getLoadedChunk(cx, cz);
+                if (chunk == null) {
+                    continue;
+                }
+                for (Map.Entry<BlockPos, TileEntity> entry : new ArrayList<>(chunk.getTileEntityMap().entrySet())) {
+                    BlockPos pos = entry.getKey();
+                    TileEntity te = entry.getValue();
+                    double distSq = center.squareDistanceTo(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+                    if (distSq > (double) range * range || !(te instanceof IInventory) || te.isInvalid()) {
+                        continue;
+                    }
+                    Block block = world.getBlockState(pos).getBlock();
+                    if (!isSearched(blockId(block), block instanceof BlockShulkerBox, containers)) {
+                        continue;
+                    }
+                    IInventory inv = (IInventory) te;
+                    com.cosmiclogic.stashradar.StashRadarPlaces.Box box = new com.cosmiclogic.stashradar.StashRadarPlaces.Box(
+                            pos.getX(), pos.getY(), pos.getZ(), blockId(block), Math.sqrt(distSq));
+                    for (int slot = 0; slot < inv.getSizeInventory(); slot++) {
+                        ItemStack stack = inv.getStackInSlot(slot);
+                        if (stack.isEmpty()) {
+                            box.free++;
+                        } else {
+                            box.add(key(stack), Pointed112.name(stack), stack.getCount(), stack.getMaxStackSize());
+                        }
+                    }
+                    out.add(box);
+                }
+            }
+        }
+        return out;
+    }
+
     /** Everything stored within {@code range} blocks (1.11.0, "/find list"): every item, how many, in how many places, and the free slots. */
     public static StashRadarStock stock(WorldServer world, Vec3d center, int range, List<String> containers, boolean insideItems, boolean itemFrames, boolean dropped) {
         StashRadarStock stock = new StashRadarStock(range, System.currentTimeMillis());

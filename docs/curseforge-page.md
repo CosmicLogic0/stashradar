@@ -26,6 +26,9 @@ Click **Storage** in the search screen and look through all your chests, barrels
 ### 🧭 From one chest to the next
 `/find next` takes you to the nearest result with an **arrow and the distance above your hotbar**. Take the items out and it goes on to the next one by itself, until everything is collected. Emptied chests stop glowing.
 
+### 🗃️ Where does this go?
+Back from mining with a full inventory? `/find place all` lights up **the chests where everything belongs**: the ones that already have it and still have room. `/find next` leads you from one to the next and says what to put in: "put 64 Cobblestone in Barrel". Or point at a single item and press the key.
+
 ### 💡 Lit slots in the chest
 Open a chest after a search and the slots with your item **light up**, with the count above the chest. Shulker boxes and bundles that have it inside get a frame. Searched for a list? Every item gets its own color, and the line tells you what's left to take: "Oak Planks 40 (24 to go)".
 
@@ -78,7 +81,7 @@ Range, max range, cooldown, who can use it, which containers are searched, the d
 - **K**: open the search screen
 - **K while pointing at an item** in an inventory or chest: find more of it
 - **Sneak + K**: find more of what you hold (or look at)
-- **Repeat last search**, **Next result**, **Find what I hold or point at** and **Refill my hotbar**: four more keys, not bound at first. Set them in Options → Controls → Key Binds.
+- **Repeat last search**, **Next result**, **Find what I hold or point at**, **Refill my hotbar** and **Where does this go?**: more keys, not bound at first. Set them in Options → Controls → Key Binds.
 - `/find diamond` or `/find diamond 32`: search from chat (everyone, vanilla clients too)
 - `/find name sword`: search item names
 - `/find #logs`: search a tag (Minecraft 1.13+)
@@ -86,6 +89,7 @@ Range, max range, cooldown, who can use it, which containers are searched, the d
 - `/find held`, `/find look`, `/find refill`: the item in your hand, what you look at, and what your hotbar is running low on
 - `/find enchanted mending`, `/find enchanted sharpness 4`, `/find damaged`: by enchantment, or gear that needs repairing
 - `/find list`, `/find list wood`: everything stored nearby and the free space
+- `/find place`, `/find place all`: where the item in your hand, or everything in your inventory, belongs
 - `/find next`: after a search, on to the next container; `/find stop` turns the highlight off
 - **Shift+click** in the search screen: add an item to your list
 - `/find settings`: your own colors, particles and sounds (clickable, works without the mod)

@@ -68,8 +68,11 @@ public final class StashRadarClient {
     /** 1.11.0, unbound at first: everything stored nearby. */
     public static final KeyMapping STORAGE = unbound("key.stashradar.storage");
 
+    /** 1.13.0, unbound at first: where does this go? */
+    public static final KeyMapping PLACE = unbound("key.stashradar.place");
+
     /** Every key to register in Controls. */
-    public static final KeyMapping[] KEYS = {KEY, REPEAT, POINT, REFILL, NEXT, STORAGE};
+    public static final KeyMapping[] KEYS = {KEY, REPEAT, POINT, REFILL, NEXT, STORAGE, PLACE};
 
     private static KeyMapping unbound(String name) {
         return new KeyMapping(name, InputConstants.UNKNOWN.getType(), InputConstants.UNKNOWN.getValue(), CATEGORY);
@@ -78,6 +81,8 @@ public final class StashRadarClient {
     private static final int MAX_RECENT = 8;
     private static List<String> recent;
     private static String lastSearch;
+    /** "Where does this go?" was asked, so there is something to go on to. */
+    private static boolean placed;
 
     private StashRadarClient() {
     }
@@ -112,6 +117,11 @@ public final class StashRadarClient {
                 open(mc, new StockScreen());
             }
         }
+        while (PLACE.consumeClick()) {
+            if (screen(mc) == null && mc.player != null && !waitForRelease) {
+                findPlace(mc, mc.player.isShiftKeyDown() ? "all" : "");
+            }
+        }
         while (REPEAT.consumeClick()) {
             if (screen(mc) == null && mc.player != null) {
                 if (lastSearch != null) {
@@ -130,6 +140,8 @@ public final class StashRadarClient {
     private static boolean waitForRelease;
     private static boolean wasDown;
     private static boolean pressed;
+    /** It was the key for "Where does this go?". */
+    private static boolean pressedPlace;
 
     /** Finds more of the item in my hand (or, with empty hands, of what I look at). False when there's nothing. */
     static boolean findHeld(Minecraft mc) {
@@ -165,18 +177,35 @@ public final class StashRadarClient {
 
     /** On to the next result of the last search (1.10.0). False when there was no search, or the server's version is older. */
     static boolean findNext(Minecraft mc) {
-        if (lastSearch == null || !serverHasFind(mc) || !serverHasNext(mc)) {
+        if (lastSearch == null && !placed || !serverHasFind(mc) || !serverHasNext(mc)) {
             return false;
         }
         send(mc, "find next");
         return true;
     }
 
+    /** "Where does this go?" (1.13.0) for the item in my hand (""), everything I carry ("all") or an item's id. False when the server's version is older. */
+    static boolean findPlace(Minecraft mc, String what) {
+        if (!serverHasFind(mc) || !serverHasPlace(mc)) {
+            return false;
+        }
+        placed = true;
+        SlotGlow.clear();
+        send(mc, ("find place " + what).trim() + " " + SearchScreen.range());
+        return true;
+    }
+
+    static boolean serverHasPlace(Minecraft mc) {
+        return !serverHasSettings(mc) || serverHas(mc, "place");
+    }
+
     /** Minecraft doesn't tell key mappings about keys while a screen is open, so inventories look for themselves, every frame. */
     static void watchKeys() {
         Minecraft mc = Minecraft.getInstance();
-        boolean down = isDown(KEY) || isDown(POINT);
+        boolean place = isDown(PLACE);
+        boolean down = isDown(KEY) || isDown(POINT) || place;
         if (down && !wasDown && screen(mc) instanceof AbstractContainerScreen) {
+            pressedPlace = place;
             pressed = true;   // handled in the next tick: a screen shouldn't be closed while it's being drawn
         }
         wasDown = down;
@@ -208,9 +237,14 @@ public final class StashRadarClient {
             return false;
         }
         ItemStack stack = slot.getItem().copy();
+        boolean place = pressedPlace;
+        pressedPlace = false;
+        if (place && !serverHasPlace(mc)) {
+            return false;
+        }
         waitForRelease = true;
         mc.player.closeContainer();
-        return findStack(mc, stack);
+        return place ? findPlace(mc, Ids.item(stack.getItem())) : findStack(mc, stack);
     }
 
 

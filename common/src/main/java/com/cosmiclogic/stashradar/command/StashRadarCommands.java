@@ -46,6 +46,7 @@ import java.util.function.Predicate;
  *   <li>{@code /find refill [range]}: what the hotbar is running low on, as a list search (1.8.0)</li>
  *   <li>{@code /find enchanted [enchantment] [level] [r<range>]}, {@code /find damaged [percent] [r<range>]} (1.12.0)</li>
  *   <li>{@code /find list [text] [by:name] [r<range>] [page]}: everything stored nearby (1.11.0, see StockList)</li>
+ *   <li>{@code /find place [all | item] [range]}: where things belong (1.13.0, see Places)</li>
  *   <li>{@code /find next}, {@code /find stop}: from one result to the next (1.10.0, see Guide)</li>
  *   <li>{@code /find help}, {@code /stashradar help}</li>
  *   <li>{@code /find settings [reset | theme <name> | <setting> <value>]}: the player's own look (1.2.0)</li>
@@ -113,6 +114,11 @@ public final class StashRadarCommands {
                         .then(Commands.argument("what", Args.greedy())
                                 .suggests(Args.suggest(c -> StockList.SUGGESTIONS))
                                 .executes(ctx -> StockList.run(ctx.getSource(), Args.text(ctx, "what")))))
+                .then(Commands.literal("place")
+                        .executes(ctx -> Places.run(ctx.getSource(), ""))
+                        .then(Commands.argument("what", Args.greedy())
+                                .suggests(Args.suggest(c -> Places.SUGGESTIONS))
+                                .executes(ctx -> Places.run(ctx.getSource(), Args.text(ctx, "what")))))
                 .then(Commands.literal("next").executes(ctx -> Guide.next(ctx.getSource())))
                 .then(Commands.literal("stop").executes(ctx -> Guide.stop(ctx.getSource())))
                 .then(Commands.literal("held")
@@ -181,6 +187,8 @@ public final class StashRadarCommands {
         line(source, "/find enchanted [name] [level]", "gear and books, e.g. /find enchanted mending or /find enchanted sharpness 4");
         line(source, "/find damaged [percent]", "gear that needs repairing: less than 25% left, or as much as you say");
         line(source, "/find list [text]", "everything stored nearby and the free space, e.g. /find list or /find list wood");
+        line(source, "/find place [item]", "where the item in your hand belongs: the container that has most of it and still has room");
+        line(source, "/find place all", "the same for everything in your inventory (not the hotbar)");
         line(source, "/find next", "after a search: go to the next one, nearest first, with an arrow above your hotbar");
         line(source, "/find stop", "turn the highlight off");
         line(source, "/find settings", "your own colors, particles, sounds (click to change)");

@@ -13,6 +13,7 @@
   "key.stashradar.refill": "Refill my hotbar",
   "key.stashradar.next": "Next result",
   "key.stashradar.storage": "Everything stored nearby",
+  "key.stashradar.place": "Where does this go? (sneak: all my things)",
   "screen.stashradar.storage": "Storage",
   "screen.stashradar.storage.tip": "Everything that's stored nearby, with how many there are and how much room is left.",
   "screen.stashradar.storage.title": "Everything stored nearby",

@@ -197,6 +197,20 @@ final class SelfTest112 {
             expect(problems, "free slots counted", 1, stock.containers > 0 && stock.slots == stock.containers * 27 && stock.free < stock.slots ? 1 : 0);
             List<net.minecraft.util.text.ITextComponent> lines = FindCommand112.answer(stock, com.cosmiclogic.stashradar.StashRadarStock.ask("diamond"), net.minecraft.util.text.TextFormatting.GREEN);
             expect(problems, "the chat answer: " + lines.get(2).getUnformattedText(), 1, lines.size() == 5 && lines.get(2).getUnformattedText().startsWith(" 13 Diamond in ") ? 1 : 0);
+            // 1.13.0: where does this go?
+            problems.addAll(com.cosmiclogic.stashradar.StashRadarPlaces.selfTest());
+            checks += 18;
+            net.minecraft.inventory.InventoryBasic bag = new net.minecraft.inventory.InventoryBasic("bag", false, 36);
+            bag.setInventorySlotContents(0, new ItemStack(Items.BONE, 5));   // the hotbar stays
+            bag.setInventorySlotContents(9, new ItemStack(Items.DIAMOND, 60));
+            bag.setInventorySlotContents(34, new ItemStack(Items.DIAMOND, 4));
+            bag.setInventorySlotContents(35, new ItemStack(Items.WHEAT_SEEDS, 1));
+            com.cosmiclogic.stashradar.StashRadarPlaces places = com.cosmiclogic.stashradar.StashRadarPlaces.plan(
+                    Places112.carriedThings(bag, Places112.FIRST, Places112.LAST), ContainerSearch112.boxes(world, from, 8, defaults));
+            List<String> put = Places112.lines(places, from, 8);
+            expect(problems, "where they go: " + put, 1, put.size() == 4 && put.get(0).equals("Your things go in 1 container:")
+                    && put.get(1).startsWith(" 64 Diamond in ") && put.get(2).startsWith(" Nothing like these is stored here: ") && put.get(3).startsWith(" Most room: ") ? 1 : 0);
+            expect(problems, "the typed item is the player's own one", 60, Places112.item(bag, "Diamond").getCount());
             com.cosmiclogic.stashradar.StashRadarStock wool = new com.cosmiclogic.stashradar.StashRadarStock(8, 0);
             wool.add("minecraft:wool@14", Pointed112.name(ContainerSearch112.stackOf("minecraft:wool@14")), 5, "a");
             expect(problems, "red wool is told apart: " + wool.get("minecraft:wool@14").name, 1, "name Red Wool".equals(ContainerSearch112.query(wool.get("minecraft:wool@14"))) ? 1 : 0);
