@@ -70,6 +70,10 @@ This version needs **LogicLib 0.8.0 or newer**. The CurseForge app updates it fo
 - A renamed item in your hand finds all items of that kind, not only the ones with the same name.
 - **Point and search** can be turned off in the settings screen (page "Behavior"). While you're typing in a text box, like the creative search or an anvil, K stays a letter.
 
+### Fixed
+- Minecraft 1.12.2: on a Forge server, your own look and the results HUD weren't used, because the game didn't notice that the server has Stash Radar. The server needs 1.8.0 too.
+- Minecraft 1.12.2: the mod list showed 1.6.0 for Stash Radar 1.7.0.
+
 ## Stash Radar 1.7.0
 
 ### New
