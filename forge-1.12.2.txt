@@ -1,0 +1,1 @@
+PASS build+server(self-test)+restart(broken+old+bad-value config)+client+settings-test+creator-server+clean-logs (1.12.2-14.23.5.2864, LogicLib from port-results-update/0.4.0/jars/logiclib-forge-1.12.2-0.4.0.jar)
