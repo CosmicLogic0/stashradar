@@ -443,7 +443,33 @@ public final class PageShots {
         then(20, () -> check("/find #tag", chatHas("#logs")));
         cmd("find minecraft:diamond 100");
         then(20, () -> check("range above the server's limit is explained", chatHas("searches at most")));
+        next(false);
         finish();
+    }
+
+    /** 1.10.0: after a search for diamonds, from one container to the next, and on by itself once one is empty. */
+    private void next(boolean hud) {
+        look(5.5, -58.4, 8.5, 5.5, -59.5, 10.5);
+        then(20, () -> chat.clear());
+        cmd("find next");
+        then(30, () -> {
+            check("/find next names the nearest one", chatHas("Next: 12 Diamond in Chest"));
+            check("the line above the hotbar shows the way", chatHas("Here: 12 Diamond in Chest"));
+            check("the HUD shows only that one", !hud || ModOnly.hud().equals("12 Diamond in 1 spots"));
+        });
+        if (hud) {
+            shot(5, "e2e-paper-next");
+        }
+        cmd("item replace block 5 " + Scene.Y + " 10 container.0 with minecraft:air");
+        then(40, () -> {
+            check("it goes on once that one is empty", chatHas("That one is empty. Next: 9 Diamond in "));
+            check("the HUD goes on too", !hud || ModOnly.hud().equals("9 Diamond in 1 spots"));
+        });
+        cmd("find stop");
+        then(20, () -> {
+            check("/find stop", chatHas("Highlight turned off."));
+            check("the HUD is gone", !hud || ModOnly.hud().equals("nothing"));
+        });
     }
 
     /** A player WITH the mod on a Paper server with the plugin: the results HUD and the player's own look (1.5.0). */
@@ -464,6 +490,7 @@ public final class PageShots {
             check("the HUD data isn't shown in chat", !chatHas("stashradar.hud"));
         });
         shot(5, "e2e-paper-hud");
+        next(true);
         cmd("find barrier 8");
         then(40, () -> check("nothing found is shown on the HUD too: " + ModOnly.hud(), ModOnly.hud().startsWith("0 ")));
         then(5, () -> check("no error in chat", !chatHas("isn't a valid") && !chatHas("Unknown")));
