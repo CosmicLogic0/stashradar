@@ -146,15 +146,8 @@ public final class StashRadarClient112 {
             if (mc.isSingleplayer() || !serverHasMod(mc)) {
                 return true;
             }
-<<<<<<< HEAD
-            String version = net.minecraftforge.fml.common.network.handshake.NetworkDispatcher.get(mc.getConnection().getNetworkManager())
-                    .getModList().get("stashradar");
-            return new net.minecraftforge.fml.common.versioning.ComparableVersion(version)
-                    .compareTo(new net.minecraftforge.fml.common.versioning.ComparableVersion(needed)) >= 0;
-=======
             return new net.minecraftforge.fml.common.versioning.ComparableVersion(serverVersion)
-                    .compareTo(new net.minecraftforge.fml.common.versioning.ComparableVersion("1.10.0")) >= 0;
->>>>>>> update/1.10.0
+                    .compareTo(new net.minecraftforge.fml.common.versioning.ComparableVersion(needed)) >= 0;
         } catch (Throwable t) {
             return true;
         }
