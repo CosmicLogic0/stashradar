@@ -164,7 +164,9 @@ public final class StashRadarClient {
             return false;   // a mouse button would click in the inventory too
         }
         int code = InputConstants.getKey(name).getValue();
-        //#if MC >= 1.21.9
+        //#if MC >= 26.3
+        return InputConstants.isKeyDown(code);
+        //#elif MC >= 1.21.9
         return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), code);
         //#else
         return InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), code);

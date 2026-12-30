@@ -139,11 +139,11 @@ jobs:
           LV="${{ steps.v.outputs.lv }}"
           case "${{ matrix.loader }}" in
             neoforge120) curl -fsSL -o installer.jar "https://maven.neoforged.net/releases/net/neoforged/forge/$LV/forge-$LV-installer.jar"
-                    java -jar installer.jar --installServer . > install.log 2>&1 || (tail -40 install.log; exit 1); NAME=Forge ;;
+                    { java -jar installer.jar --installServer . > install.log 2>&1 || { echo "::warning::a download failed, trying again"; sleep 60; java -jar installer.jar --installServer . > install.log 2>&1; }; } || (tail -40 install.log; exit 1); NAME=Forge ;;
             forge*) curl -fsSL -o installer.jar "https://maven.minecraftforge.net/net/minecraftforge/forge/$LV/forge-$LV-installer.jar"
-                    java -jar installer.jar --installServer . > install.log 2>&1 || (tail -40 install.log; exit 1); NAME=Forge ;;
+                    { java -jar installer.jar --installServer . > install.log 2>&1 || { echo "::warning::a download failed, trying again"; sleep 60; java -jar installer.jar --installServer . > install.log 2>&1; }; } || (tail -40 install.log; exit 1); NAME=Forge ;;
             neoforge*) curl -fsSL -o installer.jar "https://maven.neoforged.net/releases/net/neoforged/neoforge/$LV/neoforge-$LV-installer.jar"
-                    java -jar installer.jar --install-server . > install.log 2>&1 || (tail -40 install.log; exit 1); NAME=NeoForge ;;
+                    { java -jar installer.jar --install-server . > install.log 2>&1 || { echo "::warning::a download failed, trying again"; sleep 60; java -jar installer.jar --install-server . > install.log 2>&1; }; } || (tail -40 install.log; exit 1); NAME=NeoForge ;;
             fabric*) curl -fsSL -o fabric-server.jar "https://meta.fabricmc.net/v2/versions/loader/${{ matrix.mc }}/$LV/${{ steps.v.outputs.inst }}/server/jar"; NAME=Fabric
                     cp "../${{ steps.ll.outputs.fapijar }}" mods/ ;;
           esac

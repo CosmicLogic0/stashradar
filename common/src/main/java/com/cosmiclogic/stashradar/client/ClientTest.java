@@ -313,12 +313,18 @@ public final class ClientTest {
                     check("an inventory without a text box", !StashRadarClient.typing(inventory));
                     java.lang.reflect.Field hovered = StashRadarClient.hoveredSlot();
                     check("nothing under the mouse: nothing happens", !StashRadarClient.pointAt(mc, inventory) && StashRadarClient.screen(mc) == inventory);
-                    hovered.set(inventory, new net.minecraft.world.inventory.Slot(new net.minecraft.world.SimpleContainer(new ItemStack(Items.DIAMOND)), 0, 0, 0));
+                    // a real slot of the inventory (the top left one), with a diamond in it only for this test
+                    net.minecraft.world.inventory.Slot slot =
+                            ((net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) inventory).getMenu().slots.get(9);
+                    ItemStack was = slot.getItem();
+                    slot.set(new ItemStack(Items.DIAMOND));
+                    hovered.set(inventory, slot);
                     StashRadar.clientConfig().pointSearch = false;
                     check("point and search can be turned off", !StashRadarClient.pointAt(mc, inventory) && StashRadarClient.screen(mc) == inventory);
                     StashRadar.clientConfig().pointSearch = true;
                     StashRadarClient.forgetRecent("minecraft:diamond");
                     check("the key over an item searches for it", StashRadarClient.pointAt(mc, inventory));
+                    slot.set(was);
                     check("the inventory closes to show the results", StashRadarClient.screen(mc) == null);
                     check("it's in the recent searches", StashRadarClient.recent().contains("minecraft:diamond"));
                     screen = new ConfigScreen(null);
