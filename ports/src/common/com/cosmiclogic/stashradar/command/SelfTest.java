@@ -452,6 +452,18 @@ final class SelfTest {
     private static net.minecraft.world.entity.Entity viewer(ServerLevel level, double x, double eyeY, double z) {
         net.minecraft.world.entity.decoration.ArmorStand stand = new net.minecraft.world.entity.decoration.ArmorStand(level, x, eyeY, z);
         stand.setPos(x, eyeY - stand.getEyeHeight(), z);
+        // it looks along +z (since 26.4 a new one looks anywhere)
+        //#if MC >= 1.17
+        stand.setYRot(0);
+        stand.setXRot(0);
+        //#else
+        stand.yRot = 0;
+        stand.xRot = 0;
+        //#endif
+        stand.yRotO = 0;
+        stand.xRotO = 0;
+        stand.yHeadRot = 0;
+        stand.yHeadRotO = 0;
         return stand;
     }
 

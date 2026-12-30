@@ -205,6 +205,20 @@ public final class StashRadarClient {
         return findStack(mc, stack);
     }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     /** The slot under the mouse: the only Slot field of an inventory screen that isn't private. */
     static java.lang.reflect.Field hoveredSlot() {
         for (java.lang.reflect.Field f : AbstractContainerScreen.class.getDeclaredFields()) {
@@ -216,7 +230,7 @@ public final class StashRadarClient {
         return null;
     }
 
-    private static Slot slotUnderMouse(Object screen) {
+    static Slot slotUnderMouse(Object screen) {
         try {
             java.lang.reflect.Field f = hoveredSlot();
             return f == null ? null : (Slot) f.get(screen);
@@ -225,6 +239,7 @@ public final class StashRadarClient {
             return null;
         }
     }
+
 
     /** True while the player types in a text box of this screen (creative search, anvil, recipe book): the key is a letter then. */
     static boolean typing(Object screen) {
