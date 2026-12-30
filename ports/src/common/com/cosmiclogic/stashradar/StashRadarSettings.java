@@ -258,7 +258,8 @@ public final class StashRadarSettings {
             color("hudTextColor", "#FFFFFF"),
             color("hudAccentColor", "#3CFF7A"),
             color("hudBackgroundColor", "#000000"),
-            bool("rememberSearches", true)));
+            bool("rememberSearches", true),
+            bool("pointSearch", true)));
 
     public static Setting find(List<Setting> list, String key) {
         for (Setting s : list) {

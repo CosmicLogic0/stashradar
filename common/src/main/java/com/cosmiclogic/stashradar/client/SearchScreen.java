@@ -79,6 +79,9 @@ public class SearchScreen extends Screen {
     private Button rangeButton;
     private Button textButton;
     private Button settingsButton;
+    /** Shown while the box is empty (1.8.0). */
+    private Button heldButton;
+    private Button refillButton;
     /** False when the server has no /find for this player (no Stash Radar there, or not allowed). */
     private boolean available = true;
     /** True while the list shows recent searches (the box is empty). */
@@ -121,6 +124,8 @@ public class SearchScreen extends Screen {
         textButton = button(left, 56, LIST_WIDTH, 20, Component.nullToEmpty(""), this::searchText, "screen.stashradar.text.tip");
         listButton = button(left, height - 42, LIST_WIDTH - 24, 20, Component.nullToEmpty(""), this::searchList, "screen.stashradar.list.tip");
         clearButton = button(left + LIST_WIDTH - 20, height - 42, 20, 20, Component.nullToEmpty("x"), this::clearList, "screen.stashradar.list.clear");
+        heldButton = button(left, 56, LIST_WIDTH / 2 - 2, 20, tr("screen.stashradar.held"), this::searchHeld, "screen.stashradar.held.tip");
+        refillButton = button(left + LIST_WIDTH / 2 + 2, 56, LIST_WIDTH / 2 - 2, 20, tr("screen.stashradar.refill"), this::searchRefill, "screen.stashradar.refill.tip");
         settingsButton = button(width - 64, 6, 58, 20, tr("screen.stashradar.settings"),
                 () -> StashRadarClient.open(minecraft, new ConfigScreen(this)), "screen.stashradar.settings.tip");
 
@@ -130,6 +135,10 @@ public class SearchScreen extends Screen {
         addRenderableWidget(settingsButton);
         addRenderableWidget(listButton);
         addRenderableWidget(clearButton);
+        addRenderableWidget(heldButton);
+        addRenderableWidget(refillButton);
+
+
 
 
 
@@ -189,6 +198,8 @@ public class SearchScreen extends Screen {
         String typed = searchBox.getValue().trim();
         boolean byText = !typed.isEmpty() && !typed.contains("\"");
         show(textButton, byText);
+        show(heldButton, typed.isEmpty() && available);
+        show(refillButton, typed.isEmpty() && available);
         refreshList();
         textButton.setMessage(typedList() ? tr("screen.stashradar.list.typed")
                 : typed.startsWith("#") ? tr("screen.stashradar.tag", typed)
@@ -252,6 +263,29 @@ public class SearchScreen extends Screen {
         }
     }
 
+    // ---- the item in my hand, and the hotbar (1.8.0) ----
+
+    /** The range picked in this screen (the keys use it too). */
+    static int range() {
+        return lastRange < 0 ? StashRadar.config().range : lastRange;
+    }
+
+    private void searchHeld() {
+        if (StashRadarClient.findHeld(minecraft)) {
+            onClose();
+        } else {
+            heldButton.setMessage(tr("screen.stashradar.held.none"));
+        }
+    }
+
+    private void searchRefill() {
+        if (StashRadarClient.findRefill(minecraft)) {
+            onClose();
+        } else {
+            refillButton.setMessage(tr("screen.stashradar.refill.none"));
+        }
+    }
+
     // ---- the list (1.7.0) ----
 
     private static void show(Button button, boolean visible) {
@@ -308,7 +342,7 @@ public class SearchScreen extends Screen {
     }
 
     private int listTop() {
-        return 82;
+        return showingRecent ? 90 : 82;   // the start list has a heading above it
     }
 
     private boolean textButtonShown() {
@@ -447,6 +481,10 @@ public class SearchScreen extends Screen {
             }
         }
         return StashRadarLists.query(basket);
+    }
+
+    void pressRefill() {
+        searchRefill();
     }
 
     void pressList() {

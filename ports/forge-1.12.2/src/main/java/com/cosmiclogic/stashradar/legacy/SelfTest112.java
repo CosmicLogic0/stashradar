@@ -104,6 +104,23 @@ final class SelfTest112 {
             expect(problems, "name search \"iron\" finds the iron inside it", 5,
                     total(ContainerSearch112.search(world, from, ContainerSearch112.named("iron"), 8, defaults, true, true, true)));
 
+            // 1.8.0: more of what you hold or look at. A stand that isn't in the world looks south at the chest.
+            chest.setInventorySlotContents(3, new ItemStack(Blocks.WOOL, 9, 11));
+            chest.setInventorySlotContents(4, new ItemStack(Blocks.WOOL, 4, 14));
+            checks++;
+            expect(problems, "looking at the chest", 1, Pointed112.looked(world, viewer(world, x + 0.5, y + 0.5, z - 2.5)).getItem() == Item.getItemFromBlock(Blocks.CHEST) ? 1 : 0);
+            checks++;
+            expect(problems, "looking at nothing", 1, Pointed112.looked(world, viewer(world, x + 0.5, y + 4.5, z - 2.5)).isEmpty() ? 1 : 0);
+            checks++;
+            expect(problems, "blue wool finds blue wool only", 9,
+                    total(ContainerSearch112.search(world, from, Pointed112.like(new ItemStack(Blocks.WOOL, 1, 11)), 8, defaults, true, true, true)));
+            ItemStack shiny = new ItemStack(Items.DIAMOND).setStackDisplayName("Shiny");
+            checks++;
+            expect(problems, "a renamed diamond in the hand finds every diamond", 13,
+                    total(ContainerSearch112.search(world, from, Pointed112.like(shiny), 8, defaults, true, true, true)));
+            checks++;
+            expect(problems, "wool needs its name, diamonds don't", 1, Pointed112.needsName(new ItemStack(Blocks.WOOL)) && !Pointed112.needsName(shiny) ? 1 : 0);
+
             EntityItemFrame frame = new EntityItemFrame(world, new BlockPos(x - 2, y + 2, z), EnumFacing.NORTH);
             frame.setDisplayedItem(new ItemStack(Items.CLOCK));
             world.spawnEntity(frame);
@@ -145,7 +162,7 @@ final class SelfTest112 {
             }
 
             // 1.7.0: a whole list in one search.
-            checks += 20;
+            checks += 24;
             problems.addAll(com.cosmiclogic.stashradar.StashRadarLists.selfTest());
             StashRadarConfig listConfig = new StashRadarConfig();
             com.cosmiclogic.stashradar.StashRadarLists.Parsed parsed = FindCommand112.parse("diamond, 64 iron ingot, golden carrot, ore box 8");
@@ -257,6 +274,12 @@ final class SelfTest112 {
                 // best effort cleanup
             }
         }
+    }
+
+    private static net.minecraft.entity.Entity viewer(WorldServer world, double x, double eyeY, double z) {
+        net.minecraft.entity.item.EntityArmorStand stand = new net.minecraft.entity.item.EntityArmorStand(world, x, eyeY, z);
+        stand.setPosition(x, eyeY - stand.getEyeHeight(), z);
+        return stand;
     }
 
     private static EntityItem drop(WorldServer world, double x, double y, double z, ItemStack stack) {

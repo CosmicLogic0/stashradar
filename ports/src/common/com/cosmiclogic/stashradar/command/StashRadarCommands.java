@@ -8,6 +8,7 @@ import com.cosmiclogic.stashradar.search.ContainerSearch;
 import com.cosmiclogic.stashradar.search.Highlighter;
 import com.cosmiclogic.stashradar.search.Ids;
 import com.cosmiclogic.stashradar.search.Players;
+import com.cosmiclogic.stashradar.search.Pointed;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.context.ParsedCommandNode;
@@ -39,6 +40,8 @@ import java.util.function.Predicate;
  *   <li>{@code /find <item or #tag> [range]}: everyone (config permissionLevel), vanilla clients included</li>
  *   <li>{@code /find name <text> [range]}: items whose name contains the text (renamed boxes too)</li>
  *   <li>{@code /find all <item>, <amount> <item>, <#tag> ... [range]}: several at once (1.7.0, see ListSearch)</li>
+ *   <li>{@code /find held [range]}, {@code /find look [range]}: more of what the player holds or looks at (1.8.0)</li>
+ *   <li>{@code /find refill [range]}: what the hotbar is running low on, as a list search (1.8.0)</li>
  *   <li>{@code /find help}, {@code /stashradar help}</li>
  *   <li>{@code /find settings [reset | theme <name> | <setting> <value>]}: the player's own look (1.2.0)</li>
  *   <li>{@code /stashradar reload}: operators</li>
@@ -90,6 +93,18 @@ public final class StashRadarCommands {
                                 .executes(ctx -> findName(ctx, -1))
                                 .then(Commands.argument("range", Args.number(1, 256))
                                         .executes(ctx -> findName(ctx, Args.number(ctx, "range"))))))
+                .then(Commands.literal("held")
+                        .executes(ctx -> findPointed(ctx.getSource(), false, -1))
+                        .then(Commands.argument("range", Args.number(1, 256))
+                                .executes(ctx -> findPointed(ctx.getSource(), false, Args.number(ctx, "range")))))
+                .then(Commands.literal("look")
+                        .executes(ctx -> findPointed(ctx.getSource(), true, -1))
+                        .then(Commands.argument("range", Args.number(1, 256))
+                                .executes(ctx -> findPointed(ctx.getSource(), true, Args.number(ctx, "range")))))
+                .then(Commands.literal("refill")
+                        .executes(ctx -> refill(ctx.getSource(), -1))
+                        .then(Commands.argument("range", Args.number(1, 256))
+                                .executes(ctx -> refill(ctx.getSource(), Args.number(ctx, "range")))))
                 .then(Commands.literal("all")
                         .executes(ctx -> help(ctx.getSource()))
                         .then(Commands.argument("items", Args.greedy())
@@ -138,8 +153,12 @@ public final class StashRadarCommands {
         line(source, "/find #<tag> [range]", "a group of items, e.g. /find #logs");
         line(source, "/find name <text> [range]", "names contain the text, e.g. /find name sword or a renamed box");
         line(source, "/find all <list> [range]", "several at once, e.g. /find all diamond, 64 oak planks, #logs");
+        line(source, "/find held [range]", "more of the item in your hand (or what you look at)");
+        line(source, "/find look [range]", "the block, item frame or dropped item you look at");
+        line(source, "/find refill [range]", "whatever your hotbar is running low on");
         line(source, "/find settings", "your own colors, particles, sounds (click to change)");
         line(source, "Search screen", "press K (needs the mod on your game; change it in Controls)");
+        line(source, "Point and search", "press K over an item in a chest, or sneak + K for the item in your hand (needs the mod)");
         Text.ok(source, Text.of("Range " + c.range + " by default, up to " + Math.max(1, c.maxRange) + " blocks. "
                 + (c.cooldownSeconds > 0 ? "Wait " + c.cooldownSeconds + "s between searches. " : "")
                 + "Results glow for " + c.highlightSeconds + "s.", ChatFormatting.DARK_GRAY), false);
@@ -169,6 +188,28 @@ public final class StashRadarCommands {
         String text = Args.text(ctx, "text");
         return find(ctx.getSource(), ContainerSearch.named(text),
                 Text.of("items named \"" + text + "\"", ChatFormatting.WHITE), requestedRange);
+    }
+
+    /** "/find held" and "/find look" (1.8.0). */
+    private static int findPointed(CommandSourceStack source, boolean lookOnly, int requestedRange) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        ItemStack stack = lookOnly ? Pointed.looked(Players.level(player), player) : Pointed.held(Players.level(player), player);
+        if (stack.isEmpty()) {
+            source.sendFailure(Text.prefix().append(Text.of(lookOnly ? "Look at a block, an item frame or an item on the ground first."
+                    : "Hold an item, or look at one, then try again.", ChatFormatting.GRAY)));
+            return 0;
+        }
+        return find(source, Pointed.like(stack), Text.of(Pointed.name(stack), ChatFormatting.WHITE), requestedRange);
+    }
+
+    /** "/find refill" (1.8.0): a list search for the stacks in the hotbar that aren't full. */
+    private static int refill(CommandSourceStack source, int requestedRange) throws CommandSyntaxException {
+        String list = Pointed.refill(source.getPlayerOrException());
+        if (list == null) {
+            Text.ok(source, Text.prefix().append(Text.of("Nothing in your hotbar is running low.", ChatFormatting.GRAY)), false);
+            return 0;
+        }
+        return ListSearch.run(source, list.substring(4) + (requestedRange > 0 ? (list.endsWith(",") ? " " : ", ") + requestedRange : ""));
     }
 
     /** The text the player typed for an argument ("#minecraft:logs", "diamond"). */

@@ -39,7 +39,7 @@ public class FindCommand112 extends CommandBase {
 
     @Override
     public String getUsage(ICommandSender sender) {
-        return "/find <item> [range] | /find all <list> [range] | /find name <text> [range] | /find help";
+        return "/find <item> [range] | /find all <list> [range] | /find name <text> [range] | /find held | /find look | /find refill | /find help";
     }
 
     @Override
@@ -77,11 +77,31 @@ public class FindCommand112 extends CommandBase {
             return;
         }
         EntityPlayerMP player = getCommandSenderAsPlayer(sender);
+        if (args[0].equalsIgnoreCase("refill")) {
+            String low = Pointed112.refill(player, true);
+            if (low == null) {
+                sender.sendMessage(Text112.prefix().appendSibling(Text112.of("Nothing in your hotbar is running low.", TextFormatting.GRAY)));
+            } else {
+                list(player, low.substring(4) + (args.length >= 2 ? (low.endsWith(",") ? " " : ", ") + parseInt(args[1], 1, 256) : ""));
+            }
+            return;
+        }
         StashRadarConfig config = StashRadar.config();
         Predicate<ItemStack> match;
         String name;
         int requested = -1;
-        if (args[0].equalsIgnoreCase("name") && args.length >= 2) {
+        if (args[0].equalsIgnoreCase("held") || args[0].equalsIgnoreCase("look")) {
+            boolean lookOnly = args[0].equalsIgnoreCase("look");
+            ItemStack stack = lookOnly ? Pointed112.looked(player.world, player) : Pointed112.held(player);
+            if (stack.isEmpty()) {
+                sender.sendMessage(Text112.prefix().appendSibling(Text112.of(lookOnly ? "Look at a block, an item frame or an item on the ground first."
+                        : "Hold an item, or look at one, then try again.", TextFormatting.GRAY)));
+                return;
+            }
+            requested = args.length >= 2 ? parseInt(args[1], 1, 256) : -1;
+            match = Pointed112.like(stack);
+            name = Pointed112.name(stack);
+        } else if (args[0].equalsIgnoreCase("name") && args.length >= 2) {
             int end = args.length;
             if (args.length >= 3 && args[args.length - 1].matches("\\d+")) {
                 requested = parseInt(args[args.length - 1], 1, 256);
@@ -318,7 +338,11 @@ public class FindCommand112 extends CommandBase {
         line(sender, "/find <item> [range]", "e.g. /find diamond or /find diamond 32");
         line(sender, "/find name <text> [range]", "names contain the text, e.g. /find name sword or a renamed box");
         line(sender, "/find all <list> [range]", "several at once, e.g. /find all diamond, 64 planks, ore box");
+        line(sender, "/find held [range]", "more of the item in your hand (or what you look at)");
+        line(sender, "/find look [range]", "the block, item frame or dropped item you look at");
+        line(sender, "/find refill [range]", "whatever your hotbar is running low on");
         line(sender, "Search screen", "press K (needs the mod on your game; change it in Controls)");
+        line(sender, "Point and search", "press K over an item in a chest, or sneak + K for the item in your hand (needs the mod)");
         sender.sendMessage(Text112.of("Range " + c.range + " by default, up to " + Math.max(1, c.maxRange) + " blocks. "
                 + (c.cooldownSeconds > 0 ? "Wait " + c.cooldownSeconds + "s between searches. " : "")
                 + "Results glow for " + c.highlightSeconds + "s.", TextFormatting.DARK_GRAY));
@@ -331,7 +355,7 @@ public class FindCommand112 extends CommandBase {
     @Override
     public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args, @Nullable BlockPos targetPos) {
         if (args.length == 1) {
-            List<String> out = new ArrayList<>(getListOfStringsMatchingLastWord(args, "help", "all", "name", "settings"));
+            List<String> out = new ArrayList<>(getListOfStringsMatchingLastWord(args, "help", "all", "held", "look", "name", "refill", "settings"));
             out.addAll(getListOfStringsMatchingLastWord(args, Item.REGISTRY.getKeys()));
             return out;
         }

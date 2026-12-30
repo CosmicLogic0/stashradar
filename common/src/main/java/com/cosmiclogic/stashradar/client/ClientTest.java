@@ -293,10 +293,59 @@ public final class ClientTest {
                 if (r != null) {
                     check("HUD shows the list (" + r.label + " " + r.list + ")", r.label.equals("1 of 2 items") && r.spots.size() == 1
                             && r.list.equals(java.util.Arrays.asList("Diamond x5", "Emerald 0/64")));
-                    step = 6;
+                    step = 13;
                     wait = 0;
                 } else if (++wait > 100) {
                     fail("no HUD data after the list search");
+                    finish(mc);
+                }
+                return;
+            }
+            case 13:
+                // 1.8.0: the search key over an item in an inventory, after the server's wait between searches.
+                if (++wait == 120) {
+                    Hud.clear();
+                    SearchScreen box = new SearchScreen();
+                    StashRadarClient.open(mc, box);
+                    check("typing in a text box is noticed", StashRadarClient.typing(box));
+                    StashRadarClient.open(mc, new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+                    Object inventory = StashRadarClient.screen(mc);
+                    check("an inventory without a text box", !StashRadarClient.typing(inventory));
+                    java.lang.reflect.Field hovered = StashRadarClient.hoveredSlot();
+                    check("nothing under the mouse: nothing happens", !StashRadarClient.pointAt(mc, inventory) && StashRadarClient.screen(mc) == inventory);
+                    hovered.set(inventory, new net.minecraft.world.inventory.Slot(new net.minecraft.world.SimpleContainer(new ItemStack(Items.DIAMOND)), 0, 0, 0));
+                    StashRadar.clientConfig().pointSearch = false;
+                    check("point and search can be turned off", !StashRadarClient.pointAt(mc, inventory) && StashRadarClient.screen(mc) == inventory);
+                    StashRadar.clientConfig().pointSearch = true;
+                    StashRadarClient.forgetRecent("minecraft:diamond");
+                    check("the key over an item searches for it", StashRadarClient.pointAt(mc, inventory));
+                    check("the inventory closes to show the results", StashRadarClient.screen(mc) == null);
+                    check("it's in the recent searches", StashRadarClient.recent().contains("minecraft:diamond"));
+                    screen = new ConfigScreen(null);
+                    StashRadarClient.open(mc, screen);
+                    step = 14;
+                    wait = 0;
+                }
+                return;
+            case 14: {
+                Hud.Result r = Hud.current();
+                if (r != null) {
+                    check("the item under the mouse was found (" + r.total + " " + r.label + ")", r.total == 5);
+
+                    net.minecraft.world.entity.player.Inventory mine = mc.player.getInventory();
+
+
+
+                    ItemStack old = mine.getItem(8);
+                    mine.setItem(8, new ItemStack(Items.TORCH, 10));
+                    String low = com.cosmiclogic.stashradar.search.Pointed.refill(mc.player);
+                    check("the hotbar needs torches (" + low + ")", low != null && low.contains("64 torch"));
+                    mine.setItem(8, old);
+                    check("a plain item is searched by id", "minecraft:diamond".equals(StashRadarClient.query(mc, new ItemStack(Items.DIAMOND))));
+                    step = 6;
+                    wait = 0;
+                } else if (++wait > 100) {
+                    fail("no HUD data after searching for the item under the mouse");
                     finish(mc);
                 }
                 return;

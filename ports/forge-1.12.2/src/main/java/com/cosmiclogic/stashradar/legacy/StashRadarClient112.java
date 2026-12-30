@@ -2,7 +2,12 @@ package com.cosmiclogic.stashradar.legacy;
 
 import com.cosmiclogic.logiclib.platform.Services;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiTextField;
+import net.minecraft.client.gui.inventory.GuiContainer;
+import net.minecraft.client.gui.recipebook.GuiRecipeBook;
 import net.minecraft.client.settings.KeyBinding;
+import net.minecraft.inventory.Slot;
+import net.minecraft.item.ItemStack;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.client.registry.ClientRegistry;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -20,6 +25,9 @@ public final class StashRadarClient112 {
 
     static KeyBinding key;
     static KeyBinding repeat;
+    /** 1.8.0, both unbound at first. */
+    static KeyBinding point;
+    static KeyBinding refill;
     private static String lastSearch;
     private static List<String> recent;
 
@@ -28,6 +36,10 @@ public final class StashRadarClient112 {
         repeat = new KeyBinding("key.stashradar.repeat", Keyboard.KEY_NONE, "key.categories.stashradar");
         ClientRegistry.registerKeyBinding(key);
         ClientRegistry.registerKeyBinding(repeat);
+        point = new KeyBinding("key.stashradar.point", Keyboard.KEY_NONE, "key.categories.stashradar");
+        refill = new KeyBinding("key.stashradar.refill", Keyboard.KEY_NONE, "key.categories.stashradar");
+        ClientRegistry.registerKeyBinding(point);
+        ClientRegistry.registerKeyBinding(refill);
         MinecraftForge.EVENT_BUS.register(new StashRadarClient112());
     }
 
@@ -54,7 +66,18 @@ public final class StashRadarClient112 {
         }
         ClientTest112.tick(mc);
         while (key.isPressed()) {
-            if (mc.currentScreen == null && mc.player != null) {
+            if (mc.currentScreen == null && mc.player != null
+                    && (!mc.player.isSneaking() || !com.cosmiclogic.stashradar.StashRadar.clientConfig().pointSearch || !findHeld(mc))) {
+                mc.displayGuiScreen(new SearchScreen112());
+            }
+        }
+        while (point.isPressed()) {
+            if (mc.currentScreen == null && mc.player != null && !findHeld(mc)) {
+                mc.displayGuiScreen(new SearchScreen112());   // empty hands and nothing to look at: let them type it
+            }
+        }
+        while (refill.isPressed()) {
+            if (mc.currentScreen == null && mc.player != null && !findRefill(mc)) {
                 mc.displayGuiScreen(new SearchScreen112());
             }
         }
@@ -67,6 +90,77 @@ public final class StashRadarClient112 {
                 }
             }
         }
+    }
+
+    // ---- 1.8.0: find what I hold or point at ----
+
+    /** Finds more of the item in my hand (or, with empty hands, of what I look at). False when there's nothing. */
+    static boolean findHeld(Minecraft mc) {
+        ItemStack stack = Pointed112.held(mc.player);
+        if (stack.isEmpty()) {
+            return false;
+        }
+        search(mc, query(stack), SearchScreen112.range());
+        return true;
+    }
+
+    /** The item's id, or its name when one id is many things (wool, planks, potions). The plugin only knows ids. */
+    static String query(ItemStack stack) {
+        return pluginServer || !Pointed112.needsName(stack) ? ContainerSearch112.itemId(stack.getItem())
+                : "name " + Pointed112.name(stack).replace("\"", "");
+    }
+
+    /** Searches for whatever my hotbar is running low on. False when nothing is. */
+    static boolean findRefill(Minecraft mc) {
+        String list = Pointed112.refill(mc.player, !pluginServer);
+        if (list == null) {
+            return false;
+        }
+        search(mc, list, SearchScreen112.range());
+        return true;
+    }
+
+    @SubscribeEvent
+    public void onScreenKey(net.minecraftforge.client.event.GuiScreenEvent.KeyboardInputEvent.Pre event) {
+        int code = Keyboard.getEventKey();
+        if (Keyboard.getEventKeyState() && code != Keyboard.KEY_NONE && (code == key.getKeyCode() || code == point.getKeyCode())
+                && event.getGui() instanceof GuiContainer
+                && pointAt(Minecraft.getMinecraft(), (GuiContainer) event.getGui(), ((GuiContainer) event.getGui()).getSlotUnderMouse())) {
+            event.setCanceled(true);
+        }
+    }
+
+    /** The search key was pressed in an inventory: find more of the item under the mouse, and close it to show the results. */
+    static boolean pointAt(Minecraft mc, GuiContainer screen, Slot slot) {
+        if (slot == null || !slot.getHasStack() || !com.cosmiclogic.stashradar.StashRadar.clientConfig().pointSearch || typing(screen)) {
+            return false;
+        }
+        String query = query(slot.getStack());
+        mc.player.closeScreen();
+        search(mc, query, SearchScreen112.range());
+        return true;
+    }
+
+    /** True while the player types in a text box of this screen (creative search, anvil, recipe book): the key is a letter then. */
+    static boolean typing(Object screen) {
+        try {
+            for (Class<?> c = screen.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+                for (java.lang.reflect.Field f : c.getDeclaredFields()) {
+                    boolean box = GuiTextField.class.isAssignableFrom(f.getType());
+                    if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || !box && !GuiRecipeBook.class.isAssignableFrom(f.getType())) {
+                        continue;
+                    }
+                    f.setAccessible(true);
+                    Object value = f.get(screen);
+                    if (value != null && (box ? ((GuiTextField) value).isFocused() && ((GuiTextField) value).getVisible() : typing(value))) {
+                        return true;
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            com.cosmiclogic.stashradar.StashRadar.LOG.debug("Stash Radar can't check for text boxes: {}", t.toString());
+        }
+        return false;
     }
 
     /** True if the server we're on has Stash Radar (its Forge mod list, sent when joining). */

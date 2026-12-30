@@ -30,6 +30,8 @@ public class StashRadarClientConfig {
     public String hudBackgroundColor = "#000000";
     /** Keep a list of recent searches in the search screen. */
     public boolean rememberSearches = true;
+    /** The search key also works on the item under the mouse, and sneaking + the key on the item in your hand (1.8.0). */
+    public boolean pointSearch = true;
     /**
      * My highlight look (keys from StashRadarSettings.LOOK, e.g. "highlightColor": "#FF8800"). Empty = the server's
      * defaults. Sent to servers that have Stash Radar 1.2.0+ when joining and when saved.

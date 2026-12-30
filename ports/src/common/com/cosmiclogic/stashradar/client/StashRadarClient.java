@@ -1,9 +1,19 @@
 package com.cosmiclogic.stashradar.client;
 
 import com.cosmiclogic.logiclib.platform.Services;
+import com.cosmiclogic.stashradar.StashRadar;
+import com.cosmiclogic.stashradar.search.Ids;
+import com.cosmiclogic.stashradar.search.Pointed;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -48,8 +58,16 @@ public final class StashRadarClient {
     public static final KeyMapping REPEAT = new KeyMapping("key.stashradar.repeat", InputConstants.UNKNOWN.getType(), InputConstants.UNKNOWN.getValue(), CATEGORY);
     //#endif
 
+    /** 1.8.0, both unbound at first: find what I hold or point at, and refill the hotbar. */
+    public static final KeyMapping POINT = unbound("key.stashradar.point");
+    public static final KeyMapping REFILL = unbound("key.stashradar.refill");
+
     /** Every key to register in Controls. */
-    public static final KeyMapping[] KEYS = {KEY, REPEAT};
+    public static final KeyMapping[] KEYS = {KEY, REPEAT, POINT, REFILL};
+
+    private static KeyMapping unbound(String name) {
+        return new KeyMapping(name, InputConstants.UNKNOWN.getType(), InputConstants.UNKNOWN.getValue(), CATEGORY);
+    }
 
     private static final int MAX_RECENT = 8;
     private static List<String> recent;
@@ -61,7 +79,20 @@ public final class StashRadarClient {
     public static void onKeyInput() {
         Minecraft mc = Minecraft.getInstance();
         while (KEY.consumeClick()) {
-            if (screen(mc) == null && mc.player != null) {
+            // After a search from an inventory the key is still down, and its repeats must not open the screen.
+            if (screen(mc) == null && mc.player != null && !waitForRelease) {
+                if (!mc.player.isShiftKeyDown() || !StashRadar.clientConfig().pointSearch || !findHeld(mc)) {
+                    open(mc, new SearchScreen());
+                }
+            }
+        }
+        while (POINT.consumeClick()) {
+            if (screen(mc) == null && mc.player != null && !waitForRelease && !findHeld(mc)) {
+                open(mc, new SearchScreen());   // empty hands and nothing to look at: let them type it
+            }
+        }
+        while (REFILL.consumeClick()) {
+            if (screen(mc) == null && mc.player != null && !findRefill(mc)) {
                 open(mc, new SearchScreen());
             }
         }
@@ -74,6 +105,128 @@ public final class StashRadarClient {
                 }
             }
         }
+    }
+
+    // ---- 1.8.0: find what I hold or point at ----
+
+    /** True from a search with a key in an inventory until that key is let go. */
+    private static boolean waitForRelease;
+    private static boolean wasDown;
+    private static boolean pressed;
+
+    /** Finds more of the item in my hand (or, with empty hands, of what I look at). False when there's nothing. */
+    static boolean findHeld(Minecraft mc) {
+        return findStack(mc, Pointed.held(mc.level, mc.player));
+    }
+
+    static boolean findStack(Minecraft mc, ItemStack stack) {
+        if (stack.isEmpty() || !serverHasFind(mc)) {
+            return false;
+        }
+        search(mc, query(mc, stack), SearchScreen.range());
+        return true;
+    }
+
+    /** What to search for: the item, or for potions and the like (one item, many names) that exact name. */
+    static String query(Minecraft mc, ItemStack stack) {
+        String name = Pointed.name(stack).replace("\"", "");
+        // A server names items in English, and Stash Radar Plugin doesn't know potion names.
+        boolean sameNames = mc.getSingleplayerServer() != null || "Diamond".equals(Pointed.name(new ItemStack(Items.DIAMOND)));
+        return sameNames && serverHas(mc, "held") && !name.equals(Pointed.name(new ItemStack(stack.getItem())).replace("\"", ""))
+                ? "name \"" + name + "\"" : Ids.item(stack.getItem());
+    }
+
+    /** Searches for whatever my hotbar is running low on. False when nothing is. */
+    static boolean findRefill(Minecraft mc) {
+        String list = Pointed.refill(mc.player);
+        if (list == null || !serverHasFind(mc) || !serverHasLists(mc)) {
+            return false;
+        }
+        search(mc, list, SearchScreen.range());
+        return true;
+    }
+
+    /** Minecraft doesn't tell key mappings about keys while a screen is open, so inventories look for themselves, every frame. */
+    static void watchKeys() {
+        Minecraft mc = Minecraft.getInstance();
+        boolean down = isDown(KEY) || isDown(POINT);
+        if (down && !wasDown && screen(mc) instanceof AbstractContainerScreen) {
+            pressed = true;   // handled in the next tick: a screen shouldn't be closed while it's being drawn
+        }
+        wasDown = down;
+        waitForRelease &= down;
+    }
+
+    private static boolean isDown(KeyMapping key) {
+        String name = key.saveString();
+        if (!name.startsWith("key.keyboard.") || key.isUnbound()) {
+            return false;   // a mouse button would click in the inventory too
+        }
+        int code = InputConstants.getKey(name).getValue();
+        //#if MC >= 1.21.9
+        return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), code);
+        //#else
+        return InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), code);
+        //#endif
+    }
+
+    /** The search key was pressed in an inventory: find more of the item under the mouse, and close it to show the results. */
+    static boolean pointAt(Minecraft mc, Object screen) {
+        if (!(screen instanceof AbstractContainerScreen) || !StashRadar.clientConfig().pointSearch || typing(screen)) {
+            return false;
+        }
+        Slot slot = slotUnderMouse(screen);
+        if (slot == null || !slot.hasItem() || !serverHasFind(mc)) {
+            return false;
+        }
+        ItemStack stack = slot.getItem().copy();
+        waitForRelease = true;
+        mc.player.closeContainer();
+        return findStack(mc, stack);
+    }
+
+    /** The slot under the mouse: the only Slot field of an inventory screen that isn't private. */
+    static java.lang.reflect.Field hoveredSlot() {
+        for (java.lang.reflect.Field f : AbstractContainerScreen.class.getDeclaredFields()) {
+            if (f.getType() == Slot.class && !java.lang.reflect.Modifier.isPrivate(f.getModifiers())) {
+                f.setAccessible(true);
+                return f;
+            }
+        }
+        return null;
+    }
+
+    private static Slot slotUnderMouse(Object screen) {
+        try {
+            java.lang.reflect.Field f = hoveredSlot();
+            return f == null ? null : (Slot) f.get(screen);
+        } catch (Throwable t) {
+            StashRadar.LOG.debug("Stash Radar can't read the slot under the mouse: {}", t.toString());
+            return null;
+        }
+    }
+
+    /** True while the player types in a text box of this screen (creative search, anvil, recipe book): the key is a letter then. */
+    static boolean typing(Object screen) {
+        try {
+            for (Class<?> c = screen.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+                for (java.lang.reflect.Field f : c.getDeclaredFields()) {
+                    boolean box = EditBox.class.isAssignableFrom(f.getType());
+                    if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || !box && !RecipeBookComponent.class.isAssignableFrom(f.getType())) {
+                        continue;
+                    }
+                    f.setAccessible(true);
+                    Object value = f.get(screen);
+                    if (value != null && (box ? ((EditBox) value).canConsumeInput() : typing(value))) {
+                        return true;
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            StashRadar.LOG.debug("Stash Radar can't check for text boxes: {}", t.toString());
+        }
+        // Text boxes of other mods' screens
+        return screen instanceof Screen && ((Screen) screen).getFocused() instanceof EditBox && ((EditBox) ((Screen) screen).getFocused()).canConsumeInput();
     }
 
     static Object screen(Minecraft mc) {
@@ -124,9 +277,15 @@ public final class StashRadarClient {
         if (connection == null || mc.player == null) {
             syncedConnection = null;
             joinTicks = 0;
+            pressed = false;
             Hud.clear();
             ClientTest.tick(mc);
             return;
+        }
+        watchKeys();
+        if (pressed) {
+            pressed = false;
+            pointAt(mc, screen(mc));
         }
         if (connection != syncedConnection) {
             // Send my look once the server's command list says it has Stash Radar 1.2.0+, or Stash Radar Plugin 1.5.0+
@@ -204,6 +363,16 @@ public final class StashRadarClient {
             return find == null || find.getChild("settings") == null || find.getChild("all") != null;
         } catch (Throwable t) {
             return true;
+        }
+    }
+
+    /** True when the server's /find has this sub-command (servers with the mod; the plugin's can't be seen from here). */
+    static boolean serverHas(Minecraft mc, String sub) {
+        try {
+            com.mojang.brigadier.tree.CommandNode<?> find = mc.getConnection() == null ? null : findCommand(mc);
+            return find != null && find.getChild(sub) != null;
+        } catch (Throwable t) {
+            return false;
         }
     }
 

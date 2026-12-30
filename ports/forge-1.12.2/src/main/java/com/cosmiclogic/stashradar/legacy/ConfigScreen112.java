@@ -158,6 +158,7 @@ public class ConfigScreen112 extends GuiScreen {
         PAGES.add(Arrays.asList(client("hudCompact"), client("hudShowItem"), client("hudShowCount"), client("hudShowNearest"),
                 client("hudShowTime")));
         PAGES.add(Arrays.asList(look("chatResults"), look("soundOnResults"), look("soundVolume"), client("rememberSearches"),
+                client("pointSearch"),
                 new Row(Store.CONTROLS, null)));
         PAGES.add(Arrays.asList(server("range"), server("maxRange"), server("maxHighlights"), server("searchDroppedItems"),
                 server("searchInsideItems"), server("searchItemFrames"), server("searchEnderChest")));

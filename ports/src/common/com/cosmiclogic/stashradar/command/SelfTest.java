@@ -6,6 +6,7 @@ import com.cosmiclogic.stashradar.StashRadarRules;
 import com.cosmiclogic.stashradar.search.ContainerSearch;
 import com.cosmiclogic.stashradar.search.Glow;
 import com.cosmiclogic.stashradar.search.Highlighter;
+import com.cosmiclogic.stashradar.search.Pointed;
 //#if MC < 26.4
 import com.mojang.brigadier.ParseResults;
 //#endif
@@ -126,6 +127,21 @@ final class SelfTest {
             checks++;
             expect(problems, "direction to the chest", 1, ContainerSearch.direction(from, new BlockPos(x, y, z)).equals("south") ? 1 : 0);
 
+            // 1.8.0: more of what you hold or look at. A stand that isn't in the world looks south at the chest.
+            chest.setItem(3, potion(true));
+            chest.setItem(4, potion(false));
+            checks++;
+            expect(problems, "looking at the chest", 1, Pointed.looked(level, viewer(level, x + 0.5, y + 0.5, z - 2.5)).getItem() == Items.CHEST ? 1 : 0);
+            checks++;
+            expect(problems, "looking at nothing", 1, Pointed.looked(level, viewer(level, x + 0.5, y + 4.5, z - 2.5)).isEmpty() ? 1 : 0);
+            checks++;
+            expect(problems, "a renamed diamond in the hand finds every diamond", 13,
+                    total(ContainerSearch.search(level, from, Pointed.like(renamed(new ItemStack(Items.DIAMOND), "Shiny")), 8, options)));
+            checks++;
+            expect(problems, "a healing potion finds healing potions only", 1, total(ContainerSearch.search(level, from, Pointed.like(potion(true)), 8, options)));
+            checks++;
+            expect(problems, "name of what's in the hand", 1, "Diamond".equals(Pointed.name(renamed(new ItemStack(Items.DIAMOND), "Shiny"))) ? 1 : 0);
+
             // 1.1.0: tags, names, item frames, ender chest counting.
             Predicate<ItemStack> logs = predicate(server, "find #minecraft:logs 8");
             checks++;
@@ -146,6 +162,9 @@ final class SelfTest {
             frame.setItem(new ItemStack(Items.CLOCK));
             level.addFreshEntity(frame);
             try {
+                checks++;
+                expect(problems, "looking at the item in the frame", 1,
+                        Pointed.looked(level, viewer(level, x - 1.5, y + 2.05, z - 1.5)).getItem() == Items.CLOCK ? 1 : 0);
                 List<ContainerSearch.Hit> clocks = ContainerSearch.search(level, from, ContainerSearch.of(Items.CLOCK), 8, options);
                 checks++;
                 expect(problems, "clock in an item frame", 1, clocks.size() == 1 && clocks.get(0).blockId().equals("item_frame") ? 1 : 0);
@@ -199,7 +218,7 @@ final class SelfTest {
 
             // 1.7.0: a whole list in one search, read by the real command.
             List<String> listProblems = com.cosmiclogic.stashradar.StashRadarLists.selfTest();
-            checks += 20;
+            checks += 24;
             problems.addAll(listProblems);
             com.cosmiclogic.stashradar.StashRadarLists.Parsed parsed = ListSearch.parse("diamond, 64 oak log, #logs, golden carrot, ore box 8");
             checks++;
@@ -258,7 +277,7 @@ final class SelfTest {
                     Highlighter.outline(BlockPos.ZERO, 6).size() == 80 && Highlighter.outline(BlockPos.ZERO, 1).size() == 20 ? 1 : 0);
 
             // Commands parse (help, name search) for players and the console.
-            for (String cmd : new String[]{"find", "find help", "find name \"ore box\" 8", "find #minecraft:logs", "find all", "find all diamond, 64 oak planks, #logs 32", "stashradar help"}) {
+            for (String cmd : new String[]{"find", "find help", "find name \"ore box\" 8", "find #minecraft:logs", "find all", "find held", "find held 8", "find look 8", "find refill", "find refill 32", "find all diamond, 64 oak planks, #logs 32", "stashradar help"}) {
                 checks++;
                 expect(problems, "/" + cmd + " parses", 1, parses(server, cmd) ? 1 : 0);
             }
@@ -405,6 +424,22 @@ final class SelfTest {
         stack.setHoverName(new TextComponent(name));
         //#endif
         return stack;
+    }
+
+    private static net.minecraft.world.entity.Entity viewer(ServerLevel level, double x, double eyeY, double z) {
+        net.minecraft.world.entity.decoration.ArmorStand stand = new net.minecraft.world.entity.decoration.ArmorStand(level, x, eyeY, z);
+        stand.setPos(x, eyeY - stand.getEyeHeight(), z);
+        return stand;
+    }
+
+    private static ItemStack potion(boolean healing) {
+        //#if MC >= 1.20.5
+        return net.minecraft.world.item.alchemy.PotionContents.createItemStack(Items.POTION, healing
+                ? net.minecraft.world.item.alchemy.Potions.HEALING : net.minecraft.world.item.alchemy.Potions.SWIFTNESS);
+        //#else
+        return net.minecraft.world.item.alchemy.PotionUtils.setPotion(new ItemStack(Items.POTION), healing
+                ? net.minecraft.world.item.alchemy.Potions.HEALING : net.minecraft.world.item.alchemy.Potions.SWIFTNESS);
+        //#endif
     }
 
     private static ItemEntity drop(ServerLevel level, double x, double y, double z, ItemStack stack) {

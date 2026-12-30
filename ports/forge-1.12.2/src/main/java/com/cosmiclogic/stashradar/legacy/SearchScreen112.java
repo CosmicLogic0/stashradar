@@ -33,6 +33,8 @@ public class SearchScreen112 extends GuiScreen {
     private static final int SETTINGS_BUTTON = 3;
     private static final int LIST_BUTTON = 4;
     private static final int CLEAR_BUTTON = 5;
+    private static final int HELD_BUTTON = 6;
+    private static final int REFILL_BUTTON = 7;
 
     /** Remembered between openings. */
     private static String lastQuery = "";
@@ -66,6 +68,9 @@ public class SearchScreen112 extends GuiScreen {
     private GuiTextField searchBox;
     private GuiButton rangeButton;
     private GuiButton textButton;
+    /** Shown while the box is empty (1.8.0). */
+    private GuiButton heldButton;
+    private GuiButton refillButton;
     private boolean showingRecent;
     private final List<Entry> results = new ArrayList<>();
     private int scroll;
@@ -102,6 +107,10 @@ public class SearchScreen112 extends GuiScreen {
         buttonList.add(rangeButton);
         textButton = new GuiButton(TEXT_BUTTON, left, 56, LIST_WIDTH, 20, "");
         buttonList.add(textButton);
+        heldButton = new GuiButton(HELD_BUTTON, left, 56, LIST_WIDTH / 2 - 2, 20, I18n.format("screen.stashradar.held"));
+        refillButton = new GuiButton(REFILL_BUTTON, left + LIST_WIDTH / 2 + 2, 56, LIST_WIDTH / 2 - 2, 20, I18n.format("screen.stashradar.refill"));
+        buttonList.add(heldButton);
+        buttonList.add(refillButton);
         buttonList.add(new GuiButton(SETTINGS_BUTTON, Math.min(width - 64, left + LIST_WIDTH + 4), 32, 60, 20,
                 I18n.format("screen.stashradar.settings")));
         listButton = new GuiButton(LIST_BUTTON, left, height - 42, LIST_WIDTH - 24, 20, "");
@@ -148,7 +157,24 @@ public class SearchScreen112 extends GuiScreen {
             searchList();
         } else if (button.id == CLEAR_BUTTON) {
             clearList();
+        } else if (button.id == HELD_BUTTON) {
+            if (StashRadarClient112.findHeld(mc)) {
+                mc.displayGuiScreen(null);
+            } else {
+                heldButton.displayString = I18n.format("screen.stashradar.held.none");
+            }
+        } else if (button.id == REFILL_BUTTON) {
+            if (StashRadarClient112.findRefill(mc)) {
+                mc.displayGuiScreen(null);
+            } else {
+                refillButton.displayString = I18n.format("screen.stashradar.refill.none");
+            }
         }
+    }
+
+    /** The range picked in this screen (the keys use it too). */
+    static int range() {
+        return lastRange < 0 ? StashRadar.config().range : lastRange;
     }
 
     private void searchText() {
@@ -206,6 +232,7 @@ public class SearchScreen112 extends GuiScreen {
         String typed = searchBox.getText().trim();
         textButton.visible = !typed.isEmpty() && !typed.startsWith("#");
         textButton.displayString = typedList() ? I18n.format("screen.stashradar.list.typed") : I18n.format("screen.stashradar.text", typed);
+        heldButton.visible = refillButton.visible = typed.isEmpty();
         refreshList();
         showingRecent = q.isEmpty();
         if (q.isEmpty()) {
@@ -247,7 +274,7 @@ public class SearchScreen112 extends GuiScreen {
     }
 
     private int listTop() {
-        return 82;
+        return showingRecent ? 90 : 82;   // the start list has a heading above it
     }
 
     private int visibleRows() {

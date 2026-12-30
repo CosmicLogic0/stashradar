@@ -1,3 +1,18 @@
+## Stash Radar 1.8.0
+
+### New
+- **Point and search:** open your inventory or any chest, point at an item and press **K**. The chest closes and every nearby container with more of that item lights up.
+- **Find what you're holding:** sneak and press **K** to search for the item in your hand. With empty hands it takes what you're looking at: a block, the item in an item frame or an item on the ground.
+- **Refill your hotbar:** the new button in the search screen (and `/find refill`) looks for everything in your hotbar and off hand that isn't a full stack, all in one search, and tells you how many are missing.
+- **Commands for everyone:** `/find held`, `/find look` and `/find refill`, each with an optional range. They work without the mod on your game too.
+- **Two more keys** in Options → Controls, not bound at first: **Find what I hold or point at** and **Refill my hotbar**.
+
+### Improved
+- The empty search screen has buttons for the item in your hand and for your hotbar.
+- Potions, tipped arrows and player heads are matched by their kind: holding a Potion of Healing doesn't find every other potion. On Minecraft 1.12.2 the same goes for wool, planks and dye colors.
+- A renamed item in your hand finds all items of that kind, not only the ones with the same name.
+- **Point and search** can be turned off in the settings screen (page "Behavior"). While you're typing in a text box, like the creative search or an anvil, K stays a letter.
+
 ## Stash Radar 1.7.0
 
 ### New

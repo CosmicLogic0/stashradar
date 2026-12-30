@@ -17,6 +17,12 @@ You know the diamonds are *somewhere*. Twenty chests, three barrels and a wall o
 ### 📡 Search screen
 Press **K**, start typing, pick the item from the list (with icons). Enter picks the first match. Choose how far to search with the **Range** button. With an empty box it shows your **recent searches** (right-click one to remove it).
 
+### 👆 Point at an item and press K
+Works in your inventory and in any chest: point at an item, press **K**, and every nearby container with more of it lights up. **Sneak + K** does the same for the item in your hand, or for the block or item frame you're looking at.
+
+### 🎒 Refill your hotbar
+Out of torches, low on food and blocks? One click on **Refill my hotbar** (or `/find refill`) looks for everything in your hotbar that isn't a full stack and tells you how many are missing.
+
 ### ⭐ Favorite searches
 Click the star next to any item or recent search to pin it. Your favorites sit on top of the empty search screen on every server: one click searches again.
 
@@ -58,11 +64,14 @@ Range, max range, cooldown, who can use it, which containers are searched, the d
 
 ## 🎮 Controls
 - **K**: open the search screen
-- **Repeat last search**: a second key, not bound at first. Set it in Options → Controls → Key Binds.
+- **K while pointing at an item** in an inventory or chest: find more of it
+- **Sneak + K**: find more of what you hold (or look at)
+- **Repeat last search**, **Find what I hold or point at** and **Refill my hotbar**: three more keys, not bound at first. Set them in Options → Controls → Key Binds.
 - `/find diamond` or `/find diamond 32`: search from chat (everyone, vanilla clients too)
 - `/find name sword`: search item names
 - `/find #logs`: search a tag (Minecraft 1.13+)
 - `/find all diamond, 64 oak planks`: search up to 9 things at once
+- `/find held`, `/find look`, `/find refill`: the item in your hand, what you look at, and what your hotbar is running low on
 - **Shift+click** in the search screen: add an item to your list
 - `/find settings`: your own colors, particles and sounds (clickable, works without the mod)
 - `/find help`: all of the above, in the game

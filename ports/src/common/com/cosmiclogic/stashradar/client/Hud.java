@@ -74,6 +74,7 @@ public final class Hud {
 
     /** Called by the loader's HUD hook every frame. */
     public static void render(Draw d) {
+        StashRadarClient.watchKeys();
         Minecraft mc = Minecraft.getInstance();
         StashRadarClientConfig c = StashRadar.clientConfig();
         Result r = current;
