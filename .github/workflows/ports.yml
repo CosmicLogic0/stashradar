@@ -116,7 +116,14 @@ jobs:
           set -o pipefail
           case "${{ matrix.loader }}" in *26|forge112) export JAVA_HOME="$JAVA_HOME_25_X64" ;; *) export JAVA_HOME="$JAVA_HOME_21_X64" ;; esac
           chmod +x gradlew
-          ./gradlew build -x test --no-daemon -Pminecraft_version=${{ matrix.mc }} ${{ steps.v.outputs.args }} 2>&1 | tee build.log
+          B="./gradlew build -x test --no-daemon -Pminecraft_version=${{ matrix.mc }} ${{ steps.v.outputs.args }}"
+          # The mod loaders' download servers sometimes don't answer in time: wait and try again (only for that)
+          for t in 1 2 3; do
+            if $B 2>&1 | tee build.log; then exit 0; fi
+            grep -qE "status code 429|Too Many Requests|HttpTimeoutException|Could not GET|Could not HEAD" build.log || exit 1
+            echo "::warning::download failed (try $t), waiting 90 s"; sleep 90
+          done
+          exit 1
       - name: Pick the jar
         id: jar
         run: |

@@ -319,7 +319,13 @@ final class ClientTest112 {
                 Hud112.Result r = Hud112.current;
                 if (r != null) {
                     check("the item under the mouse was found (" + r.total + " " + r.label + ")", r.total == 5);
-                    step = 6;
+                    // 1.9.0: open a chest with diamonds and dirt after the search for diamonds
+                    net.minecraft.inventory.InventoryBasic box = new net.minecraft.inventory.InventoryBasic("Test chest", true, 27);
+                    box.setInventorySlotContents(0, new ItemStack(Items.DIAMOND, 5));
+                    box.setInventorySlotContents(1, new ItemStack(Blocks.DIRT, 10));
+                    mc.displayGuiScreen(new net.minecraft.client.gui.inventory.GuiChest(mc.player.inventory, box));
+                    slotFrames = SlotGlow112.frames;
+                    step = 15;
                     wait = 0;
                 } else if (++wait > 100) {
                     fail("no HUD data after searching for the item under the mouse");
@@ -327,6 +333,32 @@ final class ClientTest112 {
                 }
                 return;
             }
+            case 15:
+                if (SlotGlow112.frames > slotFrames) {
+                    check("the slot with diamonds is lit (" + SlotGlow112.lit + ")", SlotGlow112.lit == 1);
+                    check("the line above the chest (" + SlotGlow112.text + ")", SlotGlow112.text.isEmpty() || SlotGlow112.text.equals("Diamond 5"));
+                    SlotGlow112.search(mc, "all 1 diamond, 64 dirt 32");
+                    slotFrames = SlotGlow112.frames;
+                    step = 16;
+                    wait = 0;
+                } else if (++wait > 200) {
+                    fail("no slot lit up in the open chest");
+                    finish(mc);
+                }
+                return;
+            case 16:
+                if (SlotGlow112.frames > slotFrames) {
+                    check("a list lights up both (" + SlotGlow112.lit + ")", SlotGlow112.lit == 2);
+                    net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.ClientChatEvent("/find dirt 16"));
+                    check("a /find typed in chat counts (" + SlotGlow112.wanted() + ")", "[dirt]".equals(SlotGlow112.wanted()));
+                    mc.displayGuiScreen(new ConfigScreen112(null));
+                    step = 6;
+                    wait = 0;
+                } else if (++wait > 200) {
+                    fail("the list lit no slots");
+                    finish(mc);
+                }
+                return;
             case 6:
                 if (++wait >= 20) {
                     check("HUD drawn (" + Hud112.frames + ")", Hud112.frames > 0);
@@ -362,6 +394,8 @@ final class ClientTest112 {
             default:
         }
     }
+
+    private static int slotFrames;
 
     private static EntityPlayerMP serverPlayer(Minecraft mc) {
         IntegratedServer server = mc.getIntegratedServer();

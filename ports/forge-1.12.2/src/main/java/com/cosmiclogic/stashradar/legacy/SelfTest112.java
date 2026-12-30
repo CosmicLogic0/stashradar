@@ -164,6 +164,7 @@ final class SelfTest112 {
             // 1.7.0: a whole list in one search.
             checks += 24;
             problems.addAll(com.cosmiclogic.stashradar.StashRadarLists.selfTest());
+            problems.addAll(com.cosmiclogic.stashradar.StashRadarSlots.selfTest());   // 1.9.0
             StashRadarConfig listConfig = new StashRadarConfig();
             com.cosmiclogic.stashradar.StashRadarLists.Parsed parsed = FindCommand112.parse("diamond, 64 iron ingot, golden carrot, ore box 8");
             checks++;

@@ -34,6 +34,7 @@ public final class StashRadarSettings {
     /** Particle types offered. Only "dust" takes a color; versions without a type fall back to dust (see Particles). */
     public static final List<String> PARTICLES = Collections.unmodifiableList(Arrays.asList(
             "dust", "end_rod", "flame", "soul_fire_flame", "happy_villager", "crit", "glow", "electric_spark"));
+    public static final List<String> SLOT_STYLES = Collections.unmodifiableList(Arrays.asList("both", "fill", "outline"));
     public static final List<String> CORNERS = Collections.unmodifiableList(Arrays.asList(
             "top_left", "top_right", "bottom_left", "bottom_right"));
 
@@ -259,7 +260,13 @@ public final class StashRadarSettings {
             color("hudAccentColor", "#3CFF7A"),
             color("hudBackgroundColor", "#000000"),
             bool("rememberSearches", true),
-            bool("pointSearch", true)));
+            bool("pointSearch", true),
+            bool("slotHighlight", true),
+            choice("slotStyle", SLOT_STYLES, "both"),
+            color("slotColor", "#3CFF7A"),
+            num("slotSeconds", 10, 3600, 120),
+            bool("slotMine", false),
+            bool("slotText", true)));
 
     public static Setting find(List<Setting> list, String key) {
         for (Setting s : list) {

@@ -17,6 +17,9 @@ You know the diamonds are *somewhere*. Twenty chests, three barrels and a wall o
 ### 📡 Search screen
 Press **K**, start typing, pick the item from the list (with icons). Enter picks the first match. Choose how far to search with the **Range** button. With an empty box it shows your **recent searches** (right-click one to remove it).
 
+### 💡 Lit slots in the chest
+Open a chest after a search and the slots with your item **light up**, with the count above the chest. Shulker boxes and bundles that have it inside get a frame. Searched for a list? Every item gets its own color, and the line tells you what's left to take: "Oak Planks 40 (24 to go)".
+
 ### 👆 Point at an item and press K
 Works in your inventory and in any chest: point at an item, press **K**, and every nearby container with more of it lights up. **Sneak + K** does the same for the item in your hand, or for the block or item frame you're looking at.
 

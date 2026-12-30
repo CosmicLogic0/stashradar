@@ -145,7 +145,7 @@ public class ConfigScreen112 extends GuiScreen {
     }
 
     static final List<List<Row>> PAGES = new ArrayList<>();
-    static final List<String> PAGE_KEYS = Arrays.asList("colors", "particles", "hud", "hudLines", "behavior",
+    static final List<String> PAGE_KEYS = Arrays.asList("colors", "particles", "hud", "hudLines", "slots", "behavior",
             "worldSearch", "worldLimits", "worldLook", "worldChat");
 
     static {
@@ -157,6 +157,8 @@ public class ConfigScreen112 extends GuiScreen {
                 client("hudScale"), client("hudOpacity"), client("hudBackground")));
         PAGES.add(Arrays.asList(client("hudCompact"), client("hudShowItem"), client("hudShowCount"), client("hudShowNearest"),
                 client("hudShowTime")));
+        PAGES.add(Arrays.asList(client("slotHighlight"), client("slotStyle"), client("slotColor"), client("slotSeconds"),
+                client("slotMine"), client("slotText")));
         PAGES.add(Arrays.asList(look("chatResults"), look("soundOnResults"), look("soundVolume"), client("rememberSearches"),
                 client("pointSearch"),
                 new Row(Store.CONTROLS, null)));

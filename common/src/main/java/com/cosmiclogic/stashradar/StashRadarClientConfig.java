@@ -32,6 +32,17 @@ public class StashRadarClientConfig {
     public boolean rememberSearches = true;
     /** The search key also works on the item under the mouse, and sneaking + the key on the item in your hand (1.8.0). */
     public boolean pointSearch = true;
+    /** Light up the matching slots when a chest is opened after a search (1.9.0). */
+    public boolean slotHighlight = true;
+    /** both, fill or outline. */
+    public String slotStyle = "both";
+    public String slotColor = "#3CFF7A";
+    /** How long after the search. */
+    public int slotSeconds = 120;
+    /** The player's own slots too. */
+    public boolean slotMine = false;
+    /** "Diamond 5" above the chest. */
+    public boolean slotText = true;
     /**
      * My highlight look (keys from StashRadarSettings.LOOK, e.g. "highlightColor": "#FF8800"). Empty = the server's
      * defaults. Sent to servers that have Stash Radar 1.2.0+ when joining and when saved.

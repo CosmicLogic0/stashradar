@@ -220,6 +220,14 @@ final class SelfTest {
             List<String> listProblems = com.cosmiclogic.stashradar.StashRadarLists.selfTest();
             checks += 24;
             problems.addAll(listProblems);
+            // 1.9.0: which slots of an open chest light up
+            problems.addAll(com.cosmiclogic.stashradar.StashRadarSlots.selfTest());
+            List<com.cosmiclogic.stashradar.search.SlotMatch> slots = com.cosmiclogic.stashradar.search.SlotMatch.of("all diamond, 64 oak log, #logs, ore box 32");
+            checks += 4;
+            expect(problems, "four things to light up", 4, slots.size());
+            expect(problems, "their names", 1, slots.size() == 4 && slots.get(0).name.equals("Diamond") && slots.get(1).amount == 64 && slots.get(2).name.equals("#logs") ? 1 : 0);
+            expect(problems, "a slot with oak logs matches the tag", 7, slots.size() == 4 ? slots.get(2).count(new ItemStack(Items.OAK_LOG, 7)) : 0);
+            expect(problems, "a slot with dirt matches nothing", 0, slots.size() == 4 ? slots.get(0).count(new ItemStack(Items.DIRT)) + slots.get(2).count(new ItemStack(Items.DIRT)) + slots.get(3).count(new ItemStack(Items.DIRT)) : 1);
             com.cosmiclogic.stashradar.StashRadarLists.Parsed parsed = ListSearch.parse("diamond, 64 oak log, #logs, golden carrot, ore box 8");
             checks++;
             expect(problems, "list: 5 entries with range 8", 1, parsed.wants.size() == 5 && parsed.range == 8 && parsed.wants.get(1).amount == 64 ? 1 : 0);

@@ -1,3 +1,19 @@
+## Stash Radar 1.9.0
+
+### New
+- **See it right away in the chest:** open a chest after a search and the slots with that item light up. No more reading through 54 slots. Works in every container with slots, modded ones too, and on every server.
+- **Inside boxes:** a shulker box or bundle that has the item inside gets a frame, so you know which one to open.
+- **How many are here:** a line above the chest says "Diamond 5".
+- **Lists show what's left to take:** after searching "64 oak planks, 32 torches", every item has its own color and the line counts down while you take things: "Oak Planks 40 (24 to go)". Once you carry enough, its slots go dark.
+- **Any search counts:** the search screen, the keys and `/find` typed in chat.
+- **New settings page "Slots in chests":** on or off, filled or just a frame, the color, how long after the search (2 minutes at first), your own slots too, and the line above the chest.
+
+### Improved
+- Repeating the last search with the key lights the slots up again.
+
+### Fixed
+- Nothing was broken in 1.8.0 that we know of.
+
 ## Stash Radar 1.8.0
 
 ### New

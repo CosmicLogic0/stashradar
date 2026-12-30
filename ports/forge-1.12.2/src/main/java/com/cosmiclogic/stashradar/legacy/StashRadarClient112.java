@@ -41,6 +41,7 @@ public final class StashRadarClient112 {
         ClientRegistry.registerKeyBinding(point);
         ClientRegistry.registerKeyBinding(refill);
         MinecraftForge.EVENT_BUS.register(new StashRadarClient112());
+        MinecraftForge.EVENT_BUS.register(new SlotGlow112());
     }
 
     private static Object syncedConnection;
@@ -57,6 +58,7 @@ public final class StashRadarClient112 {
             syncedConnection = null;
             pluginServer = false;
             Hud112.current = null;
+            SlotGlow112.clear();
         } else if (connection != syncedConnection && mc.player != null) {
             syncedConnection = connection;
             sync(mc, false);
@@ -84,6 +86,7 @@ public final class StashRadarClient112 {
         while (repeat.isPressed()) {
             if (mc.currentScreen == null && mc.player != null) {
                 if (lastSearch != null) {
+                    SlotGlow112.search(mc, lastSearch.substring(5));
                     mc.player.sendChatMessage("/" + lastSearch);
                 } else {
                     mc.displayGuiScreen(new SearchScreen112());
@@ -218,6 +221,9 @@ public final class StashRadarClient112 {
 
     /** {@code query} is what follows "/find " (an item id or name "text"). */
     static void search(Minecraft mc, String query, int range) {
+        if (mc.player != null) {
+            SlotGlow112.search(mc, query);
+        }
         if (!com.cosmiclogic.stashradar.StashRadar.clientConfig().rememberSearches) {
             lastSearch = "find " + query + " " + range;
             if (mc.player != null) {

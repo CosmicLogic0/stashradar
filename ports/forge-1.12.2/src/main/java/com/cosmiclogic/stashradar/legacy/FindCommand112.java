@@ -208,8 +208,10 @@ public class FindCommand112 extends CommandBase {
     // ---- /find all diamond, 64 planks, ore box 32 (1.7.0) ----
 
     static StashRadarLists.Parsed parse(String typed) {
-        return StashRadarLists.parse(typed, words -> item(words) != null);
+        return StashRadarLists.parse(typed, NAMES);
     }
+
+    static final StashRadarLists.Names NAMES = words -> item(words) != null;
 
     @Nullable
     private static Item item(String words) {

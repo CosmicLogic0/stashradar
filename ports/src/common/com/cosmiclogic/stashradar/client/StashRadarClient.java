@@ -99,6 +99,7 @@ public final class StashRadarClient {
         while (REPEAT.consumeClick()) {
             if (screen(mc) == null && mc.player != null) {
                 if (lastSearch != null) {
+                    SlotGlow.search(mc, lastSearch.substring(5));
                     send(mc, lastSearch);
                 } else {
                     open(mc, new SearchScreen());   // nothing to repeat yet: let them search first
@@ -249,6 +250,7 @@ public final class StashRadarClient {
     static void search(Minecraft mc, String query, int range) {
         rememberRecent(query);
         lastSearch = "find " + query + " " + range;
+        SlotGlow.search(mc, query);
         send(mc, lastSearch);
     }
 
@@ -279,10 +281,12 @@ public final class StashRadarClient {
             joinTicks = 0;
             pressed = false;
             Hud.clear();
+            SlotGlow.clear();
             ClientTest.tick(mc);
             return;
         }
         watchKeys();
+        SlotGlow.tick(mc);
         if (pressed) {
             pressed = false;
             pointAt(mc, screen(mc));

@@ -342,7 +342,9 @@ public final class ClientTest {
                     check("the hotbar needs torches (" + low + ")", low != null && low.contains("64 torch"));
                     mine.setItem(8, old);
                     check("a plain item is searched by id", "minecraft:diamond".equals(StashRadarClient.query(mc, new ItemStack(Items.DIAMOND))));
-                    step = 6;
+                    openChest(mc);   // 1.9.0: the search above was for diamonds
+                    slotFrames = SlotGlow.frames;
+                    step = 15;
                     wait = 0;
                 } else if (++wait > 100) {
                     fail("no HUD data after searching for the item under the mouse");
@@ -350,6 +352,51 @@ public final class ClientTest {
                 }
                 return;
             }
+            case 15:
+                if (SlotGlow.frames > slotFrames) {
+                    net.minecraft.client.gui.screens.Screen open = (net.minecraft.client.gui.screens.Screen) StashRadarClient.screen(mc);
+                    check("the slot with diamonds is lit (" + SlotGlow.lit.size() + ")", SlotGlow.lit.size() == 1 && !SlotGlow.lit.get(0).inside);
+                    int left = (open.width - 176) / 2 + 8, top = (open.height - 168) / 2 + 18;
+                    check("in the right place (" + SlotGlow.lit.get(0).x + ", " + SlotGlow.lit.get(0).y + " for " + left + ", " + top + ")",
+                            SlotGlow.lit.get(0).x == left && Math.abs(SlotGlow.lit.get(0).y - top) <= 1);
+                    check("the line above the chest", SlotGlow.lines.size() == 1 && "Diamond 5".equals(SlotGlow.lines.get(0)[0]) || top < 30);
+                    StashRadar.clientConfig().slotHighlight = false;
+                    SlotGlow.tick(mc);
+                    check("lit slots can be turned off", SlotGlow.lit.isEmpty() && SlotGlow.lines.isEmpty());
+                    StashRadar.clientConfig().slotHighlight = true;
+                    SlotGlow.search(mc, "all 1 diamond, 64 dirt 32");
+                    SlotGlow.tick(mc);
+                    check("a list lights up both, in two colors", SlotGlow.lit.size() == 2 && SlotGlow.lit.get(0).rgb != SlotGlow.lit.get(1).rgb);
+                    //#if MC >= 1.17
+                    net.minecraft.world.entity.player.Inventory bag = mc.player.getInventory();
+                    //#else
+                    net.minecraft.world.entity.player.Inventory bag = mc.player.inventory;
+                    //#endif
+                    ItemStack before8 = bag.getItem(8);
+                    bag.setItem(8, new ItemStack(Items.DIAMOND, 1));
+                    SlotGlow.tick(mc);
+                    check("enough diamonds: their slot goes dark", SlotGlow.lit.size() == 1);
+                    bag.setItem(8, before8);
+                    // A /find typed in the chat counts too.
+                    SlotGlow.search(mc, "minecraft:diamond");
+                    //#if MC >= 1.21.9
+                    net.minecraft.client.gui.screens.ChatScreen typed = new net.minecraft.client.gui.screens.ChatScreen("/find dirt 16", false);
+                    //#else
+                    net.minecraft.client.gui.screens.ChatScreen typed = new net.minecraft.client.gui.screens.ChatScreen("/find dirt 16");
+                    //#endif
+                    StashRadarClient.open(mc, typed);
+                    SlotGlow.tick(mc);
+                    screen = new ConfigScreen(null);
+                    StashRadarClient.open(mc, screen);
+                    SlotGlow.tick(mc);
+                    check("a /find typed in chat counts", SlotGlow.wanted().size() == 1 && "Dirt".equals(SlotGlow.wanted().get(0).name));
+                    step = 6;
+                    wait = 0;
+                } else if (++wait > 200) {
+                    fail("no slot lit up in the open chest");
+                    finish(mc);
+                }
+                return;
             case 6:
                 if (++wait >= 20) {
                     check("HUD drawn (" + Hud.frames + " frames)", Hud.frames > 0);
@@ -505,6 +552,21 @@ public final class ClientTest {
             StashRadarSettings.setText(out, s, StashRadarSettings.getText(c, s));
         }
         return out;
+    }
+
+    private static int slotFrames;
+
+    /** A chest screen with diamonds in the first slot and dirt in the second (only on this side: nothing is clicked). */
+    private static void openChest(Minecraft mc) {
+        //#if MC >= 1.17
+        net.minecraft.world.entity.player.Inventory mine = mc.player.getInventory();
+        //#else
+        net.minecraft.world.entity.player.Inventory mine = mc.player.inventory;
+        //#endif
+        net.minecraft.world.inventory.ChestMenu menu = net.minecraft.world.inventory.ChestMenu.threeRows(0, mine);
+        menu.getSlot(0).set(new ItemStack(Items.DIAMOND, 5));
+        menu.getSlot(1).set(new ItemStack(Items.DIRT, 10));
+        StashRadarClient.open(mc, new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, mine, net.minecraft.network.chat.Component.nullToEmpty("Test chest")));
     }
 
     private static ServerPlayer serverPlayer(Minecraft mc) {
