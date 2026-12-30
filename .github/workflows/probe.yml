@@ -1,0 +1,14 @@
+name: Probe Minecraft classes
+on: push
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - run: |
+          M=$(curl -s https://piston-meta.mojang.com/mc/game/version_manifest_v2.json | jq -r '.versions[]|select(.id=="26.4").url')
+          for s in client server; do curl -s -o $s.jar $(curl -s $M | jq -r ".downloads.$s.url"); done
+          for c in net.minecraft.client.gui.screens.inventory.AbstractContainerScreen net.minecraft.world.entity.Entity net.minecraft.world.entity.LivingEntity net.minecraft.world.entity.decoration.ArmorStand; do echo "=== $c"; "$JAVA_HOME_25_X64/bin/javap" -p -cp client.jar $c | grep -i "slot\|eye\|view\|pick\|look\|rot\|class\|ArmorStand("; done
+          "$JAVA_HOME_25_X64/bin/javap" -p -c -cp client.jar net.minecraft.world.entity.Entity > e.txt
+          for m in "getViewVector(" "HitResult pick(" "getEyePosition(" "getViewXRot(" "getViewYRot(" "calculateViewVector("; do echo "=== $m"; grep -n -F "$m" -A45 e.txt | grep -m1 -F "$m" -A40 | sed '/^[0-9]*-$/q'; done
+          "$JAVA_HOME_25_X64/bin/javap" -p -c -cp client.jar net.minecraft.world.entity.LivingEntity | grep -A25 "getViewYRot(\|getEyeHeight(\|getViewVector("
