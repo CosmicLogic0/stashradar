@@ -51,7 +51,7 @@ public final class StashRadarClient112 {
             return;
         }
         Minecraft mc = Minecraft.getMinecraft();
-        // 1.2.0: send my look once per connection to a server that has Stash Radar (Forge tells us its mod list).
+        // 1.2.0: send my look once per connection to a server that has Stash Radar (it says so when we join).
         Object connection = mc.getConnection();
         if (connection == null) {
             syncedConnection = null;
@@ -163,19 +163,22 @@ public final class StashRadarClient112 {
         return false;
     }
 
-    /** True if the server we're on has Stash Radar (its Forge mod list, sent when joining). */
+    /** True if the server we're on has Stash Radar (it says so when we join). */
     static boolean serverHasMod(Minecraft mc) {
         try {
             if (mc.isSingleplayer()) {
                 return true;
             }
-            net.minecraftforge.fml.common.network.handshake.NetworkDispatcher d =
-                    net.minecraftforge.fml.common.network.handshake.NetworkDispatcher.get(mc.getConnection().getNetworkManager());
-            return d != null && d.getModList() != null && d.getModList().containsKey("stashradar");
+            return server.get() != null && server.get() == mc.getConnection().getNetworkManager();
         } catch (Throwable t) {
             return false;
         }
     }
+
+    /** The connection to a Forge server with Stash Radar 1.8.0 or newer, and its version. */
+    private static volatile java.lang.ref.WeakReference<net.minecraft.network.NetworkManager> server =
+            new java.lang.ref.WeakReference<net.minecraft.network.NetworkManager>(null);
+    static volatile String serverVersion = "";
 
     /** True on a Paper server with Stash Radar Plugin 1.5.0+: it says so by listening on this channel. */
     private static volatile boolean pluginServer;
@@ -183,6 +186,12 @@ public final class StashRadarClient112 {
 
     @SubscribeEvent
     public void onChannels(net.minecraftforge.fml.common.network.FMLNetworkEvent.CustomPacketRegistrationEvent<?> event) {
+        for (String channel : event.getRegistrations()) {
+            if (event.getSide().isClient() && event.getOperation().equals("REGISTER") && channel.startsWith(StashRadar112.CHANNEL)) {
+                serverVersion = channel.substring(StashRadar112.CHANNEL.length());
+                server = new java.lang.ref.WeakReference<net.minecraft.network.NetworkManager>(event.getManager());
+            }
+        }
         if (event.getSide().isClient() && event.getOperation().equals("REGISTER") && event.getRegistrations().contains("stashradar:sync")) {
             pluginSynced = false;
             pluginServer = true;
