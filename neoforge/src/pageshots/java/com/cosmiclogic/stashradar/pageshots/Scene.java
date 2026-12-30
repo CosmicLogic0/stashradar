@@ -13,7 +13,7 @@ final class Scene {
 
     /** Middle of the yard. */
     static final int YX = -30, YZ = 8;
-    private static final int Y = -60;   // first block above the grass
+    static final int Y = -60;   // first block above the grass
 
     private Scene() {
     }
