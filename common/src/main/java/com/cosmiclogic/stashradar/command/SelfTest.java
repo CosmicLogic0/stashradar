@@ -231,6 +231,37 @@ final class SelfTest {
 
             expect(problems, "picked up", 0, ContainerSearch.countAt(level, new BlockPos(x, y, z - 3), StashRadarRules.GROUND, ContainerSearch.of(Items.GOLD_NUGGET), true));
 
+            // 1.12.0: by enchantment and by wear. Slot 5 of the chest: a worn sword; the shulker box: a book.
+            problems.addAll(com.cosmiclogic.stashradar.StashRadarGear.selfTest());
+            checks += 24;
+            ItemStack sword = enchanted(server, new ItemStack(Items.DIAMOND_SWORD), "sharpness", 4);
+            sword.setDamageValue(sword.getMaxDamage() - 100);
+            chest.setItem(5, sword);
+            Container shelf = (Container) level.getBlockEntity(new BlockPos(x - 2, y, z));
+            shelf.setItem(1, enchanted(server, new ItemStack(Items.ENCHANTED_BOOK), "mending", 1));
+            for (String[] c : new String[][]{{"enchanted", "2"}, {"enchanted sharpness", "1"}, {"enchanted sharpness 4", "1"}, {"enchanted sharpness 5", "0"},
+                    {"enchanted mending", "1"}, {"enchanted thorns", "0"}, {"damaged", "1"}, {"damaged 5%", "0"}}) {
+                expect(problems, c[0], Integer.parseInt(c[1]), total(ContainerSearch.search(level, from, com.cosmiclogic.stashradar.search.Gear.of(
+                        com.cosmiclogic.stashradar.StashRadarGear.parse(c[0])), 8, options)));
+            }
+            com.cosmiclogic.stashradar.StashRadarGear sharp = com.cosmiclogic.stashradar.StashRadarGear.parse("enchanted sharpness");
+            Predicate<ItemStack> sharpItems = com.cosmiclogic.stashradar.search.Gear.of(sharp);
+            List<ContainerSearch.Hit> swords = ContainerSearch.search(level, from, sharpItems, 8, options);
+            String detail = swords.isEmpty() ? "" : StashRadarCommands.detail(level, swords.get(0), sharpItems, st -> com.cosmiclogic.stashradar.search.Gear.detail(sharp, st), true);
+            expect(problems, "what's on the sword: " + detail, 1, detail.equals("Diamond Sword: Sharpness IV") ? 1 : 0);
+            expect(problems, "\"enchanted book\" is the item", 1, com.cosmiclogic.stashradar.search.Gear.parse("enchanted book") == null
+                    && com.cosmiclogic.stashradar.search.Gear.parse("enchanted mending") != null ? 1 : 0);
+            List<com.cosmiclogic.stashradar.search.SlotMatch> gearSlots = com.cosmiclogic.stashradar.search.SlotMatch.of("all enchanted sharpness IV, damaged 16");
+            expect(problems, "slots with gear light up", 2, gearSlots.size() == 2 ? gearSlots.get(0).count(sword) + gearSlots.get(1).count(sword) : 0);
+            List<ListSearch.Entry> gearList = new ArrayList<>();
+            for (com.cosmiclogic.stashradar.StashRadarLists.Want want : ListSearch.parse("enchanted mending, 2 damaged, enchanted book 8").wants) {
+                gearList.add(ListSearch.entry(server.createCommandSourceStack(), want));
+            }
+            com.cosmiclogic.stashradar.StashRadarLists.Results gearFound = ListSearch.search(level, from, gearList, 8, options);
+            expect(problems, "list: gear and an item", 111, gearList.size() == 3 ? gearFound.stored(0) * 100 + gearFound.stored(1) * 10 + gearFound.stored(2) : 0);
+            chest.setItem(5, ItemStack.EMPTY);
+            shelf.setItem(1, ItemStack.EMPTY);
+
             // 1.11.0: everything stored nearby. Another shelf of things, so nothing else is in range.
             problems.addAll(com.cosmiclogic.stashradar.StashRadarStock.selfTest());
             checks += 30;
@@ -330,7 +361,7 @@ final class SelfTest {
                     Highlighter.outline(BlockPos.ZERO, 6).size() == 80 && Highlighter.outline(BlockPos.ZERO, 1).size() == 20 ? 1 : 0);
 
             // Commands parse (help, name search) for players and the console.
-            for (String cmd : new String[]{"find", "find help", "find name \"ore box\" 8", "find #minecraft:logs", "find all", "find next", "find stop", "find list", "find list oak by:name r32 2", "find list data: r16", "find held", "find held 8", "find look 8", "find refill", "find refill 32", "find all diamond, 64 oak planks, #logs 32", "stashradar help"}) {
+            for (String cmd : new String[]{"find", "find help", "find name \"ore box\" 8", "find #minecraft:logs", "find all", "find next", "find stop", "find list", "find list oak by:name r32 2", "find list data: r16", "find enchanted", "find enchanted sharpness 4 r32", "find damaged", "find damaged 50% r8", "find held", "find held 8", "find look 8", "find refill", "find refill 32", "find all diamond, 64 oak planks, #logs 32", "stashradar help"}) {
                 checks++;
                 expect(problems, "/" + cmd + " parses", 1, parses(server, cmd) ? 1 : 0);
             }
@@ -483,6 +514,29 @@ final class SelfTest {
         net.minecraft.world.entity.decoration.ArmorStand stand = new net.minecraft.world.entity.decoration.ArmorStand(level, x, eyeY, z);
         stand.setPos(x, eyeY - stand.getEyeHeight(), z);
         return stand;
+    }
+
+    /** With this enchantment on it (or in it, for a book). */
+    private static ItemStack enchanted(MinecraftServer server, ItemStack stack, String id, int level) {
+
+
+
+
+        net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment = server.registryAccess()
+                .registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).holders().filter(h -> h.getRegisteredName().equals("minecraft:" + id)).findFirst().get();
+
+
+
+
+
+
+        net.minecraft.world.item.enchantment.ItemEnchantments.Mutable on = new net.minecraft.world.item.enchantment.ItemEnchantments.Mutable(net.minecraft.world.item.enchantment.ItemEnchantments.EMPTY);
+        on.set(enchantment, level);
+        stack.set(stack.getItem() == Items.ENCHANTED_BOOK ? DataComponents.STORED_ENCHANTMENTS : DataComponents.ENCHANTMENTS, on.toImmutable());
+
+
+
+        return stack;
     }
 
     private static ItemStack potion(boolean healing) {

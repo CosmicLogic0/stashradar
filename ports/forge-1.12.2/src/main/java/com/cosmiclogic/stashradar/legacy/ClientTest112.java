@@ -292,6 +292,9 @@ final class ClientTest112 {
                     SearchScreen112 box = new SearchScreen112();
                     mc.displayGuiScreen(box);
                     check("typing in a text box is noticed", StashRadarClient112.typing(box));
+                    check("enchantments are offered (1.12.0)", "enchanted mending".equals(box.firstFor("mendi")) && "enchanted sharpness IV".equals(box.firstFor("sharpness 4"))
+                            && "damaged".equals(box.firstFor("worn out")));
+                    box.showStart();
                     mc.displayGuiScreen(new net.minecraft.client.gui.inventory.GuiInventory(mc.player));
                     net.minecraft.client.gui.inventory.GuiContainer inventory = (net.minecraft.client.gui.inventory.GuiContainer) mc.currentScreen;
                     net.minecraft.inventory.InventoryBasic one = new net.minecraft.inventory.InventoryBasic("test", false, 1);

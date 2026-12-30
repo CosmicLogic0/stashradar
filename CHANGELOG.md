@@ -1,3 +1,23 @@
+## Stash Radar 1.12.0
+
+### New
+- **Search by enchantment:** where did that Mending book go? `/find enchanted mending` finds every book, tool and piece of armor with it, inside shulker boxes too.
+- **With a level:** `/find enchanted sharpness 4` finds Sharpness IV or better. Roman numbers work too. `/find enchanted` finds everything that's enchanted.
+- **See what's on it:** under each result the chat shows the item: "Diamond Sword: Sharpness IV, Unbreaking III, Mending".
+- **Find gear that needs repairing:** `/find damaged` finds tools, weapons and armor with less than 25% left, and tells you how much is left. `/find damaged 50%` sets your own limit.
+- **In the search screen:** type "mending", "sharp 4" or "worn out" and pick it like an item. Favorites, recent searches and "repeat last search" work with it.
+- **In lists:** `/find all enchanted mending, enchanted silk touch, 64 torch` searches for all of it at once. (In a list, write the level as V or 5+.)
+
+### Improved
+- The matching slots light up when you open the chest, so you see at once which of the ten books has the right enchantment.
+- Tab completion suggests the enchantments of your Minecraft version. Enchantments from other mods are found by typing their name.
+- "protection" finds only Protection, not Fire or Blast Protection.
+
+### Fixed
+- Minecraft 1.12.2: `/find enchanted book` with a space finds the item, like on newer versions.
+
+On a server, these searches need Stash Radar (or Stash Radar Plugin) 1.12.0 or newer there.
+
 ## Stash Radar 1.11.0
 
 ### New

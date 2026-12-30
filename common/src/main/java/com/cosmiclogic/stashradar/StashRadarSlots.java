@@ -23,17 +23,32 @@ public final class StashRadarSlots {
      * Reads what was searched: {@code typed} is what follows "/find ". A name search comes back in quotes, a tag with
      * its #. Empty for things that aren't a search ("help", "settings").
      */
-    public static List<Want> wants(String typed, Names names) {
+    public static List<Want> wants(String typed, final Names names) {
         String t = typed.trim();
         if (t.isEmpty() || t.equals("help") || t.equals("all") || t.equals("settings") || t.equals("list") || t.startsWith("list ") || t.startsWith("settings ")) {
             return Collections.emptyList();
         }
         List<Want> out = new ArrayList<Want>();
         if (t.startsWith("all ")) {
-            for (Want w : StashRadarLists.parse(t.substring(4), names).wants) {
+            Names all = new Names() {
+                @Override
+                public boolean isItem(String words) {
+                    return names.isItem(item(words)) || StashRadarGear.parse(words) != null;
+                }
+            };
+            for (Want w : StashRadarLists.parse(t.substring(4), all).wants) {
+                if (!names.isItem(item(w.text)) && StashRadarGear.parse(w.text) != null) {
+                    out.add(new Want(StashRadarGear.parse(w.text).query(), w.amount));   // 1.12.0
+                    continue;
+                }
                 boolean plain = w.text.startsWith("#") || names.isItem(item(w.text));
                 out.add(new Want(plain ? item(w.text) : "\"" + w.text + "\"", w.amount));
             }
+            return out;
+        }
+        // 1.12.0: "enchanted sharpness 4 r32"; the number is a level here ("enchanted book 32" is still the item)
+        if (StashRadarGear.parse(t) != null && !names.isItem(item(t.replaceFirst("\\s+r?\\d{1,3}$", "")))) {
+            out.add(new Want(StashRadarGear.parse(t).query(), 0));
             return out;
         }
         t = t.replaceFirst("\\s+\\d{1,3}$", "");   // the range
@@ -89,6 +104,8 @@ public final class StashRadarSlots {
                 {"name \"Ore Box\" 8", "[\"Ore Box\"]"},
                 {"name sword", "[\"sword\"]"},
                 {"all diamond, 64 oak planks, #logs, ore box 32", "[diamond, 64 oak_planks, #logs, \"ore box\"]"},
+                {"enchanted sharpness 4 r32", "[enchanted sharpness IV]"}, {"damaged r8", "[damaged]"}, {"name enchanted 8", "[\"enchanted\"]"},
+                {"all enchanted mending, 2 damaged 50%, diamond 32", "[enchanted mending, 2 damaged 50%, diamond]"},
                 {"nonsense 5", "[]"}, {"help", "[]"}, {"settings theme mono", "[]"}, {"", "[]"}, {"name ", "[]"}};
         for (String[] c : checks) {
             String got = wants(c[0], names).toString();

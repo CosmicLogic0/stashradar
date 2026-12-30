@@ -161,6 +161,32 @@ final class SelfTest112 {
                 }
             }
 
+            // 1.12.0: by enchantment and by wear
+            problems.addAll(com.cosmiclogic.stashradar.StashRadarGear.selfTest());
+            checks += 24;
+            ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+            sword.addEnchantment(net.minecraft.init.Enchantments.SHARPNESS, 4);
+            sword.setItemDamage(sword.getMaxDamage() - 100);
+            chest.setInventorySlotContents(5, sword);
+            ItemStack book = net.minecraft.item.ItemEnchantedBook.getEnchantedItemStack(new net.minecraft.enchantment.EnchantmentData(net.minecraft.init.Enchantments.MENDING, 1));
+            chest.setInventorySlotContents(6, book);
+            for (String[] c : new String[][]{{"enchanted", "2"}, {"enchanted sharpness", "1"}, {"enchanted sharpness 4", "1"}, {"enchanted sharpness 5", "0"},
+                    {"enchanted mending", "1"}, {"enchanted thorns", "0"}, {"damaged", "1"}, {"damaged 5%", "0"}}) {
+                expect(problems, c[0], Integer.parseInt(c[1]), total(ContainerSearch112.search(world, from, Gear112.of(
+                        com.cosmiclogic.stashradar.StashRadarGear.parse(c[0])), 8, defaults, true, true, true)));
+            }
+            com.cosmiclogic.stashradar.StashRadarGear sharp = com.cosmiclogic.stashradar.StashRadarGear.parse("enchanted sharpness");
+            List<ContainerSearch112.Hit> swords = ContainerSearch112.search(world, from, Gear112.of(sharp), 8, defaults, true, true, true);
+            String detail = swords.isEmpty() ? "" : FindCommand112.detail(world, swords.get(0), sharp, true);
+            expect(problems, "what's on the sword: " + detail, 1, detail.equals("Diamond Sword: Sharpness IV") ? 1 : 0);
+            expect(problems, "\"enchanted book\" is the item", 1, Gear112.parse("enchanted book") == null && Gear112.parse("enchanted mending") != null ? 1 : 0);
+            List<com.cosmiclogic.stashradar.StashRadarLists.Want> gearList = FindCommand112.parse("enchanted mending, 2 damaged, enchanted book 8").wants;
+            com.cosmiclogic.stashradar.StashRadarConfig gearConfig = new com.cosmiclogic.stashradar.StashRadarConfig();
+            com.cosmiclogic.stashradar.StashRadarLists.Results gearFound = FindCommand112.search(world, from, gearList, 8, gearConfig);
+            expect(problems, "list: gear and an item", 111, gearList.size() == 3 ? gearFound.stored(0) * 100 + gearFound.stored(1) * 10 + gearFound.stored(2) : 0);
+            chest.setInventorySlotContents(5, ItemStack.EMPTY);
+            chest.setInventorySlotContents(6, ItemStack.EMPTY);
+
             // 1.11.0: everything stored nearby
             problems.addAll(com.cosmiclogic.stashradar.StashRadarStock.selfTest());
             checks += 30;

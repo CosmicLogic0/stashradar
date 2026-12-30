@@ -112,6 +112,9 @@ public final class ClientTest {
                 check("a favorite is on top of the empty search screen", "minecraft:diamond".equals(search.rowQuery(0)));
                 check("clicking the star unpins it", search.clickRow(0, true) && !StashRadarClient.favorites().has("minecraft:diamond")
                         && StashRadarClient.screen(mc) == search);
+                check("enchantments are offered (1.12.0)", "enchanted mending".equals(search.firstFor("mendi")) && "enchanted sharpness IV".equals(search.firstFor("sharpness 4"))
+                        && "damaged".equals(search.firstFor("worn out")));
+                search.showStart();
                 settingsChecks();
                 fileChecks();
                 before = copy(StashRadar.clientConfig());

@@ -36,6 +36,8 @@
   "screen.stashradar.storage.none": "Nothing stored here has that name.",
   "screen.stashradar.storage.footer": "Click: light up where it is. Shift+click: add to a list.",
   "screen.stashradar.storage.basket": "%s on your list. The Search button takes you to it.",
+  "screen.stashradar.enchantment": "enchantment",
+  "screen.stashradar.worn": "durability",
   "screen.stashradar.held": "Find what I hold",
   "screen.stashradar.held.tip": "Finds more of the item in your hand. With empty hands it takes the block, item frame or dropped item you're looking at.",
   "screen.stashradar.held.none": "Your hands are empty",

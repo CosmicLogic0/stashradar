@@ -2,12 +2,14 @@ package com.cosmiclogic.stashradar.command;
 
 import com.cosmiclogic.stashradar.StashRadar;
 import com.cosmiclogic.stashradar.StashRadarConfig;
+import com.cosmiclogic.stashradar.StashRadarGear;
 import com.cosmiclogic.stashradar.StashRadarLists;
 import com.cosmiclogic.stashradar.StashRadarLists.Place;
 import com.cosmiclogic.stashradar.StashRadarLists.Want;
 import com.cosmiclogic.stashradar.StashRadarRules;
 import com.cosmiclogic.stashradar.StashRadarSettings;
 import com.cosmiclogic.stashradar.search.ContainerSearch;
+import com.cosmiclogic.stashradar.search.Gear;
 import com.cosmiclogic.stashradar.search.Highlighter;
 import com.cosmiclogic.stashradar.search.Ids;
 import com.cosmiclogic.stashradar.search.Players;
@@ -49,7 +51,7 @@ final class ListSearch {
     }
 
     static StashRadarLists.Parsed parse(String typed) {
-        return StashRadarLists.parse(typed, words -> item(words) != null);
+        return StashRadarLists.parse(typed, words -> item(words) != null || Gear.parse(words) != null);
     }
 
     private static Item item(String words) {
@@ -61,6 +63,10 @@ final class ListSearch {
         Item item = item(want.text);
         if (item != null) {
             return new Entry(Text.itemName(item).withStyle(ChatFormatting.WHITE), ContainerSearch.of(item), want.amount);
+        }
+        StashRadarGear gear = Gear.parse(want.text);   // 1.12.0: "enchanted mending"
+        if (gear != null) {
+            return new Entry(Text.of(gear.shortTitle(), ChatFormatting.WHITE), Gear.of(gear), want.amount);
         }
         if (want.text.startsWith("#") || want.text.indexOf('[') > 0 || want.text.indexOf('{') > 0) {
             String typed = want.text.startsWith("#") ? want.text.toLowerCase(Locale.ROOT).replace(' ', '_') : want.text;

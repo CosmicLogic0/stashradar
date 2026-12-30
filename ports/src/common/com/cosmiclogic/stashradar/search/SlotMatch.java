@@ -1,5 +1,6 @@
 package com.cosmiclogic.stashradar.search;
 
+import com.cosmiclogic.stashradar.StashRadarGear;
 import com.cosmiclogic.stashradar.StashRadarLists;
 import com.cosmiclogic.stashradar.StashRadarSlots;
 import net.minecraft.world.item.Item;
@@ -29,6 +30,11 @@ public final class SlotMatch {
     public static List<SlotMatch> of(String typed) {
         List<SlotMatch> out = new ArrayList<>();
         for (StashRadarLists.Want w : StashRadarSlots.wants(typed, words -> Ids.findItem(words.trim().toLowerCase(java.util.Locale.ROOT).replace(' ', '_')) != null)) {
+            StashRadarGear gear = Gear.parse(w.text);
+            if (gear != null) {
+                out.add(new SlotMatch(Gear.of(gear), gear.shortTitle(), w.amount));
+                continue;
+            }
             Item item = Ids.findItem(w.text);
             if (item != null) {
                 out.add(new SlotMatch(ContainerSearch.of(item), new ItemStack(item).getHoverName().getString(), w.amount));

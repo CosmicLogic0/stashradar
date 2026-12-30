@@ -276,7 +276,8 @@ public final class StashRadarClient {
     /** Asks the server to search: {@code query} is what follows "/find " (an item id, "#tag" or name "text"). */
     static void search(Minecraft mc, String query, int range) {
         rememberRecent(query);
-        lastSearch = "find " + query + " " + range;
+        // A number after an enchantment is its level, so the range is "r16" there.
+        lastSearch = "find " + query + (com.cosmiclogic.stashradar.search.Gear.parse(query) != null ? " r" : " ") + range;
         SlotGlow.search(mc, query);
         send(mc, lastSearch);
     }
@@ -416,6 +417,11 @@ public final class StashRadarClient {
     /** False on a server without /find, or whose Stash Radar mod is older than 1.11.0. Plugin servers can't be told apart: they answer or not. */
     static boolean serverHasStock(Minecraft mc) {
         return serverHasFind(mc) && (!serverHasSettings(mc) || serverHas(mc, "list"));
+    }
+
+    /** False on a server whose Stash Radar mod is older than 1.12.0 (enchantments and worn gear). */
+    static boolean serverHasGear(Minecraft mc) {
+        return !serverHasSettings(mc) || serverHas(mc, "enchanted");
     }
 
     /** True when the server's /find has this sub-command (servers with the mod; the plugin's can't be seen from here). */

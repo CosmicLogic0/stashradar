@@ -1,6 +1,7 @@
 package com.cosmiclogic.stashradar.legacy;
 
 import com.cosmiclogic.stashradar.StashRadar;
+import com.cosmiclogic.stashradar.StashRadarGear;
 import com.cosmiclogic.stashradar.StashRadarLists;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
@@ -275,6 +276,12 @@ public class SearchScreen112 extends GuiScreen {
                 contains.add(e);
             }
         }
+        // Items whose name starts like that come first, then enchantments, then the rest.
+        if (StashRadarClient112.serverIsAtLeast(mc, "1.12.0")) {
+            for (StashRadarGear gear : StashRadarGear.suggest(q, Gear112.MINECRAFT)) {
+                results.add(gearEntry(gear));
+            }
+        }
         results.addAll(contains);
     }
 
@@ -290,7 +297,22 @@ public class SearchScreen112 extends GuiScreen {
                 return e;
             }
         }
-        return new Entry(new ItemStack(Items.PAPER), query, "?", query);
+        StashRadarGear gear = StashRadarGear.parse(query);
+        return gear != null ? gearEntry(gear) : new Entry(new ItemStack(Items.PAPER), query, "?", query);
+    }
+
+    /** "Items with Mending" (1.12.0). */
+    private static Entry gearEntry(StashRadarGear gear) {
+        String title = gear.title();
+        return new Entry(gear.worn ? new ItemStack(net.minecraft.init.Blocks.ANVIL) : new ItemStack(Items.ENCHANTED_BOOK), Character.toUpperCase(title.charAt(0)) + title.substring(1),
+                I18n.format(gear.worn ? "screen.stashradar.worn" : "screen.stashradar.enchantment"), gear.query());
+    }
+
+    /** Types this; what the first row searches for (client test). */
+    String firstFor(String typed) {
+        searchBox.setText(typed);
+        refresh();
+        return rowQuery(0);
     }
 
     private int listTop() {
@@ -456,7 +478,7 @@ public class SearchScreen112 extends GuiScreen {
     }
 
     private void pick(Entry e) {
-        go(amount > 0 ? "all " + amount + " " + StashRadarLists.shorten(e.query) : e.query);
+        go(amount > 0 ? "all " + amount + " " + StashRadarLists.shorten(e.query) + (e.query.indexOf(' ') >= 0 ? "," : "") : e.query);
     }
 
     private void go(String query) {

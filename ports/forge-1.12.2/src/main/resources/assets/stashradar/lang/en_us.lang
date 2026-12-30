@@ -211,3 +211,5 @@ screen.stashradar.storage.empty=Nothing is stored here. Try a bigger range.
 screen.stashradar.storage.none=Nothing stored here has that name.
 screen.stashradar.storage.footer=Click: light up where it is. Shift+click: add to a list.
 screen.stashradar.storage.basket=%s on your list. The Search button takes you to it.
+screen.stashradar.enchantment=enchantment
+screen.stashradar.worn=durability

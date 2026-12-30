@@ -267,13 +267,18 @@ public final class StashRadarClient112 {
         }
     }
 
+    /** A number after an enchantment is its level, so the range is "r16" there (1.12.0). */
+    private static String command(String query, int range) {
+        return "find " + query + (Gear112.parse(query) != null ? " r" : " ") + range;
+    }
+
     /** {@code query} is what follows "/find " (an item id or name "text"). */
     static void search(Minecraft mc, String query, int range) {
         if (mc.player != null) {
             SlotGlow112.search(mc, query);
         }
         if (!com.cosmiclogic.stashradar.StashRadar.clientConfig().rememberSearches) {
-            lastSearch = "find " + query + " " + range;
+            lastSearch = command(query, range);
             if (mc.player != null) {
                 mc.player.sendChatMessage("/" + lastSearch);
             }
@@ -286,7 +291,7 @@ public final class StashRadarClient112 {
             list.remove(list.size() - 1);
         }
         save();
-        lastSearch = "find " + query + " " + range;
+        lastSearch = command(query, range);
         if (mc.player != null) {
             mc.player.sendChatMessage("/" + lastSearch);
         }

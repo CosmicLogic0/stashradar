@@ -1,7 +1,9 @@
 package com.cosmiclogic.stashradar.client;
 
 import com.cosmiclogic.stashradar.StashRadar;
+import com.cosmiclogic.stashradar.StashRadarGear;
 import com.cosmiclogic.stashradar.StashRadarLists;
+import com.cosmiclogic.stashradar.search.Gear;
 import com.cosmiclogic.stashradar.search.Ids;
 import net.minecraft.ChatFormatting;
 //#if MC >= 26.1
@@ -236,6 +238,12 @@ public class SearchScreen extends Screen {
                 contains.add(e);
             }
         }
+        // Items whose name starts like that come first, then enchantments, then the rest.
+        if (StashRadarClient.serverHasGear(minecraft)) {
+            for (StashRadarGear gear : StashRadarGear.suggest(q, Gear.MINECRAFT)) {
+                results.add(gearEntry(gear));
+            }
+        }
         results.addAll(contains);
     }
 
@@ -256,7 +264,18 @@ public class SearchScreen extends Screen {
                 return e;
             }
         }
+        StashRadarGear gear = StashRadarGear.parse(query);
+        if (gear != null) {
+            return gearEntry(gear);
+        }
         return new Entry(new ItemStack(Items.BARRIER), query, "?", query);
+    }
+
+    /** "Items with Mending" (1.12.0). */
+    private static Entry gearEntry(StashRadarGear gear) {
+        String title = gear.title();
+        return new Entry(new ItemStack(gear.worn ? Items.ANVIL : Items.ENCHANTED_BOOK), Character.toUpperCase(title.charAt(0)) + title.substring(1),
+                tr(gear.worn ? "screen.stashradar.worn" : "screen.stashradar.enchantment").getString(), gear.query());
     }
 
     private void searchText() {
@@ -479,6 +498,13 @@ public class SearchScreen extends Screen {
         refresh();
     }
 
+    /** Types this; what the first row searches for. */
+    String firstFor(String typed) {
+        searchBox.setValue(typed);
+        refresh();
+        return rowQuery(0);
+    }
+
     /** What a row searches for, or null. */
     String rowQuery(int row) {
         return row < results.size() ? results.get(row).query : null;
@@ -597,7 +623,7 @@ public class SearchScreen extends Screen {
     //#endif
 
     private void pick(Entry entry) {
-        go(amount > 0 && StashRadarClient.serverHasLists(minecraft) ? "all " + amount + " " + StashRadarLists.shorten(entry.query) : entry.query);
+        go(amount > 0 && StashRadarClient.serverHasLists(minecraft) ? "all " + amount + " " + StashRadarLists.shorten(entry.query) + (entry.query.indexOf(' ') >= 0 ? "," : "") : entry.query);
     }
 
     private void go(String query) {

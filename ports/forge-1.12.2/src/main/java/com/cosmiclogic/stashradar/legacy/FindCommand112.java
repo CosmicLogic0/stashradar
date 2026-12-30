@@ -2,6 +2,7 @@ package com.cosmiclogic.stashradar.legacy;
 
 import com.cosmiclogic.stashradar.StashRadar;
 import com.cosmiclogic.stashradar.StashRadarConfig;
+import com.cosmiclogic.stashradar.StashRadarGear;
 import com.cosmiclogic.stashradar.StashRadarLists;
 import com.cosmiclogic.stashradar.StashRadarRules;
 import com.cosmiclogic.stashradar.StashRadarSettings;
@@ -40,7 +41,7 @@ public class FindCommand112 extends CommandBase {
 
     @Override
     public String getUsage(ICommandSender sender) {
-        return "/find <item> [range] | /find all <list> [range] | /find name <text> [range] | /find held | /find look | /find refill | /find list [text] | /find next | /find stop | /find help";
+        return "/find <item> [range] | /find all <list> [range] | /find name <text> [range] | /find held | /find look | /find refill | /find enchanted [name] [level] | /find damaged [percent] | /find list [text] | /find next | /find stop | /find help";
     }
 
     @Override
@@ -103,7 +104,18 @@ public class FindCommand112 extends CommandBase {
         Predicate<ItemStack> match;
         String name;
         int requested = -1;
-        if (args[0].equalsIgnoreCase("held") || args[0].equalsIgnoreCase("look")) {
+        StashRadarGear gear = Gear112.parse(String.join(" ", args));   // 1.12.0
+        if (gear != null && args.length > 1 && isItem(String.join(" ", args).replaceFirst("\\s+r?\\d{1,3}$", ""))) {
+            gear = null;   // "/find enchanted book 32"
+        }
+        if (gear != null) {
+            requested = gear.range;
+            match = Gear112.of(gear);
+            name = gear.title();
+        } else if (args[0].equalsIgnoreCase("damaged")) {
+            sender.sendMessage(Text112.prefix().appendSibling(Text112.of("Type how much may be left, e.g. /find damaged 50%.", TextFormatting.GRAY)));
+            return;
+        } else if (args[0].equalsIgnoreCase("held") || args[0].equalsIgnoreCase("look")) {
             boolean lookOnly = args[0].equalsIgnoreCase("look");
             ItemStack stack = lookOnly ? Pointed112.looked(player.world, player) : Pointed112.held(player);
             if (stack.isEmpty()) {
@@ -124,8 +136,11 @@ public class FindCommand112 extends CommandBase {
             match = ContainerSearch112.named(text);
             name = "items named \"" + text + "\"";
         } else {
-            Item item = getItemByText(sender, args[0]);
-            requested = args.length >= 2 ? parseInt(args[1], 1, 256) : -1;
+            // "enchanted book 32" and "enchanted_book 32" are the same item
+            String joined = String.join(" ", args).replaceFirst("\\s+r?\\d{1,3}$", "");
+            Item item = args[0].equalsIgnoreCase("enchanted") && isItem(joined) ? item(joined) : getItemByText(sender, args[0]);
+            requested = args.length >= 2 && args[args.length - 1].matches("r?\\d{1,3}") ? parseInt(args[args.length - 1].replace("r", ""), 1, 256)
+                    : args.length >= 2 && !args[0].equalsIgnoreCase("enchanted") ? parseInt(args[1], 1, 256) : -1;
             match = ContainerSearch112.of(item);
             name = Text112.itemName(item);
         }
@@ -200,6 +215,10 @@ public class FindCommand112 extends CommandBase {
             sender.sendMessage(Text112.of(" " + hit.count + " " + StashRadarRules.where(hit.blockId), TextFormatting.WHITE)
                     .appendSibling(Text112.of(" at " + p.getX() + ", " + p.getY() + ", " + p.getZ()
                             + " (" + Math.round(hit.distance) + " blocks " + ContainerSearch112.direction(eye, p) + ")", TextFormatting.GRAY)));
+            String more = gear == null ? "" : detail(player.getServerWorld(), hit, gear, config.searchInsideItems);
+            if (!more.isEmpty()) {
+                sender.sendMessage(Text112.of("   " + more, TextFormatting.AQUA));
+            }
         }
         if (hits.size() > 3) {
             sender.sendMessage(Text112.of(" ...and " + (hits.size() - 3) + " more, all outlined.", TextFormatting.GRAY));
@@ -208,6 +227,18 @@ public class FindCommand112 extends CommandBase {
             sender.sendMessage(Text112.of(" Also " + ender + " in your ender chest.", TextFormatting.LIGHT_PURPLE));
         }
         sender.sendMessage(guideButton(hits.size()));
+    }
+
+    /** What's on the first item found in a container (1.12.0). */
+    static String detail(net.minecraft.world.WorldServer world, ContainerSearch112.Hit hit, StashRadarGear gear, boolean insideItems) {
+        Predicate<ItemStack> match = Gear112.of(gear);
+        ItemStack[] first = new ItemStack[1];
+        ContainerSearch112.countAt(world, hit.pos, hit.blockId, stack -> {
+            boolean fits = match.test(stack);
+            first[0] = fits && first[0] == null ? stack : first[0];
+            return fits;
+        }, insideItems);
+        return first[0] == null ? "" : Gear112.detail(gear, first[0]);
     }
 
     /** "[Take me there]" under the results (1.10.0). */
@@ -233,7 +264,7 @@ public class FindCommand112 extends CommandBase {
         return StashRadarLists.parse(typed, NAMES);
     }
 
-    static final StashRadarLists.Names NAMES = words -> item(words) != null;
+    static final StashRadarLists.Names NAMES = words -> item(words) != null || Gear112.parse(words) != null;
 
     @Nullable
     private static Item item(String words) {
@@ -242,13 +273,25 @@ public class FindCommand112 extends CommandBase {
         return item == net.minecraft.init.Items.AIR || id.matches("\\d+") ? null : item;
     }
 
+    static boolean isItem(String words) {
+        return item(words) != null;
+    }
+
     static Predicate<ItemStack> match(StashRadarLists.Want want) {
         Item item = item(want.text);
+        StashRadarGear gear = Gear112.parse(want.text);
+        if (gear != null) {
+            return Gear112.of(gear);
+        }
         return item != null ? ContainerSearch112.of(item) : ContainerSearch112.named(want.text);
     }
 
     static String name(StashRadarLists.Want want) {
         Item item = item(want.text);
+        StashRadarGear gear = Gear112.parse(want.text);
+        if (gear != null) {
+            return gear.shortTitle();
+        }
         return item != null ? Text112.itemName(item) : "\"" + want.text + "\"";
     }
 
@@ -457,6 +500,8 @@ public class FindCommand112 extends CommandBase {
         line(sender, "/find held [range]", "more of the item in your hand (or what you look at)");
         line(sender, "/find look [range]", "the block, item frame or dropped item you look at");
         line(sender, "/find refill [range]", "whatever your hotbar is running low on");
+        line(sender, "/find enchanted [name] [level]", "gear and books, e.g. /find enchanted mending or /find enchanted sharpness 4");
+        line(sender, "/find damaged [percent]", "gear that needs repairing: less than 25% left, or as much as you say");
         line(sender, "/find list [text]", "everything stored nearby and the free space, e.g. /find list or /find list wood");
         line(sender, "/find next", "after a search: go to the next one, nearest first, with an arrow above your hotbar");
         line(sender, "/find stop", "turn the highlight off");
@@ -475,12 +520,18 @@ public class FindCommand112 extends CommandBase {
     @Override
     public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args, @Nullable BlockPos targetPos) {
         if (args.length == 1) {
-            List<String> out = new ArrayList<>(getListOfStringsMatchingLastWord(args, "help", "all", "held", "list", "look", "name", "next", "refill", "settings", "stop"));
+            List<String> out = new ArrayList<>(getListOfStringsMatchingLastWord(args, "help", "all", "damaged", "enchanted", "held", "list", "look", "name", "next", "refill", "settings", "stop"));
             out.addAll(getListOfStringsMatchingLastWord(args, Item.REGISTRY.getKeys()));
             return out;
         }
         if (args[0].equalsIgnoreCase("settings")) {
             return getListOfStringsMatchingLastWord(args, Settings112.suggestions(args));
+        }
+        if (args[0].equalsIgnoreCase("enchanted") && args.length == 2) {
+            return getListOfStringsMatchingLastWord(args, StashRadarGear.known(Gear112.MINECRAFT));
+        }
+        if (args[0].equalsIgnoreCase("damaged") && args.length == 2) {
+            return getListOfStringsMatchingLastWord(args, "10%", "25%", "50%", "100%");
         }
         if (args[0].equalsIgnoreCase("list")) {
             return getListOfStringsMatchingLastWord(args, "by:count", "by:name", "by:places", "r8", "r16", "r32");

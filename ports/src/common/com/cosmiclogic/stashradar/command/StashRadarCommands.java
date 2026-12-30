@@ -2,9 +2,11 @@ package com.cosmiclogic.stashradar.command;
 
 import com.cosmiclogic.stashradar.StashRadar;
 import com.cosmiclogic.stashradar.StashRadarConfig;
+import com.cosmiclogic.stashradar.StashRadarGear;
 import com.cosmiclogic.stashradar.StashRadarRules;
 import com.cosmiclogic.stashradar.StashRadarSettings;
 import com.cosmiclogic.stashradar.search.ContainerSearch;
+import com.cosmiclogic.stashradar.search.Gear;
 import com.cosmiclogic.stashradar.search.Highlighter;
 import com.cosmiclogic.stashradar.search.Ids;
 import com.cosmiclogic.stashradar.search.Players;
@@ -42,6 +44,7 @@ import java.util.function.Predicate;
  *   <li>{@code /find all <item>, <amount> <item>, <#tag> ... [range]}: several at once (1.7.0, see ListSearch)</li>
  *   <li>{@code /find held [range]}, {@code /find look [range]}: more of what the player holds or looks at (1.8.0)</li>
  *   <li>{@code /find refill [range]}: what the hotbar is running low on, as a list search (1.8.0)</li>
+ *   <li>{@code /find enchanted [enchantment] [level] [r<range>]}, {@code /find damaged [percent] [r<range>]} (1.12.0)</li>
  *   <li>{@code /find list [text] [by:name] [r<range>] [page]}: everything stored nearby (1.11.0, see StockList)</li>
  *   <li>{@code /find next}, {@code /find stop}: from one result to the next (1.10.0, see Guide)</li>
  *   <li>{@code /find help}, {@code /stashradar help}</li>
@@ -95,6 +98,16 @@ public final class StashRadarCommands {
                                 .executes(ctx -> findName(ctx, -1))
                                 .then(Commands.argument("range", Args.number(1, 256))
                                         .executes(ctx -> findName(ctx, Args.number(ctx, "range"))))))
+                .then(Commands.literal("enchanted")
+                        .executes(ctx -> findGear(ctx.getSource(), "enchanted"))
+                        .then(Commands.argument("enchantment", Args.greedy())
+                                .suggests(Args.suggest(c -> StashRadarGear.known(Gear.MINECRAFT)))
+                                .executes(ctx -> findGear(ctx.getSource(), "enchanted " + Args.text(ctx, "enchantment")))))
+                .then(Commands.literal("damaged")
+                        .executes(ctx -> findGear(ctx.getSource(), "damaged"))
+                        .then(Commands.argument("percent", Args.greedy())
+                                .suggests(Args.suggest(c -> Arrays.asList("10%", "25%", "50%", "100%")))
+                                .executes(ctx -> findGear(ctx.getSource(), "damaged " + Args.text(ctx, "percent")))))
                 .then(Commands.literal("list")
                         .executes(ctx -> StockList.run(ctx.getSource(), ""))
                         .then(Commands.argument("what", Args.greedy())
@@ -165,6 +178,8 @@ public final class StashRadarCommands {
         line(source, "/find held [range]", "more of the item in your hand (or what you look at)");
         line(source, "/find look [range]", "the block, item frame or dropped item you look at");
         line(source, "/find refill [range]", "whatever your hotbar is running low on");
+        line(source, "/find enchanted [name] [level]", "gear and books, e.g. /find enchanted mending or /find enchanted sharpness 4");
+        line(source, "/find damaged [percent]", "gear that needs repairing: less than 25% left, or as much as you say");
         line(source, "/find list [text]", "everything stored nearby and the free space, e.g. /find list or /find list wood");
         line(source, "/find next", "after a search: go to the next one, nearest first, with an arrow above your hotbar");
         line(source, "/find stop", "turn the highlight off");
@@ -201,6 +216,26 @@ public final class StashRadarCommands {
         String text = Args.text(ctx, "text");
         return find(ctx.getSource(), ContainerSearch.named(text),
                 Text.of("items named \"" + text + "\"", ChatFormatting.WHITE), requestedRange);
+    }
+
+    /** "/find enchanted sharpness 4 r32" and "/find damaged 50%" (1.12.0). */
+    private static int findGear(CommandSourceStack source, String typed) throws CommandSyntaxException {
+        StashRadarGear gear = StashRadarGear.parse(typed);
+        // "/find enchanted book" means the item
+        Item item = Ids.findItem(typed.replaceFirst("\\s+r?\\d{1,3}$", "").trim().toLowerCase(java.util.Locale.ROOT).replace(' ', '_'));
+        if (item != null) {
+            return find(source, ContainerSearch.of(item), Text.itemName(item).withStyle(ChatFormatting.WHITE), lastNumber(typed));
+        }
+        if (gear == null) {
+            source.sendFailure(Text.prefix().append(Text.of("Type how much may be left, e.g. /find damaged 50%.", ChatFormatting.GRAY)));
+            return 0;
+        }
+        return find(source, Gear.of(gear), Text.of(gear.title(), ChatFormatting.WHITE), gear.range, stack -> Gear.detail(gear, stack));
+    }
+
+    private static int lastNumber(String typed) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(".*\\sr?(\\d{1,3})").matcher(typed);
+        return m.matches() ? Math.max(1, Math.min(256, Integer.parseInt(m.group(1)))) : -1;
     }
 
     /** "/find held" and "/find look" (1.8.0). */
@@ -285,6 +320,23 @@ public final class StashRadarCommands {
 
     private static int find(CommandSourceStack source, Predicate<ItemStack> match, MutableComponent what, int requestedRange)
             throws CommandSyntaxException {
+        return find(source, match, what, requestedRange, null);
+    }
+
+    /** What to say about the first item found in a container (1.12.0), or "". */
+    static String detail(net.minecraft.server.level.ServerLevel level, ContainerSearch.Hit hit, Predicate<ItemStack> match, java.util.function.Function<ItemStack, String> detail, boolean insideItems) {
+        ItemStack[] first = new ItemStack[1];
+        ContainerSearch.countAt(level, hit.pos(), hit.blockId(), stack -> {
+            boolean fits = match.test(stack);
+            first[0] = fits && first[0] == null ? stack : first[0];
+            return fits;
+        }, insideItems);
+        return first[0] == null ? "" : detail.apply(first[0]);
+    }
+
+    /** {@code detail} says more about an item that was found (its enchantments), or null. */
+    private static int find(CommandSourceStack source, Predicate<ItemStack> match, MutableComponent what, int requestedRange,
+                            java.util.function.Function<ItemStack, String> detail) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
         StashRadarConfig config = StashRadar.config();
         if (!maySearch(source, player)) {
@@ -364,6 +416,10 @@ public final class StashRadarCommands {
             Text.ok(source, Text.of(" " + hit.count() + " " + StashRadarRules.where(hit.blockId()), ChatFormatting.WHITE)
                     .append(Text.of(" at " + p.getX() + ", " + p.getY() + ", " + p.getZ()
                             + " (" + Math.round(hit.distance()) + " blocks " + ContainerSearch.direction(eye, p) + ")", ChatFormatting.GRAY)), false);
+            String more = detail == null ? "" : detail(Players.level(player), hit, match, detail, config.searchInsideItems);
+            if (!more.isEmpty()) {
+                Text.ok(source, Text.of("   " + more, ChatFormatting.AQUA), false);
+            }
         }
         if (hits.size() > LISTED) {
             Text.ok(source, Text.of(" ...and " + (hits.size() - LISTED) + " more, all outlined.", ChatFormatting.GRAY), false);

@@ -47,7 +47,7 @@ public final class SlotGlow112 {
             t = list == null ? "" : list;
         }
         List<StashRadarLists.Want> found = new ArrayList<>();
-        for (StashRadarLists.Want w : StashRadarSlots.wants(t, FindCommand112.NAMES)) {
+        for (StashRadarLists.Want w : StashRadarSlots.wants(t, FindCommand112::isItem)) {
             if (!w.text.startsWith("#")) {   // tags came with 1.13
                 found.add(new StashRadarLists.Want(w.text.replace("\"", ""), w.amount));
             }
