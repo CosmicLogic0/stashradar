@@ -12,6 +12,9 @@
 - Long names in the search screen are shortened instead of running into the text next to them.
 - `/find help` explains lists. They work for players without the mod too, and on servers with Stash Radar Plugin 1.7.0 or newer.
 
+### Fixed
+- On Minecraft 26.3 and newer, Enter didn't pick the first match in the search screen. Now it does again.
+
 ## Stash Radar 1.6.0
 
 ### New

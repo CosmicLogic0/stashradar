@@ -507,9 +507,15 @@ public class SearchScreen extends Screen {
         return true;
     }
 
+    /** By name: 26.3 numbers keys differently, so 257 isn't Enter there. */
+    static boolean isEnter(int keyCode) {
+        return keyCode == com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.enter").getValue()
+                || keyCode == com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.keypad.enter").getValue();
+    }
+
     /** Enter picks the first match. */
     private boolean enter(int keyCode) {
-        if (keyCode == 257 || keyCode == 335) {   // GLFW Enter, keypad Enter
+        if (isEnter(keyCode)) {
             if (!results.isEmpty()) {
                 pick(results.get(0));
             } else if (textButtonShown()) {
