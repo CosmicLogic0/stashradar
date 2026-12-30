@@ -5,6 +5,7 @@ import com.cosmiclogic.stashradar.StashRadarConfig;
 import com.cosmiclogic.stashradar.StashRadarLists;
 import com.cosmiclogic.stashradar.StashRadarRules;
 import com.cosmiclogic.stashradar.StashRadarSettings;
+import com.cosmiclogic.stashradar.StashRadarStock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
@@ -39,7 +40,7 @@ public class FindCommand112 extends CommandBase {
 
     @Override
     public String getUsage(ICommandSender sender) {
-        return "/find <item> [range] | /find all <list> [range] | /find name <text> [range] | /find held | /find look | /find refill | /find next | /find stop | /find help";
+        return "/find <item> [range] | /find all <list> [range] | /find name <text> [range] | /find held | /find look | /find refill | /find list [text] | /find next | /find stop | /find help";
     }
 
     @Override
@@ -70,6 +71,10 @@ public class FindCommand112 extends CommandBase {
             } else {
                 list(getCommandSenderAsPlayer(sender), String.join(" ", Arrays.copyOfRange(args, 1, args.length)));
             }
+            return;
+        }
+        if (args[0].equalsIgnoreCase("list")) {
+            stock(getCommandSenderAsPlayer(sender), String.join(" ", Arrays.copyOfRange(args, 1, args.length)));
             return;
         }
         if (args[0].equalsIgnoreCase("next")) {
@@ -363,6 +368,86 @@ public class FindCommand112 extends CommandBase {
         }
     }
 
+    // ---- /find list: everything stored nearby (1.11.0) ----
+
+    private static final StashRadarStock.Memory<java.util.UUID> LAST = new StashRadarStock.Memory<>();
+    /** Its own wait, so clicking an item right after opening the list isn't refused. */
+    private static final StashRadarRules.Cooldowns LIST_COOLDOWNS = new StashRadarRules.Cooldowns();
+
+    private static void stock(EntityPlayerMP player, String typed) {
+        StashRadarConfig config = StashRadar.config();
+        StashRadarStock.Ask ask = StashRadarStock.ask(typed);
+        int range = StashRadarRules.range(ask.range, config);
+        long now = System.currentTimeMillis();
+        StashRadarStock stock = LAST.get(player.getUniqueID(), range, now);
+        if (stock == null || ask.page == 0) {
+            long left = player.canUseCommand(2, "stashradar") ? 0
+                    : LIST_COOLDOWNS.tryUse(player.getUniqueID(), now, Math.max(0, config.cooldownSeconds) * 1000L);
+            if (left > 0 && ask.data) {
+                player.sendMessage(new net.minecraft.util.text.TextComponentTranslation(Settings112.HUD_KEY + StashRadarStock.waitData((left + 999) / 1000)));
+                return;
+            }
+            if (left > 0 && stock == null) {
+                player.sendMessage(Text112.prefix().appendSibling(Text112.of("Wait " + ((left + 999) / 1000) + "s before searching again.", TextFormatting.GRAY)));
+                return;
+            }
+            if (left <= 0) {
+                stock = ContainerSearch112.stock(player.getServerWorld(), player.getPositionEyes(1.0f), range,
+                        config.containers, config.searchInsideItems, config.searchItemFrames, config.searchDroppedItems);
+                LAST.put(player.getUniqueID(), stock, now);
+            }
+        }
+        if (ask.data) {
+            for (String piece : stock.encode()) {
+                player.sendMessage(new net.minecraft.util.text.TextComponentTranslation(Settings112.HUD_KEY + piece));
+            }
+            return;
+        }
+        TextFormatting accent = Text112.accent(StashRadarSettings.effective(config, StashRadar.players().get(player.getUniqueID())).chat);
+        if (StashRadarRules.rangeWasLimited(ask.range, config)) {
+            player.sendMessage(Text112.prefix(accent).appendSibling(Text112.of("This server searches at most " + range + " blocks, so that's what I used.", TextFormatting.GRAY)));
+        }
+        for (ITextComponent line : answer(stock, ask, accent)) {
+            player.sendMessage(line);
+        }
+    }
+
+    /** The chat answer, line by line. */
+    static List<ITextComponent> answer(StashRadarStock stock, StashRadarStock.Ask ask, TextFormatting accent) {
+        List<ITextComponent> out = new ArrayList<>();
+        out.add(Text112.prefix(accent).appendSibling(Text112.of("Within " + stock.range + " blocks: ", accent))
+                .appendSibling(Text112.of(stock.summary(), TextFormatting.WHITE)).appendSibling(Text112.of(".", accent)));
+        if (stock.slots > 0) {
+            out.add(Text112.of(" " + stock.room(), stock.percent() < 10 ? TextFormatting.GOLD : TextFormatting.GRAY));
+        }
+        List<StashRadarStock.Kind> all = stock.list(ask.text, ask.sort);
+        if (all.isEmpty()) {
+            out.add(Text112.of(ask.text.isEmpty() ? " Nothing is stored here." : " Nothing with \"" + ask.text + "\" in its name.", TextFormatting.GRAY));
+            return out;
+        }
+        for (StashRadarStock.Kind k : StashRadarStock.page(all, ask.page)) {
+            out.add(Text112.button(" " + StashRadarStock.number(k.count) + " " + k.name, "/find " + ContainerSearch112.query(k) + " " + stock.range, TextFormatting.WHITE)
+                    .appendSibling(Text112.of(" " + StashRadarStock.places(k.places), TextFormatting.GRAY)));
+        }
+        int pages = StashRadarStock.pages(all.size());
+        int page = Math.max(1, Math.min(ask.page, pages));
+        ITextComponent bar = Text112.of(" ", TextFormatting.GRAY);
+        if (pages > 1) {
+            bar.appendSibling(page > 1 ? Text112.button("[<]", ask.command(page - 1, ask.sort), TextFormatting.AQUA) : Text112.of("[<]", TextFormatting.DARK_GRAY))
+                    .appendSibling(Text112.of(" " + page + "/" + pages + " ", TextFormatting.WHITE))
+                    .appendSibling(page < pages ? Text112.button("[>]", ask.command(page + 1, ask.sort), TextFormatting.AQUA) : Text112.of("[>]", TextFormatting.DARK_GRAY))
+                    .appendSibling(Text112.of("  ", TextFormatting.GRAY));
+        }
+        for (StashRadarStock.Sort s : StashRadarStock.Sort.values()) {
+            String label = s == StashRadarStock.Sort.COUNT ? "[Most]" : s == StashRadarStock.Sort.NAME ? "[A-Z]" : "[Most places]";
+            bar.appendSibling(s == ask.sort ? Text112.of(label, TextFormatting.DARK_GRAY) : Text112.button(label, ask.command(1, s), TextFormatting.AQUA))
+                    .appendSibling(Text112.of(" ", TextFormatting.GRAY));
+        }
+        out.add(bar);
+        out.add(Text112.of(" Click an item to light up where it is.", TextFormatting.DARK_GRAY));
+        return out;
+    }
+
     static void help(ICommandSender sender) {
         StashRadarConfig c = StashRadar.config();
         sender.sendMessage(Text112.prefix().appendSibling(Text112.of("finds items in nearby chests and shulker boxes, and on the ground.", TextFormatting.GRAY)));
@@ -372,10 +457,12 @@ public class FindCommand112 extends CommandBase {
         line(sender, "/find held [range]", "more of the item in your hand (or what you look at)");
         line(sender, "/find look [range]", "the block, item frame or dropped item you look at");
         line(sender, "/find refill [range]", "whatever your hotbar is running low on");
+        line(sender, "/find list [text]", "everything stored nearby and the free space, e.g. /find list or /find list wood");
         line(sender, "/find next", "after a search: go to the next one, nearest first, with an arrow above your hotbar");
         line(sender, "/find stop", "turn the highlight off");
         line(sender, "Search screen", "press K (needs the mod on your game; change it in Controls)");
         line(sender, "Point and search", "press K over an item in a chest, or sneak + K for the item in your hand (needs the mod)");
+        line(sender, "Storage screen", "everything stored nearby with icons: the Storage button in the search screen (needs the mod)");
         sender.sendMessage(Text112.of("Range " + c.range + " by default, up to " + Math.max(1, c.maxRange) + " blocks. "
                 + (c.cooldownSeconds > 0 ? "Wait " + c.cooldownSeconds + "s between searches. " : "")
                 + "Results glow for " + c.highlightSeconds + "s.", TextFormatting.DARK_GRAY));
@@ -388,12 +475,15 @@ public class FindCommand112 extends CommandBase {
     @Override
     public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args, @Nullable BlockPos targetPos) {
         if (args.length == 1) {
-            List<String> out = new ArrayList<>(getListOfStringsMatchingLastWord(args, "help", "all", "held", "look", "name", "next", "refill", "settings", "stop"));
+            List<String> out = new ArrayList<>(getListOfStringsMatchingLastWord(args, "help", "all", "held", "list", "look", "name", "next", "refill", "settings", "stop"));
             out.addAll(getListOfStringsMatchingLastWord(args, Item.REGISTRY.getKeys()));
             return out;
         }
         if (args[0].equalsIgnoreCase("settings")) {
             return getListOfStringsMatchingLastWord(args, Settings112.suggestions(args));
+        }
+        if (args[0].equalsIgnoreCase("list")) {
+            return getListOfStringsMatchingLastWord(args, "by:count", "by:name", "by:places", "r8", "r16", "r32");
         }
         if (args[0].equalsIgnoreCase("all")) {
             return getListOfStringsMatchingLastWord(args, Item.REGISTRY.getKeys());

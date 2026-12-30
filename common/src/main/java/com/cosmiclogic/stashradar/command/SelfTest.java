@@ -231,6 +231,36 @@ final class SelfTest {
 
             expect(problems, "picked up", 0, ContainerSearch.countAt(level, new BlockPos(x, y, z - 3), StashRadarRules.GROUND, ContainerSearch.of(Items.GOLD_NUGGET), true));
 
+            // 1.11.0: everything stored nearby. Another shelf of things, so nothing else is in range.
+            problems.addAll(com.cosmiclogic.stashradar.StashRadarStock.selfTest());
+            checks += 30;
+            com.cosmiclogic.stashradar.StashRadarStock stock = ContainerSearch.stock(level, from, 8, options);
+            expect(problems, "containers read", 3, stock.containers);
+            expect(problems, "their slots", 81, stock.slots);
+            // chest: diamonds, a box with emeralds, a box with iron and two potions; barrel: diamonds and logs; box: diamonds
+            expect(problems, "free slots", 81 - 5 - 2 - 1, stock.free);
+            expect(problems, "13 diamonds in 3 places", 1303, stock.get("minecraft:diamond") == null ? 0 : (int) stock.get("minecraft:diamond").count * 100 + stock.get("minecraft:diamond").places);
+            expect(problems, "emeralds inside a box", 3, stock.get("minecraft:emerald") == null ? 0 : (int) stock.get("minecraft:emerald").count);
+            expect(problems, "both boxes, in one place", 201, stock.get("minecraft:shulker_box") == null ? 0 : (int) stock.get("minecraft:shulker_box").count * 100 + stock.get("minecraft:shulker_box").places);
+            expect(problems, "6 kinds", 6, stock.size());
+            expect(problems, "without looking into boxes", 4, ContainerSearch.stock(level, from, 8, new ContainerSearch.Options(options.containers(), false, false, false)).size());
+            ItemEntity one = drop(level, x + 0.3, y + 0.2, z - 2.5, new ItemStack(Items.GOLD_NUGGET, 5));
+            ItemEntity two = drop(level, x + 0.7, y + 0.2, z - 2.5, new ItemStack(Items.GOLD_NUGGET, 3));
+            stock = ContainerSearch.stock(level, from, 8, options);
+            expect(problems, "8 nuggets on the ground in 1 place", 801, stock.get("minecraft:gold_nugget") == null ? 0
+                    : (int) stock.get("minecraft:gold_nugget").count * 100 + stock.get("minecraft:gold_nugget").places);
+
+            one.discard();
+            two.discard();
+
+
+
+
+            List<net.minecraft.network.chat.MutableComponent> lines = StockList.answer(stock, com.cosmiclogic.stashradar.StashRadarStock.ask("dia"), 0x55FF55);
+            expect(problems, "the chat answer: " + lines.size() + " lines, " + lines.get(2).getString(), 1, lines.size() == 5
+                    && lines.get(0).getString().equals("[Stash Radar] Within 8 blocks: " + stock.summary() + ".") && lines.get(2).getString().equals(" 13 Diamond in 3 places") ? 1 : 0);
+            expect(problems, "nothing with that name", 3, StockList.answer(stock, com.cosmiclogic.stashradar.StashRadarStock.ask("zzz"), 0x55FF55).size());
+
             // 1.7.0: a whole list in one search, read by the real command.
             List<String> listProblems = com.cosmiclogic.stashradar.StashRadarLists.selfTest();
             checks += 24;
@@ -300,7 +330,7 @@ final class SelfTest {
                     Highlighter.outline(BlockPos.ZERO, 6).size() == 80 && Highlighter.outline(BlockPos.ZERO, 1).size() == 20 ? 1 : 0);
 
             // Commands parse (help, name search) for players and the console.
-            for (String cmd : new String[]{"find", "find help", "find name \"ore box\" 8", "find #minecraft:logs", "find all", "find next", "find stop", "find held", "find held 8", "find look 8", "find refill", "find refill 32", "find all diamond, 64 oak planks, #logs 32", "stashradar help"}) {
+            for (String cmd : new String[]{"find", "find help", "find name \"ore box\" 8", "find #minecraft:logs", "find all", "find next", "find stop", "find list", "find list oak by:name r32 2", "find list data: r16", "find held", "find held 8", "find look 8", "find refill", "find refill 32", "find all diamond, 64 oak planks, #logs 32", "stashradar help"}) {
                 checks++;
                 expect(problems, "/" + cmd + " parses", 1, parses(server, cmd) ? 1 : 0);
             }

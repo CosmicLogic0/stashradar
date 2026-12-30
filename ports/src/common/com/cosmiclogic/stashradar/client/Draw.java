@@ -67,6 +67,16 @@ public final class Draw {
         //#endif
     }
 
+    public void item(net.minecraft.world.item.ItemStack stack, int x, int y) {
+        //#if MC >= 26.1
+        g.item(stack, x, y);
+        //#elif MC >= 1.20
+        g.renderItem(stack, x, y);
+        //#else
+        Minecraft.getInstance().getItemRenderer().renderAndDecorateItem(stack, x, y);
+        //#endif
+    }
+
     /** Moves to (x, y) and scales; undo with {@link #pop()}. */
     public void push(float x, float y, float scale) {
         //#if MC >= 1.21.6

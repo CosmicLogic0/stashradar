@@ -419,8 +419,11 @@ public final class ClientTest {
                     check("the line above the hotbar (" + bar + ")", bar.endsWith(": 5 Diamond in Chest (last one)"));
                     ServerPlayer sp = serverPlayer(mc);
                     check("only that chest is lit", sp != null && Highlighter.shows(sp, chest) && Highlighter.secondsLeft(sp) > 20);
-                    empty(mc);
-                    step = 17;
+                    // 1.11.0: the Storage screen, while the chest still has its diamonds
+                    StockScreen.frames = 0;
+                    stockAnswers = StockScreen.answers;
+                    StashRadarClient.open(mc, new StockScreen());
+                    step = 18;
                     wait = 0;
                 } else if (++wait > 200) {
                     fail("/find next: HUD " + (r != null) + ", line \"" + bar + "\", edited setting " + StashRadar.clientConfig().hudOffsetX);
@@ -428,6 +431,58 @@ public final class ClientTest {
                 }
                 return;
             }
+            case 18: {
+                Object open = StashRadarClient.screen(mc);
+                // (120 ticks: the server's wait between searches has to be over before the click at the end)
+                if (++wait >= 120 && open instanceof StockScreen && StockScreen.answers > stockAnswers && StockScreen.frames > 0) {
+                    StockScreen storage = (StockScreen) open;
+                    com.cosmiclogic.stashradar.StashRadarStock stock = StockScreen.stock();
+                    check("everything stored nearby arrived (" + stock.summary() + ")", stock.get("minecraft:diamond") != null
+                            && stock.get("minecraft:diamond").count >= 5 && stock.containers >= 1 && stock.free < stock.slots);
+                    check("the filter", storage.filter("DIAM").contains("Diamond") && storage.filter("no such thing").isEmpty());
+                    com.cosmiclogic.stashradar.StashRadarStock.Sort was = storage.pressSort();
+                    check("another order, and back again", storage.pressSort() != was && storage.pressSort() != was);
+                    storage.filter("minecraft:diamond");
+                    storage.clickRow(0, true);
+                    check("Shift+click puts it on the list", SearchScreen.listed("minecraft:diamond") && StashRadarClient.screen(mc) == storage);
+                    storage.clickRow(0, true);
+                    check("and takes it off again", !SearchScreen.listed("minecraft:diamond"));
+                    StashRadarClient.forgetRecent("minecraft:diamond");
+                    Hud.clear();
+                    storage.clickRow(0, false);
+                    check("a click searches for it", !(StashRadarClient.screen(mc) instanceof StockScreen) && StashRadarClient.recent().contains("minecraft:diamond"));
+                    screen = new ConfigScreen(null);
+                    StashRadarClient.open(mc, screen);
+                    step = 19;
+                    wait = 0;
+                } else if (wait > 400) {
+                    fail("the Storage screen: open " + (open instanceof StockScreen) + ", answers " + (StockScreen.answers - stockAnswers) + ", frames " + StockScreen.frames);
+                    finish(mc);
+                }
+                return;
+            }
+            case 19:
+                if (Hud.current() != null) {
+                    check("and lights up where it is (" + Hud.current().total + ")", Hud.current().total == 5);
+                    com.cosmiclogic.stashradar.command.Guide.lastBar = "";
+                    StashRadarClient.findNext(mc);
+                    step = 20;
+                    wait = 0;
+                } else if (++wait > 200) {
+                    fail("no HUD data after a click in the Storage screen");
+                    finish(mc);
+                }
+                return;
+            case 20:
+                if (!com.cosmiclogic.stashradar.command.Guide.lastBar.isEmpty()) {
+                    empty(mc);
+                    step = 17;
+                    wait = 0;
+                } else if (++wait > 200) {
+                    fail("/find next after a click in the Storage screen");
+                    finish(mc);
+                }
+                return;
             case 17: {
                 // The chest was emptied: it goes on by itself, and this was the last one.
                 ServerPlayer sp = serverPlayer(mc);
@@ -599,6 +654,7 @@ public final class ClientTest {
     }
 
     private static int slotFrames;
+    private static int stockAnswers;
 
     /** A chest screen with diamonds in the first slot and dirt in the second (only on this side: nothing is clicked). */
     private static void openChest(Minecraft mc) {

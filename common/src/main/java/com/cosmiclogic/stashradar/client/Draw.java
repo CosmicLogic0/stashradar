@@ -67,6 +67,16 @@ public final class Draw {
 
     }
 
+    public void item(net.minecraft.world.item.ItemStack stack, int x, int y) {
+
+
+
+        g.renderItem(stack, x, y);
+
+
+
+    }
+
     /** Moves to (x, y) and scales; undo with {@link #pop()}. */
     public void push(float x, float y, float scale) {
 

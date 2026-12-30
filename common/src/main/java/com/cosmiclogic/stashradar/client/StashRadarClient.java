@@ -65,8 +65,11 @@ public final class StashRadarClient {
     /** 1.10.0, unbound at first: on to the next result. */
     public static final KeyMapping NEXT = unbound("key.stashradar.next");
 
+    /** 1.11.0, unbound at first: everything stored nearby. */
+    public static final KeyMapping STORAGE = unbound("key.stashradar.storage");
+
     /** Every key to register in Controls. */
-    public static final KeyMapping[] KEYS = {KEY, REPEAT, POINT, REFILL, NEXT};
+    public static final KeyMapping[] KEYS = {KEY, REPEAT, POINT, REFILL, NEXT, STORAGE};
 
     private static KeyMapping unbound(String name) {
         return new KeyMapping(name, InputConstants.UNKNOWN.getType(), InputConstants.UNKNOWN.getValue(), CATEGORY);
@@ -102,6 +105,11 @@ public final class StashRadarClient {
         while (NEXT.consumeClick()) {
             if (screen(mc) == null && mc.player != null && !findNext(mc)) {
                 open(mc, new SearchScreen());   // nothing searched yet
+            }
+        }
+        while (STORAGE.consumeClick()) {
+            if (screen(mc) == null && mc.player != null) {
+                open(mc, new StockScreen());
             }
         }
         while (REPEAT.consumeClick()) {
@@ -301,6 +309,7 @@ public final class StashRadarClient {
             joinTicks = 0;
             pressed = false;
             Hud.clear();
+            StockScreen.forget();
             SlotGlow.clear();
             ClientTest.tick(mc);
             return;
@@ -402,6 +411,11 @@ public final class StashRadarClient {
         } catch (Throwable t) {
             return true;
         }
+    }
+
+    /** False on a server without /find, or whose Stash Radar mod is older than 1.11.0. Plugin servers can't be told apart: they answer or not. */
+    static boolean serverHasStock(Minecraft mc) {
+        return serverHasFind(mc) && (!serverHasSettings(mc) || serverHas(mc, "list"));
     }
 
     /** True when the server's /find has this sub-command (servers with the mod; the plugin's can't be seen from here). */

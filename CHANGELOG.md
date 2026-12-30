@@ -1,3 +1,23 @@
+## Stash Radar 1.11.0
+
+### New
+- **Everything stored nearby, on one screen:** click **Storage** in the search screen (or bind the new key) and look through all your chests, barrels and shulker boxes as if they were one big chest: every item with its icon, how many there are and in how many places.
+- **Click an item** and every container that has it lights up. **Shift+click** puts it on your list, so you can pick what you need for a build and search for all of it at once.
+- **Find it fast:** type to filter the list, press Enter for the first one, and sort by amount, by name or by how many places it's spread over. "Most places first" shows what's worth tidying up.
+- **How much room is left:** a bar shows how full your containers are, with the number of free slots.
+- **`/find list` in chat**, no mod needed: ten items per page with buttons to turn the page and change the order, and every line can be clicked. `/find list wood` shows only items with "wood" in the name, `/find list r32` looks 32 blocks far.
+- **Everything stored nearby**, a new key in Options → Controls, not bound at first.
+
+### Improved
+- Items inside shulker boxes and bundles, in item frames and on the ground are part of the list, following the server's own search settings.
+- Turning pages doesn't read the containers again, and the list has its own wait time, so you can click an item right after opening it.
+- Minecraft 1.12.2: wool colors, wood types and other items that share one id get a line each.
+
+### Fixed
+- Nothing was broken in 1.10.0 that we know of.
+
+On a server, the Storage screen needs Stash Radar (or Stash Radar Plugin) 1.11.0 or newer there.
+
 ## Stash Radar 1.10.0
 
 ### New

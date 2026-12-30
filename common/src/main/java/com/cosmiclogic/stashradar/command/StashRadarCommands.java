@@ -42,6 +42,7 @@ import java.util.function.Predicate;
  *   <li>{@code /find all <item>, <amount> <item>, <#tag> ... [range]}: several at once (1.7.0, see ListSearch)</li>
  *   <li>{@code /find held [range]}, {@code /find look [range]}: more of what the player holds or looks at (1.8.0)</li>
  *   <li>{@code /find refill [range]}: what the hotbar is running low on, as a list search (1.8.0)</li>
+ *   <li>{@code /find list [text] [by:name] [r<range>] [page]}: everything stored nearby (1.11.0, see StockList)</li>
  *   <li>{@code /find next}, {@code /find stop}: from one result to the next (1.10.0, see Guide)</li>
  *   <li>{@code /find help}, {@code /stashradar help}</li>
  *   <li>{@code /find settings [reset | theme <name> | <setting> <value>]}: the player's own look (1.2.0)</li>
@@ -94,6 +95,11 @@ public final class StashRadarCommands {
                                 .executes(ctx -> findName(ctx, -1))
                                 .then(Commands.argument("range", Args.number(1, 256))
                                         .executes(ctx -> findName(ctx, Args.number(ctx, "range"))))))
+                .then(Commands.literal("list")
+                        .executes(ctx -> StockList.run(ctx.getSource(), ""))
+                        .then(Commands.argument("what", Args.greedy())
+                                .suggests(Args.suggest(c -> StockList.SUGGESTIONS))
+                                .executes(ctx -> StockList.run(ctx.getSource(), Args.text(ctx, "what")))))
                 .then(Commands.literal("next").executes(ctx -> Guide.next(ctx.getSource())))
                 .then(Commands.literal("stop").executes(ctx -> Guide.stop(ctx.getSource())))
                 .then(Commands.literal("held")
@@ -159,11 +165,13 @@ public final class StashRadarCommands {
         line(source, "/find held [range]", "more of the item in your hand (or what you look at)");
         line(source, "/find look [range]", "the block, item frame or dropped item you look at");
         line(source, "/find refill [range]", "whatever your hotbar is running low on");
+        line(source, "/find list [text]", "everything stored nearby and the free space, e.g. /find list or /find list wood");
         line(source, "/find next", "after a search: go to the next one, nearest first, with an arrow above your hotbar");
         line(source, "/find stop", "turn the highlight off");
         line(source, "/find settings", "your own colors, particles, sounds (click to change)");
         line(source, "Search screen", "press K (needs the mod on your game; change it in Controls)");
         line(source, "Point and search", "press K over an item in a chest, or sneak + K for the item in your hand (needs the mod)");
+        line(source, "Storage screen", "everything stored nearby with icons: the Storage button in the search screen (needs the mod)");
         Text.ok(source, Text.of("Range " + c.range + " by default, up to " + Math.max(1, c.maxRange) + " blocks. "
                 + (c.cooldownSeconds > 0 ? "Wait " + c.cooldownSeconds + "s between searches. " : "")
                 + "Results glow for " + c.highlightSeconds + "s.", ChatFormatting.DARK_GRAY), false);

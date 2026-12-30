@@ -444,7 +444,27 @@ public final class PageShots {
         cmd("find minecraft:diamond 100");
         then(20, () -> check("range above the server's limit is explained", chatHas("searches at most")));
         next(false);
+        storage(false);
         finish();
+    }
+
+    /** 1.11.0: everything stored nearby, in chat and (with the mod) on the Storage screen. */
+    private void storage(boolean mod) {
+        then(20, () -> chat.clear());
+        cmd("find list diamond");
+        then(30, () -> {
+            check("/find list says how much is stored", chatHas("Within ") && chatHas(" kinds, ") && chatHas("slots are free"));
+            check("/find list diamond lists the diamonds", chatHas(" Diamond in "));
+            check("and nothing else", !chatHas(" Emerald in "));
+        });
+        if (mod) {
+            then(5, ModOnly::openStorage);
+            // (the server may ask for a few seconds between two lists; the screen asks again by itself)
+            then(200, () -> check("the Storage screen got the list: " + ModOnly.stored(), ModOnly.stored().contains("Diamond")));
+            shot(5, "e2e-paper-storage");
+            then(5, () -> check("the list isn't shown in chat", !chatHas("stashradar.hud")));
+            then(5, () -> net.minecraft.client.Minecraft.getInstance().setScreen(null));
+        }
     }
 
     /** 1.10.0: after a search for diamonds, from one container to the next, and on by itself once one is empty. */
@@ -491,6 +511,7 @@ public final class PageShots {
         });
         shot(5, "e2e-paper-hud");
         next(true);
+        storage(true);
         cmd("find barrier 8");
         then(40, () -> check("nothing found is shown on the HUD too: " + ModOnly.hud(), ModOnly.hud().startsWith("0 ")));
         then(5, () -> check("no error in chat", !chatHas("isn't a valid") && !chatHas("Unknown")));

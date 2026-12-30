@@ -79,6 +79,8 @@ public class SearchScreen extends Screen {
     private Button rangeButton;
     private Button textButton;
     private Button settingsButton;
+    /** Everything stored nearby (1.11.0). */
+    private Button storageButton;
     /** Shown while the box is empty (1.8.0). */
     private Button heldButton;
     private Button refillButton;
@@ -126,6 +128,8 @@ public class SearchScreen extends Screen {
         clearButton = button(left + LIST_WIDTH - 20, height - 42, 20, 20, Component.nullToEmpty("x"), this::clearList, "screen.stashradar.list.clear");
         heldButton = button(left, 56, LIST_WIDTH / 2 - 2, 20, tr("screen.stashradar.held"), this::searchHeld, "screen.stashradar.held.tip");
         refillButton = button(left + LIST_WIDTH / 2 + 2, 56, LIST_WIDTH / 2 - 2, 20, tr("screen.stashradar.refill"), this::searchRefill, "screen.stashradar.refill.tip");
+        storageButton = button(6, 6, 58, 20, tr("screen.stashradar.storage"),
+                () -> StashRadarClient.open(minecraft, new StockScreen()), "screen.stashradar.storage.tip");
         settingsButton = button(width - 64, 6, 58, 20, tr("screen.stashradar.settings"),
                 () -> StashRadarClient.open(minecraft, new ConfigScreen(this)), "screen.stashradar.settings.tip");
 
@@ -133,10 +137,12 @@ public class SearchScreen extends Screen {
         addRenderableWidget(rangeButton);
         addRenderableWidget(textButton);
         addRenderableWidget(settingsButton);
+        addRenderableWidget(storageButton);
         addRenderableWidget(listButton);
         addRenderableWidget(clearButton);
         addRenderableWidget(heldButton);
         addRenderableWidget(refillButton);
+
 
 
 
@@ -176,16 +182,21 @@ public class SearchScreen extends Screen {
 
     }
 
-    private void cycleRange() {
+    /** The next bigger range, or the smallest after the biggest. */
+    static int nextRange() {
         int next = RANGES[0];
         for (int r : RANGES) {
-            if (r > range) {
+            if (r > range()) {
                 next = r;
                 break;
             }
         }
-        range = next;
-        lastRange = range;
+        lastRange = next;
+        return next;
+    }
+
+    private void cycleRange() {
+        range = nextRange();
         rangeButton.setMessage(rangeLabel());
     }
 
@@ -288,7 +299,7 @@ public class SearchScreen extends Screen {
 
     // ---- the list (1.7.0) ----
 
-    private static void show(Button button, boolean visible) {
+    static void show(Button button, boolean visible) {
 
 
 
@@ -314,12 +325,21 @@ public class SearchScreen extends Screen {
 
     private void toggleListed(String query) {
         if (StashRadarClient.serverHasLists(minecraft)) {
-            StashRadarLists.toggle(basket, query, amount);
+            toggleBasket(query, amount);
             refreshList();
         }
     }
 
-    private static boolean listed(String query) {
+    /** Puts an item on the list or takes it off (the Storage screen does this too). */
+    static boolean toggleBasket(String query, int amount) {
+        return StashRadarLists.toggle(basket, query, amount);
+    }
+
+    static int basketSize() {
+        return basket.size();
+    }
+
+    static boolean listed(String query) {
         String text = StashRadarLists.shorten(query);
         for (String entry : basket) {
             if (StashRadarLists.withoutAmount(entry).equals(text)) {

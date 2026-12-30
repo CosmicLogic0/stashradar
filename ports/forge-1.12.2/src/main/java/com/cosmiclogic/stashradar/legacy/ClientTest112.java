@@ -379,14 +379,11 @@ final class ClientTest112 {
                     check("the line above the hotbar (" + bar + ")", bar.endsWith(": 5 Diamond in Chest (last one)"));
                     final EntityPlayerMP sp = serverPlayer(mc);
                     check("only that chest is lit", sp != null && Highlighter112.shows(sp, chest) && Highlighter112.secondsLeft(sp) > 20);
-                    final BlockPos pos = chest;
-                    mc.getIntegratedServer().addScheduledTask(() -> {
-                        TileEntity te = sp.getServerWorld().getTileEntity(pos);
-                        if (te instanceof IInventory) {
-                            ((IInventory) te).setInventorySlotContents(0, ItemStack.EMPTY);
-                        }
-                    });
-                    step = 18;
+                    // 1.11.0: the Storage screen, while the chest still has its diamonds
+                    StockScreen112.frames = 0;
+                    stockAnswers = StockScreen112.answers;
+                    mc.displayGuiScreen(new StockScreen112());
+                    step = 19;
                     wait = 0;
                 } else if (++wait > 200) {
                     fail("/find next: HUD " + (r != null) + ", line \"" + bar + "\", edited setting " + StashRadar.clientConfig().hudOffsetX);
@@ -394,6 +391,62 @@ final class ClientTest112 {
                 }
                 return;
             }
+            case 19: {
+                // (120 ticks: the server's wait between searches has to be over before the click at the end)
+                if (++wait >= 120 && mc.currentScreen instanceof StockScreen112 && StockScreen112.answers > stockAnswers && StockScreen112.frames > 0) {
+                    StockScreen112 storage = (StockScreen112) mc.currentScreen;
+                    com.cosmiclogic.stashradar.StashRadarStock stock = StockScreen112.stock();
+                    check("everything stored nearby arrived (" + stock.summary() + ")", stock.get("minecraft:diamond") != null
+                            && stock.get("minecraft:diamond").count >= 5 && stock.containers >= 1 && stock.free < stock.slots);
+                    check("the filter", storage.filter("DIAM").contains("Diamond") && storage.filter("no such thing").isEmpty());
+                    com.cosmiclogic.stashradar.StashRadarStock.Sort was = storage.pressSort();
+                    check("another order, and back again", storage.pressSort() != was && storage.pressSort() != was);
+                    storage.filter("minecraft:diamond");
+                    storage.clickRow(0, true);
+                    check("Shift+click puts it on the list", SearchScreen112.listed("minecraft:diamond") && mc.currentScreen == storage);
+                    storage.clickRow(0, true);
+                    check("and takes it off again", !SearchScreen112.listed("minecraft:diamond"));
+                    Hud112.current = null;
+                    storage.clickRow(0, false);
+                    check("a click searches for it", !(mc.currentScreen instanceof StockScreen112) && StashRadarClient112.recent().contains("minecraft:diamond"));
+                    mc.displayGuiScreen(new ConfigScreen112(null));
+                    step = 20;
+                    wait = 0;
+                } else if (wait > 400) {
+                    fail("the Storage screen: open " + (mc.currentScreen instanceof StockScreen112) + ", answers " + (StockScreen112.answers - stockAnswers) + ", frames " + StockScreen112.frames);
+                    finish(mc);
+                }
+                return;
+            }
+            case 20:
+                if (Hud112.current != null) {
+                    check("and lights up where it is (" + Hud112.current.total + ")", Hud112.current.total == 5);
+                    Guide112.lastBar = "";
+                    StashRadarClient112.findNext(mc);
+                    step = 21;
+                    wait = 0;
+                } else if (++wait > 200) {
+                    fail("no HUD data after a click in the Storage screen");
+                    finish(mc);
+                }
+                return;
+            case 21:
+                if (!Guide112.lastBar.isEmpty()) {
+                    final EntityPlayerMP mine = serverPlayer(mc);
+                    final BlockPos at = chest;
+                    mc.getIntegratedServer().addScheduledTask(() -> {
+                        TileEntity te = mine.getServerWorld().getTileEntity(at);
+                        if (te instanceof IInventory) {
+                            ((IInventory) te).setInventorySlotContents(0, ItemStack.EMPTY);
+                        }
+                    });
+                    step = 18;
+                    wait = 0;
+                } else if (++wait > 200) {
+                    fail("/find next after a click in the Storage screen");
+                    finish(mc);
+                }
+                return;
             case 18: {
                 // The chest was emptied: it goes on by itself, and this was the last one.
                 EntityPlayerMP sp = serverPlayer(mc);
@@ -443,6 +496,7 @@ final class ClientTest112 {
         }
     }
 
+    private static int stockAnswers;
     private static int slotFrames;
 
     private static EntityPlayerMP serverPlayer(Minecraft mc) {

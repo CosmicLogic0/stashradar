@@ -49,6 +49,10 @@ public final class Hud {
             current = null;
             return true;
         }
+        if (key.startsWith("list|", 15)) {   // 1.11.0: for the Storage screen
+            StockScreen.accept(key.substring(15));
+            return true;
+        }
         try {
             String[] parts = key.split("\\|", -1);
             Result r = new Result();

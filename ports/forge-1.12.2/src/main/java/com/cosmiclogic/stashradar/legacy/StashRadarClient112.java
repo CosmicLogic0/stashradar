@@ -30,6 +30,8 @@ public final class StashRadarClient112 {
     static KeyBinding refill;
     /** 1.10.0, unbound at first: on to the next result. */
     static KeyBinding next;
+    /** 1.11.0, unbound at first: everything stored nearby. */
+    static KeyBinding storage;
     private static int seenEdits;
     private static String lastSearch;
     private static List<String> recent;
@@ -45,6 +47,8 @@ public final class StashRadarClient112 {
         ClientRegistry.registerKeyBinding(refill);
         next = new KeyBinding("key.stashradar.next", Keyboard.KEY_NONE, "key.categories.stashradar");
         ClientRegistry.registerKeyBinding(next);
+        storage = new KeyBinding("key.stashradar.storage", Keyboard.KEY_NONE, "key.categories.stashradar");
+        ClientRegistry.registerKeyBinding(storage);
         MinecraftForge.EVENT_BUS.register(new StashRadarClient112());
         MinecraftForge.EVENT_BUS.register(new SlotGlow112());
     }
@@ -63,6 +67,7 @@ public final class StashRadarClient112 {
             syncedConnection = null;
             pluginServer = false;
             Hud112.current = null;
+            StockScreen112.forget();
             SlotGlow112.clear();
         } else if (connection != syncedConnection && mc.player != null) {
             syncedConnection = connection;
@@ -97,6 +102,11 @@ public final class StashRadarClient112 {
                 mc.displayGuiScreen(new SearchScreen112());   // nothing searched yet
             }
         }
+        while (storage.isPressed()) {
+            if (mc.currentScreen == null && mc.player != null) {
+                mc.displayGuiScreen(new StockScreen112());
+            }
+        }
         while (repeat.isPressed()) {
             if (mc.currentScreen == null && mc.player != null) {
                 if (lastSearch != null) {
@@ -123,15 +133,15 @@ public final class StashRadarClient112 {
 
     /** On to the next result of the last search (1.10.0). False when there was no search, or the server's version is older. */
     static boolean findNext(Minecraft mc) {
-        if (lastSearch == null || !serverHasNext(mc)) {
+        if (lastSearch == null || !serverIsAtLeast(mc, "1.10.0")) {
             return false;
         }
         mc.player.sendChatMessage("/find next");
         return true;
     }
 
-    /** False on a server whose Stash Radar mod is older than 1.10.0. */
-    private static boolean serverHasNext(Minecraft mc) {
+    /** False on a server whose Stash Radar mod is older than this. */
+    static boolean serverIsAtLeast(Minecraft mc, String needed) {
         try {
             if (mc.isSingleplayer() || !serverHasMod(mc)) {
                 return true;
@@ -139,7 +149,7 @@ public final class StashRadarClient112 {
             String version = net.minecraftforge.fml.common.network.handshake.NetworkDispatcher.get(mc.getConnection().getNetworkManager())
                     .getModList().get("stashradar");
             return new net.minecraftforge.fml.common.versioning.ComparableVersion(version)
-                    .compareTo(new net.minecraftforge.fml.common.versioning.ComparableVersion("1.10.0")) >= 0;
+                    .compareTo(new net.minecraftforge.fml.common.versioning.ComparableVersion(needed)) >= 0;
         } catch (Throwable t) {
             return true;
         }

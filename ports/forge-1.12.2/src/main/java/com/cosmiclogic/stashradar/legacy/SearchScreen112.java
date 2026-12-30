@@ -35,6 +35,7 @@ public class SearchScreen112 extends GuiScreen {
     private static final int CLEAR_BUTTON = 5;
     private static final int HELD_BUTTON = 6;
     private static final int REFILL_BUTTON = 7;
+    private static final int STORAGE_BUTTON = 8;
 
     /** Remembered between openings. */
     private static String lastQuery = "";
@@ -113,6 +114,7 @@ public class SearchScreen112 extends GuiScreen {
         buttonList.add(refillButton);
         buttonList.add(new GuiButton(SETTINGS_BUTTON, Math.min(width - 64, left + LIST_WIDTH + 4), 32, 60, 20,
                 I18n.format("screen.stashradar.settings")));
+        buttonList.add(new GuiButton(STORAGE_BUTTON, 6, 6, 60, 20, I18n.format("screen.stashradar.storage")));
         listButton = new GuiButton(LIST_BUTTON, left, height - 42, LIST_WIDTH - 24, 20, "");
         clearButton = new GuiButton(CLEAR_BUTTON, left + LIST_WIDTH - 20, height - 42, 20, 20, "x");
         buttonList.add(listButton);
@@ -140,16 +142,12 @@ public class SearchScreen112 extends GuiScreen {
             mc.displayGuiScreen(new ConfigScreen112(this));
             return;
         }
+        if (button.id == STORAGE_BUTTON) {
+            mc.displayGuiScreen(new StockScreen112());
+            return;
+        }
         if (button.id == RANGE_BUTTON) {
-            int next = RANGES[0];
-            for (int r : RANGES) {
-                if (r > range) {
-                    next = r;
-                    break;
-                }
-            }
-            range = next;
-            lastRange = range;
+            range = nextRange();
             rangeButton.displayString = rangeLabel();
         } else if (button.id == TEXT_BUTTON) {
             searchText();
@@ -170,6 +168,28 @@ public class SearchScreen112 extends GuiScreen {
                 refillButton.displayString = I18n.format("screen.stashradar.refill.none");
             }
         }
+    }
+
+    /** The next bigger range, or the smallest after the biggest. */
+    static int nextRange() {
+        int next = RANGES[0];
+        for (int r : RANGES) {
+            if (r > range()) {
+                next = r;
+                break;
+            }
+        }
+        lastRange = next;
+        return next;
+    }
+
+    /** Puts an item on the list or takes it off (the Storage screen does this too). */
+    static void toggleBasket(String query) {
+        StashRadarLists.toggle(basket, query, 0);
+    }
+
+    static int basketSize() {
+        return basket.size();
     }
 
     /** The range picked in this screen (the keys use it too). */
@@ -201,7 +221,7 @@ public class SearchScreen112 extends GuiScreen {
         return fontRenderer.getStringWidth(s) <= max ? s : fontRenderer.trimStringToWidth(s, Math.max(0, max - fontRenderer.getStringWidth("..."))) + "...";
     }
 
-    private static boolean listed(String query) {
+    static boolean listed(String query) {
         String text = StashRadarLists.shorten(query);
         for (String entry : basket) {
             if (StashRadarLists.withoutAmount(entry).equals(text)) {

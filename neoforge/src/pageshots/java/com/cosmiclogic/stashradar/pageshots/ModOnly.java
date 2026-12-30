@@ -17,6 +17,26 @@ final class ModOnly {
     private ModOnly() {
     }
 
+    /** Opens the real Storage screen (1.11.0). */
+    static void openStorage() {
+        Minecraft.getInstance().setScreen(new com.cosmiclogic.stashradar.client.StockScreen());
+    }
+
+    /** The names on the open Storage screen. */
+    static String stored() {
+        try {
+            Field f = com.cosmiclogic.stashradar.client.StockScreen.class.getDeclaredField("rows");
+            f.setAccessible(true);
+            StringBuilder sb = new StringBuilder();
+            for (Object kind : (List<?>) f.get(Minecraft.getInstance().screen)) {
+                sb.append(kind.getClass().getField("name").get(kind)).append(' ').append(kind.getClass().getField("count").get(kind)).append(", ");
+            }
+            return sb.toString();
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return "not readable: " + e;
+        }
+    }
+
     /** Opens the real search screen (what the K key opens) with this text typed in. */
     static void openSearch(String query, int range) {
         try {

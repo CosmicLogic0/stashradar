@@ -1,6 +1,7 @@
 package com.cosmiclogic.stashradar.legacy;
 
 import com.cosmiclogic.stashradar.StashRadarRules;
+import com.cosmiclogic.stashradar.StashRadarStock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockShulkerBox;
 import net.minecraft.entity.item.EntityItem;
@@ -147,6 +148,88 @@ public final class ContainerSearch112 {
             }
         });
         return hits;
+    }
+
+    /** Everything stored within {@code range} blocks (1.11.0, "/find list"): every item, how many, in how many places, and the free slots. */
+    public static StashRadarStock stock(WorldServer world, Vec3d center, int range, List<String> containers, boolean insideItems, boolean itemFrames, boolean dropped) {
+        StashRadarStock stock = new StashRadarStock(range, System.currentTimeMillis());
+        double rangeSq = (double) range * range;
+        for (int cx = ((int) Math.floor(center.x - range)) >> 4; cx <= ((int) Math.floor(center.x + range)) >> 4; cx++) {
+            for (int cz = ((int) Math.floor(center.z - range)) >> 4; cz <= ((int) Math.floor(center.z + range)) >> 4; cz++) {
+                Chunk chunk = world.getChunkProvider().getLoadedChunk(cx, cz);
+                if (chunk == null) {
+                    continue;
+                }
+                for (Map.Entry<BlockPos, TileEntity> entry : new ArrayList<>(chunk.getTileEntityMap().entrySet())) {
+                    BlockPos pos = entry.getKey();
+                    TileEntity te = entry.getValue();
+                    if (center.squareDistanceTo(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > rangeSq || !(te instanceof IInventory) || te.isInvalid()) {
+                        continue;
+                    }
+                    Block block = world.getBlockState(pos).getBlock();
+                    if (!isSearched(blockId(block), block instanceof BlockShulkerBox, containers)) {
+                        continue;
+                    }
+                    IInventory inv = (IInventory) te;
+                    int free = 0;
+                    for (int slot = 0; slot < inv.getSizeInventory(); slot++) {
+                        ItemStack stack = inv.getStackInSlot(slot);
+                        free += stack.isEmpty() ? 1 : 0;
+                        add(stock, stack, "block " + pos.toLong(), insideItems);
+                    }
+                    stock.container(inv.getSizeInventory(), free);
+                }
+            }
+        }
+        AxisAlignedBB box = new AxisAlignedBB(center.x - range, center.y - range, center.z - range, center.x + range, center.y + range, center.z + range);
+        if (itemFrames) {
+            for (EntityItemFrame frame : world.getEntitiesWithinAABB(EntityItemFrame.class, box)) {
+                if (!frame.isDead && center.squareDistanceTo(frame.posX, frame.posY, frame.posZ) <= rangeSq) {
+                    add(stock, frame.getDisplayedItem(), "frame " + frame.getEntityId(), insideItems);
+                }
+            }
+        }
+        if (dropped) {
+            // Sorted by block, so everything lying in one block is one place.
+            List<EntityItem> items = new ArrayList<>(world.getEntitiesWithinAABB(EntityItem.class, box));
+            items.sort(Comparator.comparingLong(e -> new BlockPos(e.posX, e.posY, e.posZ).toLong()));
+            for (EntityItem e : items) {
+                if (!e.isDead && center.squareDistanceTo(e.posX, e.posY, e.posZ) <= rangeSq) {
+                    add(stock, e.getItem(), "ground " + new BlockPos(e.posX, e.posY, e.posZ).toLong(), insideItems);
+                }
+            }
+        }
+        return stock;
+    }
+
+    private static void add(StashRadarStock stock, ItemStack stack, String place, boolean insideItems) {
+        if (stack.isEmpty()) {
+            return;
+        }
+        add(stock, stack, stack.getCount(), place);
+        if (insideItems) {
+            for (ItemStack inner : contentsOf(stack)) {
+                add(stock, inner, (long) inner.getCount() * stack.getCount(), place);
+            }
+        }
+    }
+
+    private static void add(StashRadarStock stock, ItemStack stack, long count, String place) {
+        // 1.12.2 has all wool colors, planks and so on as one item: "minecraft:wool@14" is red wool.
+        String id = itemId(stack.getItem()) + (stack.getHasSubtypes() ? "@" + stack.getMetadata() : "");
+        stock.add(id, Pointed112.name(new ItemStack(stack.getItem(), 1, stack.getHasSubtypes() ? stack.getMetadata() : 0)), count, place);
+    }
+
+    /** One of an item from a list ("minecraft:wool@14"), or empty when this game doesn't know it. */
+    static ItemStack stackOf(String id) {
+        int at = id.indexOf('@');
+        Item item = Item.getByNameOrId(at < 0 ? id : id.substring(0, at));
+        return item == null ? ItemStack.EMPTY : new ItemStack(item, 1, at < 0 ? 0 : Integer.parseInt(id.substring(at + 1)));
+    }
+
+    /** What to search for to find it: the id, or the name when the id alone would find other things too. */
+    static String query(StashRadarStock.Kind kind) {
+        return kind.id.indexOf('@') < 0 ? kind.id : "name " + kind.name.replace("\"", "");
     }
 
     /** How many are left at a place found before (1.10.0); 0 = it's gone or empty, -1 = that chunk isn't loaded. */

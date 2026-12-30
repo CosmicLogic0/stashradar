@@ -161,6 +161,20 @@ final class SelfTest112 {
                 }
             }
 
+            // 1.11.0: everything stored nearby
+            problems.addAll(com.cosmiclogic.stashradar.StashRadarStock.selfTest());
+            checks += 30;
+            com.cosmiclogic.stashradar.StashRadarStock stock = ContainerSearch112.stock(world, from, 8, defaults, true, true, true);
+            expect(problems, "13 diamonds stored", 13, stock.get("minecraft:diamond") == null ? 0 : (int) stock.get("minecraft:diamond").count);
+            expect(problems, "in as many places as a search finds them", ContainerSearch112.search(world, from, ContainerSearch112.of(Items.DIAMOND), 8, defaults, true, true, true).size(),
+                    stock.get("minecraft:diamond") == null ? 0 : stock.get("minecraft:diamond").places);
+            expect(problems, "free slots counted", 1, stock.containers > 0 && stock.slots == stock.containers * 27 && stock.free < stock.slots ? 1 : 0);
+            List<net.minecraft.util.text.ITextComponent> lines = FindCommand112.answer(stock, com.cosmiclogic.stashradar.StashRadarStock.ask("diamond"), net.minecraft.util.text.TextFormatting.GREEN);
+            expect(problems, "the chat answer: " + lines.get(2).getUnformattedText(), 1, lines.size() == 5 && lines.get(2).getUnformattedText().startsWith(" 13 Diamond in ") ? 1 : 0);
+            com.cosmiclogic.stashradar.StashRadarStock wool = new com.cosmiclogic.stashradar.StashRadarStock(8, 0);
+            wool.add("minecraft:wool@14", Pointed112.name(ContainerSearch112.stackOf("minecraft:wool@14")), 5, "a");
+            expect(problems, "red wool is told apart: " + wool.get("minecraft:wool@14").name, 1, "name Red Wool".equals(ContainerSearch112.query(wool.get("minecraft:wool@14"))) ? 1 : 0);
+
             // 1.10.0: from one result to the next, counting a place again
             problems.addAll(com.cosmiclogic.stashradar.StashRadarRoute.selfTest());
             checks += 26;

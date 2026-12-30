@@ -17,6 +17,9 @@ You know the diamonds are *somewhere*. Twenty chests, three barrels and a wall o
 ### 📡 Search screen
 Press **K**, start typing, pick the item from the list (with icons). Enter picks the first match. Choose how far to search with the **Range** button. With an empty box it shows your **recent searches** (right-click one to remove it).
 
+### 📦 Everything stored nearby, on one screen
+Click **Storage** in the search screen and look through all your chests, barrels and shulker boxes **as if they were one big chest**: icons, amounts, how many places each item is in, and **how many slots are still free**. Filter by name, sort it, click an item to light up where it is. In chat, `/find list` does the same without the mod.
+
 ### 🧭 From one chest to the next
 `/find next` takes you to the nearest result with an **arrow and the distance above your hotbar**. Take the items out and it goes on to the next one by itself, until everything is collected. Emptied chests stop glowing.
 
@@ -78,6 +81,7 @@ Range, max range, cooldown, who can use it, which containers are searched, the d
 - `/find #logs`: search a tag (Minecraft 1.13+)
 - `/find all diamond, 64 oak planks`: search up to 9 things at once
 - `/find held`, `/find look`, `/find refill`: the item in your hand, what you look at, and what your hotbar is running low on
+- `/find list`, `/find list wood`: everything stored nearby and the free space
 - `/find next`: after a search, on to the next container; `/find stop` turns the highlight off
 - **Shift+click** in the search screen: add an item to your list
 - `/find settings`: your own colors, particles and sounds (clickable, works without the mod)

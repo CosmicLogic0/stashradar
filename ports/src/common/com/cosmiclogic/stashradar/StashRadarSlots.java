@@ -25,7 +25,7 @@ public final class StashRadarSlots {
      */
     public static List<Want> wants(String typed, Names names) {
         String t = typed.trim();
-        if (t.isEmpty() || t.equals("help") || t.equals("all") || t.equals("settings") || t.startsWith("settings ")) {
+        if (t.isEmpty() || t.equals("help") || t.equals("all") || t.equals("settings") || t.equals("list") || t.startsWith("list ") || t.startsWith("settings ")) {
             return Collections.emptyList();
         }
         List<Want> out = new ArrayList<Want>();

@@ -1,6 +1,7 @@
 package com.cosmiclogic.stashradar.search;
 
 import com.cosmiclogic.stashradar.StashRadarRules;
+import com.cosmiclogic.stashradar.StashRadarStock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
@@ -164,6 +165,67 @@ public final class ContainerSearch {
         }
         Collections.sort(hits, Comparator.comparingDouble(Hit::distance));
         return hits;
+    }
+
+    /** Everything stored within {@code range} blocks (1.11.0, "/find list"): every item, how many, in how many places, and the free slots. */
+    public static StashRadarStock stock(ServerLevel level, Vec3 center, int range, Options options) {
+        StashRadarStock stock = new StashRadarStock(range, System.currentTimeMillis());
+        double rangeSq = (double) range * range;
+        for (int cx = ((int) Math.floor(center.x - range)) >> 4; cx <= ((int) Math.floor(center.x + range)) >> 4; cx++) {
+            for (int cz = ((int) Math.floor(center.z - range)) >> 4; cz <= ((int) Math.floor(center.z + range)) >> 4; cz++) {
+                LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null) {
+                    continue;
+                }
+                for (Map.Entry<BlockPos, BlockEntity> entry : chunk.getBlockEntities().entrySet()) {
+                    BlockPos pos = entry.getKey();
+                    BlockEntity be = entry.getValue();
+                    if (center.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > rangeSq || !(be instanceof Container) || be.isRemoved()
+                            || !isSearched(Ids.block(be.getBlockState().getBlock()), be.getBlockState().getBlock() instanceof ShulkerBoxBlock, options.containers())) {
+                        continue;
+                    }
+                    Container container = (Container) be;
+                    int free = 0;
+                    for (int slot = 0; slot < container.getContainerSize(); slot++) {
+                        ItemStack stack = container.getItem(slot);
+                        free += stack.isEmpty() ? 1 : 0;
+                        add(stock, stack, "block " + pos.asLong(), options.insideItems());
+                    }
+                    stock.container(container.getContainerSize(), free);
+                }
+            }
+        }
+        AABB box = new AABB(center.x - range, center.y - range, center.z - range, center.x + range, center.y + range, center.z + range);
+        if (options.itemFrames()) {
+            for (ItemFrame frame : level.getEntitiesOfClass(ItemFrame.class, box)) {
+                if (frame.isAlive() && center.distanceToSqr(frame.position()) <= rangeSq) {
+                    add(stock, frame.getItem(), "frame " + frame.getId(), options.insideItems());
+                }
+            }
+        }
+        if (options.dropped()) {
+            // Sorted by block, so everything lying in one block is one place.
+            List<ItemEntity> dropped = new ArrayList<>(level.getEntitiesOfClass(ItemEntity.class, box));
+            dropped.sort(Comparator.comparingLong(e -> e.blockPosition().asLong()));
+            for (ItemEntity item : dropped) {
+                if (item.isAlive() && center.distanceToSqr(item.position()) <= rangeSq) {
+                    add(stock, item.getItem(), "ground " + item.blockPosition().asLong(), options.insideItems());
+                }
+            }
+        }
+        return stock;
+    }
+
+    private static void add(StashRadarStock stock, ItemStack stack, String place, boolean insideItems) {
+        if (stack.isEmpty()) {
+            return;
+        }
+        stock.add(Ids.item(stack.getItem()), new ItemStack(stack.getItem()).getHoverName().getString(), stack.getCount(), place);
+        if (insideItems) {
+            for (ItemStack inner : contentsOf(stack)) {
+                stock.add(Ids.item(inner.getItem()), new ItemStack(inner.getItem()).getHoverName().getString(), (long) inner.getCount() * stack.getCount(), place);
+            }
+        }
     }
 
     /** How many are left at a place found before (1.10.0); 0 = it's gone or empty, -1 = that chunk isn't loaded. */

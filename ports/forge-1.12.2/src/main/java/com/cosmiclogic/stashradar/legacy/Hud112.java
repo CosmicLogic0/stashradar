@@ -40,6 +40,10 @@ final class Hud112 {
             current = null;
             return true;
         }
+        if (key.startsWith(com.cosmiclogic.stashradar.StashRadarStock.DATA, Settings112.HUD_KEY.length())) {   // 1.11.0: for the Storage screen
+            StockScreen112.accept(key.substring(Settings112.HUD_KEY.length()));
+            return true;
+        }
         try {
             String[] parts = key.split("\\|", -1);
             Result r = new Result();
