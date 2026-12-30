@@ -433,6 +433,7 @@ final class ClientTest112 {
                 sp.getServerWorld().setBlockToAir(pos);
             });
         }
+        check("the server said it has Stash Radar " + Tags.VERSION + " (" + StashRadarClient112.serverVersion + ")", Tags.VERSION.equals(StashRadarClient112.serverVersion));
         if (failures.isEmpty()) {
             StashRadar.LOG.info("Stash Radar client test PASSED ({} checks)", checks);
         } else {

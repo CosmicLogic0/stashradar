@@ -25,7 +25,11 @@ minecraft {
     mcpMappingChannel.set('stable')
     mcpMappingVersion.set('39')
     username.set('Developer')
+    injectedTags.put('VERSION', project.mod_version.toString())
 }
+
+// The version in @Mod comes from gradle.properties, so the two can't differ.
+tasks.named('injectTags').configure { outputClassName.set('com.cosmiclogic.stashradar.legacy.Tags') }
 
 // LogicLib (read-only dependency): CI downloads the tested jar from LogicLib's dist branch into ../../libs.
 dependencies {
