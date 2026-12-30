@@ -271,9 +271,8 @@ public class ConfigScreen112 extends GuiScreen {
         } else if (b.id < PAGES.get(page).size()) {
             Row row = PAGES.get(page).get(b.id);
             if (row.store == Store.THEME) {
-                int now = work.theme >= 0 ? work.theme : matchingTheme(work);
-                work.theme = (now + 1) % StashRadarSettings.THEMES.size();
-                applyTheme(work, StashRadarSettings.THEMES.get(work.theme));
+                pressTheme();
+                return;
             } else if (row.store == Store.CONTROLS) {
                 mc.displayGuiScreen(new net.minecraft.client.gui.GuiControls(this, mc.gameSettings));
                 return;
@@ -319,6 +318,15 @@ public class ConfigScreen112 extends GuiScreen {
         w.client.put("hudTextColor", t.hudText);
         w.client.put("hudAccentColor", t.hudAccent);
         w.client.put("hudBackgroundColor", t.hudBackground);
+    }
+
+    /** The next color theme. Opens the page again without capture(): its color boxes still hold the old colors. */
+    void pressTheme() {
+        capture();
+        int now = work.theme >= 0 ? work.theme : matchingTheme(work);
+        work.theme = (now + 1) % StashRadarSettings.THEMES.size();
+        applyTheme(work, StashRadarSettings.THEMES.get(work.theme));
+        mc.displayGuiScreen(new ConfigScreen112(parent, work, page));
     }
 
     /** The color picker for one color; the preview follows every color tried there. Cancel brings the old value back. */

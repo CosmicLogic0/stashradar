@@ -183,8 +183,14 @@ public final class ClientTest {
             }
             case 2: {
                 // Pick a theme and some choices, then Save.
+                // The theme button is on the page with the color boxes, which must follow it.
+                for (int i = 0; i < StashRadarSettings.THEMES.size(); i++) {
+                    screen().pressTheme();
+                    if ("#E69F00".equals(screen().work.client.get("hudAccentColor"))) {
+                        break;
+                    }
+                }
                 ConfigScreen.Working w = screen().working();
-                ConfigScreen.applyTheme(w, StashRadarSettings.theme("colorblind"));
                 w.look.put("particleType", "flame");
                 w.look.put("outlineStyle", "lines");
                 w.client.put("hudEnabled", "true");

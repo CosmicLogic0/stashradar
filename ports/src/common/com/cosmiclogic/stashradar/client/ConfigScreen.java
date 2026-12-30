@@ -275,13 +275,7 @@ public class ConfigScreen extends Screen {
 
     private AbstractWidget widget(Row row, int x, int y) {
         if (row.store == Store.THEME) {
-            return SearchScreen.button(x, y, FIELD_W, 18, themeLabel(), () -> {
-                capture();
-                int now = work.themeIndex >= 0 ? work.themeIndex : matchingTheme(work);
-                work.themeIndex = (now + 1) % StashRadarSettings.THEMES.size();
-                applyTheme(work, StashRadarSettings.THEMES.get(work.themeIndex));
-                go(page);
-            }, "config.stashradar.theme.tip");
+            return SearchScreen.button(x, y, FIELD_W, 18, themeLabel(), this::pressTheme, "config.stashradar.theme.tip");
         }
         if (row.store == Store.CONTROLS) {
             return SearchScreen.button(x, y, FIELD_W, 18, SearchScreen.tr("config.stashradar.controls.open"), () -> {
@@ -375,6 +369,15 @@ public class ConfigScreen extends Screen {
         //#else
         return new net.minecraft.client.gui.screens.controls.ControlsScreen(parent, mc.options);
         //#endif
+    }
+
+    /** The next color theme. show(), not go(): the color boxes on this page still hold the old colors. */
+    void pressTheme() {
+        capture();
+        int now = work.themeIndex >= 0 ? work.themeIndex : matchingTheme(work);
+        work.themeIndex = (now + 1) % StashRadarSettings.THEMES.size();
+        applyTheme(work, StashRadarSettings.THEMES.get(work.themeIndex));
+        show(page);
     }
 
     /** The color picker for one color; the preview follows every color tried there. Cancel brings the old value back. */
