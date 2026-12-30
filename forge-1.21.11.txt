@@ -1,0 +1,17 @@
+FAIL build=failure server=skipped restart=skipped client=skipped settings-test=skipped creator-server=skipped client-log=skipped (1.21.11-61.2.7, LogicLib from port-results-update/0.4.0/jars/logiclib-forge-1.21.11-0.4.0.jar)
+* What went wrong:
+A problem occurred configuring root project 'stashradar-forge'.
+> Could not resolve all files for configuration ':minecraftRuntimeLibraries'.
+   > Could not find lowcodelanguage-1.21.11-61.2.7.jar (net.minecraftforge:lowcodelanguage:1.21.11-61.2.7).
+     Searched in the following locations:
+         https://maven.minecraftforge.net/net/minecraftforge/lowcodelanguage/1.21.11-61.2.7/lowcodelanguage-1.21.11-61.2.7.jar
+   > Could not find modlauncher-10.2.6.jar (net.minecraftforge:modlauncher:10.2.6).
+     Searched in the following locations:
+         https://maven.minecraftforge.net/net/minecraftforge/modlauncher/10.2.6/modlauncher-10.2.6.jar
+   > Could not find bootstrap-api-2.1.8.jar (net.minecraftforge:bootstrap-api:2.1.8).
+     Searched in the following locations:
+         https://maven.minecraftforge.net/net/minecraftforge/bootstrap-api/2.1.8/bootstrap-api-2.1.8.jar
+   > Could not find accesstransformers-8.2.17.jar (net.minecraftforge:accesstransformers:8.2.17).
+     Searched in the following locations:
+         https://maven.minecraftforge.net/net/minecraftforge/accesstransformers/8.2.17/accesstransformers-8.2.17.jar
+   > Could not find eventbus-7.0.5.jar (net.minecraftforge:eventbus:7.0.5).

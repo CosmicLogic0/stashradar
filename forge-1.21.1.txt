@@ -1,0 +1,15 @@
+FAIL build=failure server=skipped restart=skipped client=skipped settings-test=skipped creator-server=skipped client-log=skipped (1.21.1-52.1.24, LogicLib from port-results-update/0.4.0/jars/logiclib-forge-1.21.1-0.4.0.jar)
+* What went wrong:
+A problem occurred configuring root project 'stashradar-forge'.
+> Could not resolve all files for configuration ':detachedConfiguration4'.
+   > Could not find binarypatcher-1.2.0-fatjar.jar (net.minecraftforge:binarypatcher:1.2.0).
+     Searched in the following locations:
+         https://maven.minecraftforge.net/net/minecraftforge/binarypatcher/1.2.0/binarypatcher-1.2.0-fatjar.jar
+   > Could not find srgutils-0.5.6.jar (net.minecraftforge:srgutils:0.5.6).
+     Searched in the following locations:
+         https://maven.minecraftforge.net/net/minecraftforge/srgutils/0.5.6/srgutils-0.5.6.jar
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.

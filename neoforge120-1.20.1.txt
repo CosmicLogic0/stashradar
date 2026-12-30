@@ -1,0 +1,17 @@
+FAIL build=failure server=skipped restart=skipped client=skipped settings-test=skipped creator-server=skipped client-log=skipped (1.20.1-47.1.106, LogicLib from port-results-update/0.4.0/jars/logiclib-forge-1.20.1-0.4.0.jar)
+* What went wrong:
+A problem occurred configuring root project 'stashradar-forge'.
+> Could not resolve all files for configuration ':minecraftRuntimeLibraries'.
+   > Could not find bootstraplauncher-1.1.2.jar (cpw.mods:bootstraplauncher:1.1.2).
+     Searched in the following locations:
+         https://maven.minecraftforge.net/cpw/mods/bootstraplauncher/1.1.2/bootstraplauncher-1.1.2.jar
+   > Could not find securejarhandler-2.1.10.jar (cpw.mods:securejarhandler:2.1.10).
+     Searched in the following locations:
+         https://maven.minecraftforge.net/cpw/mods/securejarhandler/2.1.10/securejarhandler-2.1.10.jar
+   > Could not find eventbus-6.2.33.jar (net.minecraftforge:eventbus:6.2.33).
+     Searched in the following locations:
+         https://maven.minecraftforge.net/net/minecraftforge/eventbus/6.2.33/eventbus-6.2.33.jar
+   > Could not find coremods-5.2.4.jar (net.minecraftforge:coremods:5.2.4).
+     Searched in the following locations:
+         https://maven.minecraftforge.net/net/minecraftforge/coremods/5.2.4/coremods-5.2.4.jar
+   > Could not find mergetool-1.1.5-api.jar (net.minecraftforge:mergetool:1.1.5).

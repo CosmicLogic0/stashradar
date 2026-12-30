@@ -1,0 +1,14 @@
+FAIL build=failure server=skipped restart=skipped client=skipped settings-test=skipped creator-server=skipped client-log=skipped (1.20.1-47.4.32, LogicLib from port-results-update/0.4.0/jars/logiclib-forge-1.20.1-0.4.0.jar)
+* What went wrong:
+A problem occurred configuring root project 'stashradar-forge'.
+> Could not resolve all files for configuration ':forgeInstaller'.
+   > Could not download forge-1.20.1-47.4.32-installer.jar (net.minecraftforge:forge:1.20.1-47.4.32)
+      > Could not get resource 'https://maven.minecraftforge.net/net/minecraftforge/forge/1.20.1-47.4.32/forge-1.20.1-47.4.32-installer.jar'.
+         > Could not GET 'https://maven.minecraftforge.net/net/minecraftforge/forge/1.20.1-47.4.32/forge-1.20.1-47.4.32-installer.jar'.
+            > Read timed out
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+BUILD FAILED in 11m 57s
