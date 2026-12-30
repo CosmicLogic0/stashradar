@@ -17,6 +17,9 @@ You know the diamonds are *somewhere*. Twenty chests, three barrels and a wall o
 ### 📡 Search screen
 Press **K**, start typing, pick the item from the list (with icons). Enter picks the first match. Choose how far to search with the **Range** button. With an empty box it shows your **recent searches** (right-click one to remove it).
 
+### ⭐ Favorite searches
+Click the star next to any item or recent search to pin it. Your favorites sit on top of the empty search screen on every server: one click searches again.
+
 ### 🔤 Search by name or tag
 Not sure what it's called? `/find name sword` finds every item with "sword" in its name, **renamed items and boxes too** ("Ore Box"). `/find #logs` finds a whole group of items. Both are one click away in the search screen.
 
@@ -25,6 +28,9 @@ Every container that has the item gets a particle outline. Containers farther aw
 
 ### 🧭 "Nearest: 6 blocks north-east"
 A chat line tells you how many you have, in how many containers, and which way the nearest one is. The three nearest containers are listed with their coordinates.
+
+### 💥 Items on the ground
+Creeper blew up your storage room? Dropped items nearby are found and outlined too, and the answer says "3 containers and 1 spot on the ground".
 
 ### 📦 Looks inside shulker boxes, item frames and your ender chest
 Shulker boxes **and** shulker box items stored in chests count too (plus bundles). Items shown in **item frames** are found as well, and the answer tells you how many are in your **ender chest**. Copper chests (Minecraft 1.21.9+) are searched too.
@@ -35,14 +41,14 @@ The server reads what's really inside the containers. Your game never sends a li
 ### 🌍 Players without the mod can use it too
 On a server with Stash Radar, anyone can type `/find diamond`, even with a vanilla client. Tab-complete suggests item names and tags. `/find help` explains everything in the game. If you join a server **without** Stash Radar, the search screen tells you so.
 
-### 🎨 Make it yours (new in 1.2.0)
+### 🎨 Make it yours
 Every player picks their **own look**: outline, glow and chat colors (any hex code like `#FF8800`, or a theme, including a **color-blind safe** one), the **particle** (dust, end rod, flame, soul flame, happy villager, crit, glow, spark), its **size** and **spacing**, how long the highlight stays, or **thin lines** instead, or no outline at all. Turn on a **sound** with your own volume. All of it works without the mod too: `/find settings` shows a clickable menu in chat.
 
 ### 📊 Results HUD
-Turn on a small panel that shows what you found, how many, the nearest one's distance and direction, and the time left. Pick the corner, offset, size, background and see-through level, which lines show, or a compact one-line mode.
+Turn on a small panel that shows what you found, how many, the nearest one's distance and direction, and the time left. Pick the corner, offset, size, background and see-through level, which lines show, or a compact one-line mode. It also works on Paper servers with **Stash Radar Plugin 1.5.0** or newer, and your own colors and particles come along.
 
 ### 🖥️ Settings screen with a live preview
-Mods → Stash Radar → Config (on Fabric: Mod Menu), or **Settings** in the search screen. Change anything and see it right away in the preview: the outline, the glow, the chat answer and the HUD. **Reset to defaults** puts everything back.
+Mods → Stash Radar → Config (on Fabric: Mod Menu), or **Settings** in the search screen. Change anything and see it right away in the preview: the outline, the glow, the chat answer and the HUD. Every color has a **...** button that opens a color picker with sliders and Minecraft's 16 dye colors. **Reset to defaults** puts everything back.
 
 ### ⚙️ You decide the rules
 Range, max range, cooldown, who can use it, which containers are searched, the default look for everyone, how often outlines are redrawn, the particle limit, the longest highlight players may pick, and whether players may pick their own look at all: all in `config/stashradar.json`, or in the settings screen for single-player and LAN worlds. A bad value never breaks anything: that one setting goes back to its default and the log says why. It only searches chunks that are already loaded, so it never slows the server down by loading the world.
