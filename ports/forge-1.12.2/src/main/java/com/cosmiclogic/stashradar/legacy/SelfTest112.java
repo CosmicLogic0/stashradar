@@ -161,6 +161,23 @@ final class SelfTest112 {
                 }
             }
 
+            // 1.10.0: from one result to the next, counting a place again
+            problems.addAll(com.cosmiclogic.stashradar.StashRadarRoute.selfTest());
+            checks += 26;
+            java.util.function.Predicate<ItemStack> gems = ContainerSearch112.of(Items.DIAMOND);
+            java.util.function.Predicate<ItemStack> nuggets = ContainerSearch112.of(Items.GOLD_NUGGET);
+            expect(problems, "diamonds still in the chest", 7, ContainerSearch112.countAt(world, new BlockPos(x, y, z), "minecraft:chest", gems, true));
+            expect(problems, "no diamonds where no chest is", 0, ContainerSearch112.countAt(world, new BlockPos(x, y + 1, z), "minecraft:chest", gems, true));
+            expect(problems, "a chunk that isn't loaded", -1, ContainerSearch112.countAt(world, new BlockPos(20_000_000, y, z), "minecraft:chest", gems, true));
+            EntityItem pile = drop(world, x + 0.3, y + 0.2, z - 2.5, new ItemStack(Items.GOLD_NUGGET, 5));
+            expect(problems, "the pile on the ground", 5, ContainerSearch112.countAt(world, new BlockPos(x, y, z - 3), StashRadarRules.GROUND, nuggets, true));
+            pile.setDead();
+            expect(problems, "picked up", 0, ContainerSearch112.countAt(world, new BlockPos(x, y, z - 3), StashRadarRules.GROUND, nuggets, true));
+            net.minecraftforge.fml.common.ModContainer mod = net.minecraftforge.fml.common.Loader.instance().getIndexedModList().get("stashradar");
+            checks++;
+            expect(problems, "the version is the same everywhere (" + mod.getVersion() + ", " + mod.getMetadata().version + ")", 1,
+                    mod.getVersion().equals(mod.getMetadata().version) ? 1 : 0);
+
             // 1.7.0: a whole list in one search.
             checks += 24;
             problems.addAll(com.cosmiclogic.stashradar.StashRadarLists.selfTest());

@@ -218,6 +218,8 @@ public final class StashRadarSettings {
             bool("chatResults", true),
             bool("soundOnResults", false),
             num("soundVolume", 0, 100, 100),
+            bool("guideBar", true),
+            bool("autoNext", true),
             // 1.2.0: the owner's limits
             num("updateMillis", 250, 5000, 500),
             num("maxParticlesPerUpdate", 50, 4000, 480),
@@ -240,7 +242,9 @@ public final class StashRadarSettings {
             bool("glowThroughWalls", true),
             bool("chatResults", true),
             bool("soundOnResults", false),
-            num("soundVolume", 0, 100, 100)));
+            num("soundVolume", 0, 100, 100),
+            bool("guideBar", true),
+            bool("autoNext", true)));
 
     /** config/stashradar-client.json (only on the player's game). */
     public static final List<Setting> CLIENT = Collections.unmodifiableList(Arrays.asList(
@@ -452,6 +456,9 @@ public final class StashRadarSettings {
         public boolean chatResults;
         public boolean sound;
         public float volume;
+        /** 1.10.0, see StashRadarRoute. */
+        public boolean guideBar;
+        public boolean autoNext;
     }
 
     public static Look effective(StashRadarConfig server, Map<String, String> mine) {
@@ -471,6 +478,8 @@ public final class StashRadarSettings {
         l.chatResults = Boolean.parseBoolean(pick(p, "chatResults", String.valueOf(server.chatResults), "true"));
         l.sound = Boolean.parseBoolean(pick(p, "soundOnResults", String.valueOf(server.soundOnResults), "false"));
         l.volume = (int) Double.parseDouble(pick(p, "soundVolume", String.valueOf(server.soundVolume), "100")) / 100f;
+        l.guideBar = Boolean.parseBoolean(pick(p, "guideBar", String.valueOf(server.guideBar), "true"));
+        l.autoNext = Boolean.parseBoolean(pick(p, "autoNext", String.valueOf(server.autoNext), "true"));
         return l;
     }
 

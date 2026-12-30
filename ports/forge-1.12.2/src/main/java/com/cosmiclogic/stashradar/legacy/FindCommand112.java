@@ -39,7 +39,7 @@ public class FindCommand112 extends CommandBase {
 
     @Override
     public String getUsage(ICommandSender sender) {
-        return "/find <item> [range] | /find all <list> [range] | /find name <text> [range] | /find held | /find look | /find refill | /find help";
+        return "/find <item> [range] | /find all <list> [range] | /find name <text> [range] | /find held | /find look | /find refill | /find next | /find stop | /find help";
     }
 
     @Override
@@ -70,6 +70,14 @@ public class FindCommand112 extends CommandBase {
             } else {
                 list(getCommandSenderAsPlayer(sender), String.join(" ", Arrays.copyOfRange(args, 1, args.length)));
             }
+            return;
+        }
+        if (args[0].equalsIgnoreCase("next")) {
+            Guide112.next(getCommandSenderAsPlayer(sender));
+            return;
+        }
+        if (args[0].equalsIgnoreCase("stop")) {
+            Guide112.stop(getCommandSenderAsPlayer(sender));
             return;
         }
         if (args[0].startsWith("#")) {
@@ -133,6 +141,7 @@ public class FindCommand112 extends CommandBase {
         TextFormatting accent = Text112.accent(look.chat);
         if (hits.isEmpty()) {
             Highlighter112.stop(player);
+            Guide112.forget(player);
             Settings112.hud(player, name, 0, hits, 0);
             Settings112.sound(player, look, false);
             if (!look.chatResults) {
@@ -165,6 +174,7 @@ public class FindCommand112 extends CommandBase {
         }
         Highlighter112.show(player, shown, Math.max(1, look.seconds),
                 new Highlighter112.Plan(look, config.maxParticlesPerUpdate, config.updateMillis));
+        Guide112.remember(player, name, hits, match);
         Settings112.hud(player, name, total, hits, look.seconds);
         Settings112.sound(player, look, true);
         if (!look.chatResults) {
@@ -192,6 +202,13 @@ public class FindCommand112 extends CommandBase {
         if (ender > 0) {
             sender.sendMessage(Text112.of(" Also " + ender + " in your ender chest.", TextFormatting.LIGHT_PURPLE));
         }
+        sender.sendMessage(guideButton(hits.size()));
+    }
+
+    /** "[Take me there]" under the results (1.10.0). */
+    static ITextComponent guideButton(int places) {
+        return Text112.of(" ", TextFormatting.GRAY).appendSibling(
+                Text112.button(places == 1 ? "[Take me there]" : "[Take me from one to the next]", "/find next", TextFormatting.AQUA));
     }
 
     private static boolean mustWait(EntityPlayerMP player, StashRadarConfig config) {
@@ -295,7 +312,16 @@ public class FindCommand112 extends CommandBase {
         }
         if (places.isEmpty()) {
             Highlighter112.stop(player);
+            Guide112.forget(player);
         } else {
+            Guide112.remember(player, what, hits, stack -> {
+                for (StashRadarLists.Want want : wants) {
+                    if (match(want).test(stack)) {
+                        return true;
+                    }
+                }
+                return false;
+            });
             Highlighter112.show(player, shown, Math.max(1, look.seconds), new Highlighter112.Plan(look, config.maxParticlesPerUpdate, config.updateMillis));
         }
         Settings112.hud(player, what, total, hits, look.seconds, hud.toString());
@@ -332,6 +358,9 @@ public class FindCommand112 extends CommandBase {
                     .appendSibling(Text112.of(StashRadarRules.where(best.where) + " at " + best.x + ", " + best.y + ", " + best.z, TextFormatting.WHITE))
                     .appendSibling(Text112.of(": it has " + best.kinds() + " of them.", accent)));
         }
+        if (!places.isEmpty()) {
+            player.sendMessage(guideButton(places.size()));
+        }
     }
 
     static void help(ICommandSender sender) {
@@ -343,6 +372,8 @@ public class FindCommand112 extends CommandBase {
         line(sender, "/find held [range]", "more of the item in your hand (or what you look at)");
         line(sender, "/find look [range]", "the block, item frame or dropped item you look at");
         line(sender, "/find refill [range]", "whatever your hotbar is running low on");
+        line(sender, "/find next", "after a search: go to the next one, nearest first, with an arrow above your hotbar");
+        line(sender, "/find stop", "turn the highlight off");
         line(sender, "Search screen", "press K (needs the mod on your game; change it in Controls)");
         line(sender, "Point and search", "press K over an item in a chest, or sneak + K for the item in your hand (needs the mod)");
         sender.sendMessage(Text112.of("Range " + c.range + " by default, up to " + Math.max(1, c.maxRange) + " blocks. "
@@ -357,7 +388,7 @@ public class FindCommand112 extends CommandBase {
     @Override
     public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args, @Nullable BlockPos targetPos) {
         if (args.length == 1) {
-            List<String> out = new ArrayList<>(getListOfStringsMatchingLastWord(args, "help", "all", "held", "look", "name", "refill", "settings"));
+            List<String> out = new ArrayList<>(getListOfStringsMatchingLastWord(args, "help", "all", "held", "look", "name", "next", "refill", "settings", "stop"));
             out.addAll(getListOfStringsMatchingLastWord(args, Item.REGISTRY.getKeys()));
             return out;
         }

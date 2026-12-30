@@ -18,7 +18,7 @@ permissions:
 
 env:
   MC: "1.21.1"
-  LOGICLIB: "0.4.0"
+  LOGICLIB: "0.8.0"
 
 jobs:
   e2e:

@@ -28,6 +28,9 @@ public final class StashRadarClient112 {
     /** 1.8.0, both unbound at first. */
     static KeyBinding point;
     static KeyBinding refill;
+    /** 1.10.0, unbound at first: on to the next result. */
+    static KeyBinding next;
+    private static int seenEdits;
     private static String lastSearch;
     private static List<String> recent;
 
@@ -40,6 +43,8 @@ public final class StashRadarClient112 {
         refill = new KeyBinding("key.stashradar.refill", Keyboard.KEY_NONE, "key.categories.stashradar");
         ClientRegistry.registerKeyBinding(point);
         ClientRegistry.registerKeyBinding(refill);
+        next = new KeyBinding("key.stashradar.next", Keyboard.KEY_NONE, "key.categories.stashradar");
+        ClientRegistry.registerKeyBinding(next);
         MinecraftForge.EVENT_BUS.register(new StashRadarClient112());
         MinecraftForge.EVENT_BUS.register(new SlotGlow112());
     }
@@ -66,6 +71,10 @@ public final class StashRadarClient112 {
             pluginSynced = true;
             sync(mc, false);
         }
+        if (seenEdits != com.cosmiclogic.stashradar.StashRadar.clientEdits) {
+            seenEdits = com.cosmiclogic.stashradar.StashRadar.clientEdits;
+            sync(mc, true);   // the look was edited in the file: the server draws it
+        }
         ClientTest112.tick(mc);
         while (key.isPressed()) {
             if (mc.currentScreen == null && mc.player != null
@@ -81,6 +90,11 @@ public final class StashRadarClient112 {
         while (refill.isPressed()) {
             if (mc.currentScreen == null && mc.player != null && !findRefill(mc)) {
                 mc.displayGuiScreen(new SearchScreen112());
+            }
+        }
+        while (next.isPressed()) {
+            if (mc.currentScreen == null && mc.player != null && !findNext(mc)) {
+                mc.displayGuiScreen(new SearchScreen112());   // nothing searched yet
             }
         }
         while (repeat.isPressed()) {
@@ -105,6 +119,30 @@ public final class StashRadarClient112 {
         }
         search(mc, query(stack), SearchScreen112.range());
         return true;
+    }
+
+    /** On to the next result of the last search (1.10.0). False when there was no search, or the server's version is older. */
+    static boolean findNext(Minecraft mc) {
+        if (lastSearch == null || !serverHasNext(mc)) {
+            return false;
+        }
+        mc.player.sendChatMessage("/find next");
+        return true;
+    }
+
+    /** False on a server whose Stash Radar mod is older than 1.10.0. */
+    private static boolean serverHasNext(Minecraft mc) {
+        try {
+            if (mc.isSingleplayer() || !serverHasMod(mc)) {
+                return true;
+            }
+            String version = net.minecraftforge.fml.common.network.handshake.NetworkDispatcher.get(mc.getConnection().getNetworkManager())
+                    .getModList().get("stashradar");
+            return new net.minecraftforge.fml.common.versioning.ComparableVersion(version)
+                    .compareTo(new net.minecraftforge.fml.common.versioning.ComparableVersion("1.10.0")) >= 0;
+        } catch (Throwable t) {
+            return true;
+        }
     }
 
     /** The item's id, or its name when one id is many things (wool, planks, potions). The plugin only knows ids. */

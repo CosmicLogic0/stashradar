@@ -62,8 +62,11 @@ public final class StashRadarClient {
     public static final KeyMapping POINT = unbound("key.stashradar.point");
     public static final KeyMapping REFILL = unbound("key.stashradar.refill");
 
+    /** 1.10.0, unbound at first: on to the next result. */
+    public static final KeyMapping NEXT = unbound("key.stashradar.next");
+
     /** Every key to register in Controls. */
-    public static final KeyMapping[] KEYS = {KEY, REPEAT, POINT, REFILL};
+    public static final KeyMapping[] KEYS = {KEY, REPEAT, POINT, REFILL, NEXT};
 
     private static KeyMapping unbound(String name) {
         return new KeyMapping(name, InputConstants.UNKNOWN.getType(), InputConstants.UNKNOWN.getValue(), CATEGORY);
@@ -94,6 +97,11 @@ public final class StashRadarClient {
         while (REFILL.consumeClick()) {
             if (screen(mc) == null && mc.player != null && !findRefill(mc)) {
                 open(mc, new SearchScreen());
+            }
+        }
+        while (NEXT.consumeClick()) {
+            if (screen(mc) == null && mc.player != null && !findNext(mc)) {
+                open(mc, new SearchScreen());   // nothing searched yet
             }
         }
         while (REPEAT.consumeClick()) {
@@ -144,6 +152,15 @@ public final class StashRadarClient {
             return false;
         }
         search(mc, list, SearchScreen.range());
+        return true;
+    }
+
+    /** On to the next result of the last search (1.10.0). False when there was no search, or the server's version is older. */
+    static boolean findNext(Minecraft mc) {
+        if (lastSearch == null || !serverHasFind(mc) || !serverHasNext(mc)) {
+            return false;
+        }
+        send(mc, "find next");
         return true;
     }
 
@@ -273,6 +290,7 @@ public final class StashRadarClient {
 
     private static Object syncedConnection;
     private static int joinTicks;
+    private static int seenEdits;
 
     /** Called by the loader's client tick hook (end of tick). */
     public static void tick() {
@@ -303,6 +321,10 @@ public final class StashRadarClient {
             } else if (joinTicks > 200) {
                 syncedConnection = connection;   // a server without Stash Radar (or an older one): nothing to send
             }
+        }
+        if (seenEdits != StashRadar.clientEdits) {
+            seenEdits = StashRadar.clientEdits;
+            sync(mc, true);   // the look was edited in the file: the server draws it
         }
         ClientTest.tick(mc);
     }
@@ -367,6 +389,16 @@ public final class StashRadarClient {
         try {
             com.mojang.brigadier.tree.CommandNode<?> find = mc.getConnection() == null ? null : findCommand(mc);
             return find == null || find.getChild("settings") == null || find.getChild("all") != null;
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    /** False on a server whose Stash Radar mod is older than 1.10.0. */
+    static boolean serverHasNext(Minecraft mc) {
+        try {
+            com.mojang.brigadier.tree.CommandNode<?> find = mc.getConnection() == null ? null : findCommand(mc);
+            return find == null || find.getChild("settings") == null || find.getChild("next") != null;
         } catch (Throwable t) {
             return true;
         }

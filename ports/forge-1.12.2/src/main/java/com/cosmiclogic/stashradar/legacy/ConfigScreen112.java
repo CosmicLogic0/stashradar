@@ -160,7 +160,7 @@ public class ConfigScreen112 extends GuiScreen {
         PAGES.add(Arrays.asList(client("slotHighlight"), client("slotStyle"), client("slotColor"), client("slotSeconds"),
                 client("slotMine"), client("slotText")));
         PAGES.add(Arrays.asList(look("chatResults"), look("soundOnResults"), look("soundVolume"), client("rememberSearches"),
-                client("pointSearch"),
+                client("pointSearch"), look("guideBar"), look("autoNext"),
                 new Row(Store.CONTROLS, null)));
         PAGES.add(Arrays.asList(server("range"), server("maxRange"), server("maxHighlights"), server("searchDroppedItems"),
                 server("searchInsideItems"), server("searchItemFrames"), server("searchEnderChest")));
@@ -168,7 +168,8 @@ public class ConfigScreen112 extends GuiScreen {
                 server("maxParticlesPerUpdate"), server("maxHighlightSeconds"), server("highlightSeconds"), server("addCreatorServer")));
         PAGES.add(Arrays.asList(server("highlightColor"), server("glowColor"), server("chatColor"), server("outlineStyle"),
                 server("particleType"), server("particleSpacing")));
-        PAGES.add(Arrays.asList(server("chatResults"), server("soundOnResults"), server("soundVolume"), server("permissionLevel"), server("cooldownSeconds")));
+        PAGES.add(Arrays.asList(server("chatResults"), server("soundOnResults"), server("soundVolume"), server("permissionLevel"), server("cooldownSeconds"),
+                server("guideBar"), server("autoNext")));
     }
 
     private static Row look(String k) {

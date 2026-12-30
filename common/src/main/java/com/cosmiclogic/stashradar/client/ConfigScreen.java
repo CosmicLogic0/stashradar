@@ -194,7 +194,7 @@ public class ConfigScreen extends Screen {
         PAGES.add(rows(client("slotHighlight"), client("slotStyle"), client("slotColor"), client("slotSeconds"),
                 client("slotMine"), client("slotText")));
         PAGES.add(rows(look("chatResults"), look("soundOnResults"), look("soundVolume"), client("rememberSearches"),
-                client("pointSearch"),
+                client("pointSearch"), look("guideBar"), look("autoNext"),
                 new Row(Store.CONTROLS, null)));
         PAGES.add(rows(server("range"), server("maxRange"), server("maxHighlights"), server("searchDroppedItems"),
                 server("searchInsideItems"), server("searchItemFrames"), server("searchEnderChest")));
@@ -202,7 +202,8 @@ public class ConfigScreen extends Screen {
                 server("maxParticlesPerUpdate"), server("maxHighlightSeconds"), server("highlightSeconds"), server("addCreatorServer")));
         PAGES.add(rows(server("highlightColor"), server("glowColor"), server("chatColor"), server("outlineStyle"),
                 server("particleType"), server("particleSize"), server("particleSpacing")));
-        PAGES.add(rows(server("chatResults"), server("soundOnResults"), server("soundVolume"), server("permissionLevel"), server("cooldownSeconds")));
+        PAGES.add(rows(server("chatResults"), server("soundOnResults"), server("soundVolume"), server("permissionLevel"), server("cooldownSeconds"),
+                server("guideBar"), server("autoNext")));
     }
 
     private static List<Row> rows(Row... rows) {

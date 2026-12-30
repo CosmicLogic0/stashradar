@@ -166,6 +166,28 @@ public final class ContainerSearch {
         return hits;
     }
 
+    /** How many are left at a place found before (1.10.0); 0 = it's gone or empty, -1 = that chunk isn't loaded. */
+    public static int countAt(ServerLevel level, BlockPos pos, String where, Predicate<ItemStack> match, boolean insideItems) {
+        LevelChunk chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+        if (chunk == null) {
+            return -1;
+        }
+        int total = 0;
+        if (StashRadarRules.GROUND.equals(where)) {
+            for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(1))) {
+                total += item.isAlive() && item.blockPosition().equals(pos) ? count(item.getItem(), match, insideItems, 0) : 0;
+            }
+        } else if ("item_frame".equals(where)) {
+            for (ItemFrame frame : level.getEntitiesOfClass(ItemFrame.class, new AABB(pos).inflate(1))) {
+                total += frame.isAlive() && frame.blockPosition().equals(pos) ? count(frame.getItem(), match, insideItems, 0) : 0;
+            }
+        } else {
+            BlockEntity be = chunk.getBlockEntities().get(pos);
+            total = be instanceof Container && !be.isRemoved() ? count((Container) be, match, insideItems) : 0;
+        }
+        return total;
+    }
+
     /** How many matching items are in a container that isn't a block (the player's ender chest). */
     public static int count(Container container, Predicate<ItemStack> match, boolean insideItems) {
         int total = 0;

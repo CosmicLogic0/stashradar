@@ -112,6 +112,9 @@ public final class PlayerSettings {
         Text.ok(source, Text.of("", ChatFormatting.GRAY)
                 .append(onOff(" Sound: ", "soundOnResults", look.sound, accent, mine))
                 .append(stepper("  Volume: ", "soundVolume", String.valueOf(Math.round(look.volume * 100)), 10, accent, mine)), false);
+        Text.ok(source, Text.of("", ChatFormatting.GRAY)
+                .append(onOff(" Arrow above the hotbar: ", "guideBar", look.guideBar, accent, mine))
+                .append(onOff("  Go on when empty: ", "autoNext", look.autoNext, accent, mine)), false);
         Text.ok(source, Text.of(" ", ChatFormatting.GRAY)
                 .append(Text.button("[Reset to defaults]", "/find settings reset", ChatFormatting.YELLOW)), false);
         return 1;

@@ -45,6 +45,10 @@ public final class Hud {
             return false;
         }
         caught++;
+        if (key.equals("stashradar.hud|stop")) {   // 1.10.0: nothing is lit up anymore
+            current = null;
+            return true;
+        }
         try {
             String[] parts = key.split("\\|", -1);
             Result r = new Result();

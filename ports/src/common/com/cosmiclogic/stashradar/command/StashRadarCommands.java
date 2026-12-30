@@ -42,6 +42,7 @@ import java.util.function.Predicate;
  *   <li>{@code /find all <item>, <amount> <item>, <#tag> ... [range]}: several at once (1.7.0, see ListSearch)</li>
  *   <li>{@code /find held [range]}, {@code /find look [range]}: more of what the player holds or looks at (1.8.0)</li>
  *   <li>{@code /find refill [range]}: what the hotbar is running low on, as a list search (1.8.0)</li>
+ *   <li>{@code /find next}, {@code /find stop}: from one result to the next (1.10.0, see Guide)</li>
  *   <li>{@code /find help}, {@code /stashradar help}</li>
  *   <li>{@code /find settings [reset | theme <name> | <setting> <value>]}: the player's own look (1.2.0)</li>
  *   <li>{@code /stashradar reload}: operators</li>
@@ -93,6 +94,8 @@ public final class StashRadarCommands {
                                 .executes(ctx -> findName(ctx, -1))
                                 .then(Commands.argument("range", Args.number(1, 256))
                                         .executes(ctx -> findName(ctx, Args.number(ctx, "range"))))))
+                .then(Commands.literal("next").executes(ctx -> Guide.next(ctx.getSource())))
+                .then(Commands.literal("stop").executes(ctx -> Guide.stop(ctx.getSource())))
                 .then(Commands.literal("held")
                         .executes(ctx -> findPointed(ctx.getSource(), false, -1))
                         .then(Commands.argument("range", Args.number(1, 256))
@@ -156,6 +159,8 @@ public final class StashRadarCommands {
         line(source, "/find held [range]", "more of the item in your hand (or what you look at)");
         line(source, "/find look [range]", "the block, item frame or dropped item you look at");
         line(source, "/find refill [range]", "whatever your hotbar is running low on");
+        line(source, "/find next", "after a search: go to the next one, nearest first, with an arrow above your hotbar");
+        line(source, "/find stop", "turn the highlight off");
         line(source, "/find settings", "your own colors, particles, sounds (click to change)");
         line(source, "Search screen", "press K (needs the mod on your game; change it in Controls)");
         line(source, "Point and search", "press K over an item in a chest, or sneak + K for the item in your hand (needs the mod)");
@@ -295,6 +300,7 @@ public final class StashRadarCommands {
 
         if (hits.isEmpty()) {
             Highlighter.stop(player);
+            Guide.forget(player);
             sendHud(source, player, what, 0, Collections.<ContainerSearch.Hit>emptyList(), eye, 0);
             sound(player, look, false);
             if (!look.chatResults) {
@@ -328,6 +334,7 @@ public final class StashRadarCommands {
         }
         Highlighter.Plan plan = new Highlighter.Plan(look, config.maxParticlesPerUpdate, config.updateMillis);
         Highlighter.show(player, shown, Math.max(1, look.seconds), plan);
+        Guide.remember(player, what.getString(), hits, match);
         sendHud(source, player, what, total, hits, eye, look.seconds);
         sound(player, look, true);
         if (!look.chatResults) {
@@ -353,10 +360,16 @@ public final class StashRadarCommands {
         if (hits.size() > LISTED) {
             Text.ok(source, Text.of(" ...and " + (hits.size() - LISTED) + " more, all outlined.", ChatFormatting.GRAY), false);
         }
+        Text.ok(source, guideButton(hits.size()), false);
         if (ender > 0) {
             Text.ok(source, Text.of(" Also " + ender + " in your ender chest.", ChatFormatting.LIGHT_PURPLE), false);
         }
         return hits.size();
+    }
+
+    /** "[Take me there]" under the results (1.10.0). */
+    static MutableComponent guideButton(int places) {
+        return Text.of(" ", ChatFormatting.GRAY).append(Text.button(places == 1 ? "[Take me there]" : "[Take me from one to the next]", "/find next", ChatFormatting.AQUA));
     }
 
     /** Short sound for the searching player only (off unless they or the server turn it on). */
@@ -383,8 +396,12 @@ public final class StashRadarCommands {
         if (!StashRadar.players().isModded(player.connection)) {
             return;
         }
+        Text.ok(source, Text.data(hudData(what.getString(), total, hits, seconds, list)), false);
+    }
+
+    static String hudData(String what, int total, List<ContainerSearch.Hit> hits, int seconds, String list) {
         StringBuilder sb = new StringBuilder(PlayerSettings.HUD_KEY).append("v1|")
-                .append(what.getString().replace('|', '/')).append('|').append(total).append('|').append(seconds).append('|');
+                .append(what.replace('|', '/')).append('|').append(total).append('|').append(seconds).append('|');
         for (int i = 0; i < Math.min(16, hits.size()); i++) {
             ContainerSearch.Hit h = hits.get(i);
             BlockPos p = h.pos();
@@ -396,6 +413,6 @@ public final class StashRadarCommands {
         if (!list.isEmpty()) {
             sb.append('|').append(list);
         }
-        Text.ok(source, Text.data(sb.toString()), false);
+        return sb.toString();
     }
 }

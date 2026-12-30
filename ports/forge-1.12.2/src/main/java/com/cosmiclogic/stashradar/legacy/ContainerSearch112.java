@@ -149,6 +149,28 @@ public final class ContainerSearch112 {
         return hits;
     }
 
+    /** How many are left at a place found before (1.10.0); 0 = it's gone or empty, -1 = that chunk isn't loaded. */
+    public static int countAt(WorldServer world, BlockPos pos, String where, Predicate<ItemStack> match, boolean insideItems) {
+        Chunk chunk = world.getChunkProvider().getLoadedChunk(pos.getX() >> 4, pos.getZ() >> 4);
+        if (chunk == null) {
+            return -1;
+        }
+        int total = 0;
+        if (StashRadarRules.GROUND.equals(where)) {
+            for (EntityItem e : world.getEntitiesWithinAABB(EntityItem.class, new AxisAlignedBB(pos).grow(1))) {
+                total += !e.isDead && new BlockPos(e.posX, e.posY, e.posZ).equals(pos) ? count(e.getItem(), match, insideItems, 0) : 0;
+            }
+        } else if ("item_frame".equals(where)) {
+            for (EntityItemFrame frame : world.getEntitiesWithinAABB(EntityItemFrame.class, new AxisAlignedBB(pos).grow(1))) {
+                total += !frame.isDead && new BlockPos(frame.posX, frame.posY, frame.posZ).equals(pos) ? count(frame.getDisplayedItem(), match, insideItems, 0) : 0;
+            }
+        } else {
+            TileEntity te = chunk.getTileEntityMap().get(pos);
+            total = te instanceof IInventory && !te.isInvalid() ? count((IInventory) te, match, insideItems) : 0;
+        }
+        return total;
+    }
+
     static String blockId(Block block) {
         return block.getRegistryName() == null ? "" : block.getRegistryName().toString();
     }

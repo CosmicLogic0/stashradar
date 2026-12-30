@@ -83,6 +83,9 @@ public final class Highlighter {
     /** The timer checks every quarter second; each highlight redraws at its own pace (updateMillis). */
     static final long TICK_MILLIS = 250;
 
+    /** Called on the server thread every tick of the timer for each player with a highlight (1.10.0, see Guide). */
+    public static volatile java.util.function.Consumer<ServerPlayer> eachTick;
+
     private static final Map<UUID, Highlight> ACTIVE = new ConcurrentHashMap<>();
     private static ScheduledExecutorService timer;
 
@@ -121,6 +124,31 @@ public final class Highlighter {
         if (h != null) {
             hideAll(player, h);
         }
+    }
+
+    /** Seconds until the player's highlight ends, 0 without one. */
+    public static int secondsLeft(ServerPlayer player) {
+        Highlight h = ACTIVE.get(player.getUUID());
+        return h == null ? 0 : (int) Math.max(0, (h.endMillis - System.currentTimeMillis() + 999) / 1000);
+    }
+
+    /** Runs on the server thread: this container stops glowing, the others stay (1.10.0). */
+    public static void remove(ServerPlayer player, BlockPos pos) {
+        Highlight h = ACTIVE.get(player.getUUID());
+        if (h == null || !h.positions.remove(pos)) {
+            return;
+        }
+        if (h.positions.isEmpty()) {
+            stop(player);
+        } else if (h.shown.remove(pos)) {
+            Glow.hide(player, h.ghosts.get(pos).id);
+        }
+    }
+
+    /** Is this container lit up for the player? (self-test) */
+    public static boolean shows(ServerPlayer player, BlockPos pos) {
+        Highlight h = ACTIVE.get(player.getUUID());
+        return h != null && h.positions.contains(pos);
     }
 
     private static void hideAll(ServerPlayer player, Highlight h) {
@@ -171,6 +199,15 @@ public final class Highlighter {
                     }
                 });
                 continue;
+            }
+            final java.util.function.Consumer<ServerPlayer> each = eachTick;
+            if (each != null) {
+                h.server.execute(() -> {
+                    ServerPlayer player = ACTIVE.get(id) == h ? h.server.getPlayerList().getPlayer(id) : null;
+                    if (player != null) {
+                        each.accept(player);
+                    }
+                });
             }
             if (now >= h.nextDraw) {
                 h.nextDraw = now + h.plan.everyMillis - TICK_MILLIS / 2;

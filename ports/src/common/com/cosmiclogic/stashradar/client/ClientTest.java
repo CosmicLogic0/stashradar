@@ -396,13 +396,51 @@ public final class ClientTest {
                     StashRadarClient.open(mc, screen);
                     SlotGlow.tick(mc);
                     check("a /find typed in chat counts", SlotGlow.wanted().size() == 1 && "Dirt".equals(SlotGlow.wanted().get(0).name));
-                    step = 6;
+                    // 1.10.0: on to the next result, and an edit of the settings file while the game runs
+                    Path file = Services.PLATFORM.getConfigDir().resolve("stashradar-client.json");
+                    String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+                    Files.write(file, text.replaceAll("\"hudOffsetX\": \\d+", "\"hudOffsetX\": 17").getBytes(StandardCharsets.UTF_8));
+                    com.cosmiclogic.stashradar.command.Guide.lastBar = "";
+                    Hud.clear();
+                    check("on to the next result", StashRadarClient.findNext(mc));
+                    step = 16;
                     wait = 0;
                 } else if (++wait > 200) {
                     fail("no slot lit up in the open chest");
                     finish(mc);
                 }
                 return;
+            case 16: {
+                String bar = com.cosmiclogic.stashradar.command.Guide.lastBar;
+                Hud.Result r = Hud.current();
+                if (r != null && !bar.isEmpty() && StashRadar.clientConfig().hudOffsetX == 17) {
+                    check("the edited settings file is used without a restart", true);
+                    check("the HUD shows the next one (" + r.total + ")", r.total == 5 && r.spots.size() == 1);
+                    check("the line above the hotbar (" + bar + ")", bar.endsWith(": 5 Diamond in Chest (last one)"));
+                    ServerPlayer sp = serverPlayer(mc);
+                    check("only that chest is lit", sp != null && Highlighter.shows(sp, chest) && Highlighter.secondsLeft(sp) > 20);
+                    empty(mc);
+                    step = 17;
+                    wait = 0;
+                } else if (++wait > 200) {
+                    fail("/find next: HUD " + (r != null) + ", line \"" + bar + "\", edited setting " + StashRadar.clientConfig().hudOffsetX);
+                    finish(mc);
+                }
+                return;
+            }
+            case 17: {
+                // The chest was emptied: it goes on by itself, and this was the last one.
+                ServerPlayer sp = serverPlayer(mc);
+                if (sp != null && Highlighter.current(sp) == null && Hud.current() == null) {
+                    check("an empty chest goes dark by itself", com.cosmiclogic.stashradar.command.Guide.route(sp).full().isEmpty());
+                    step = 6;
+                    wait = 0;
+                } else if (++wait > 200) {
+                    fail("the emptied chest is still lit");
+                    finish(mc);
+                }
+                return;
+            }
             case 6:
                 if (++wait >= 20) {
                     check("HUD drawn (" + Hud.frames + " frames)", Hud.frames > 0);
@@ -595,6 +633,17 @@ public final class ClientTest {
             Object be = level.getBlockEntity(pos);
             if (be instanceof Container) {
                 ((Container) be).setItem(0, new ItemStack(Items.DIAMOND, 5));
+            }
+        });
+    }
+
+    private static void empty(Minecraft mc) {
+        ServerPlayer sp = serverPlayer(mc);
+        final BlockPos pos = chest;
+        mc.getSingleplayerServer().execute(() -> {
+            Object be = com.cosmiclogic.stashradar.search.Players.level(sp).getBlockEntity(pos);
+            if (be instanceof Container) {
+                ((Container) be).setItem(0, ItemStack.EMPTY);
             }
         });
     }

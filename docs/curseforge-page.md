@@ -2,7 +2,7 @@
 
 **Stop opening every chest. Just ask the radar.**
 
-⚠️ Requires [LogicLib](https://www.curseforge.com/minecraft/mc-mods/logiclib) 0.4.0 or newer
+⚠️ Requires [LogicLib](https://www.curseforge.com/minecraft/mc-mods/logiclib) 0.8.0 or newer
 
 **Forge · NeoForge · Fabric · Paper plugin**
 
@@ -16,6 +16,9 @@ You know the diamonds are *somewhere*. Twenty chests, three barrels and a wall o
 
 ### 📡 Search screen
 Press **K**, start typing, pick the item from the list (with icons). Enter picks the first match. Choose how far to search with the **Range** button. With an empty box it shows your **recent searches** (right-click one to remove it).
+
+### 🧭 From one chest to the next
+`/find next` takes you to the nearest result with an **arrow and the distance above your hotbar**. Take the items out and it goes on to the next one by itself, until everything is collected. Emptied chests stop glowing.
 
 ### 💡 Lit slots in the chest
 Open a chest after a search and the slots with your item **light up**, with the count above the chest. Shulker boxes and bundles that have it inside get a frame. Searched for a list? Every item gets its own color, and the line tells you what's left to take: "Oak Planks 40 (24 to go)".
@@ -69,12 +72,13 @@ Range, max range, cooldown, who can use it, which containers are searched, the d
 - **K**: open the search screen
 - **K while pointing at an item** in an inventory or chest: find more of it
 - **Sneak + K**: find more of what you hold (or look at)
-- **Repeat last search**, **Find what I hold or point at** and **Refill my hotbar**: three more keys, not bound at first. Set them in Options → Controls → Key Binds.
+- **Repeat last search**, **Next result**, **Find what I hold or point at** and **Refill my hotbar**: four more keys, not bound at first. Set them in Options → Controls → Key Binds.
 - `/find diamond` or `/find diamond 32`: search from chat (everyone, vanilla clients too)
 - `/find name sword`: search item names
 - `/find #logs`: search a tag (Minecraft 1.13+)
 - `/find all diamond, 64 oak planks`: search up to 9 things at once
 - `/find held`, `/find look`, `/find refill`: the item in your hand, what you look at, and what your hotbar is running low on
+- `/find next`: after a search, on to the next container; `/find stop` turns the highlight off
 - **Shift+click** in the search screen: add an item to your list
 - `/find settings`: your own colors, particles and sounds (clickable, works without the mod)
 - `/find help`: all of the above, in the game
@@ -87,7 +91,7 @@ Range, max range, cooldown, who can use it, which containers are searched, the d
 - Every version is tested in a real game and on a real server before it goes up.
 - **Minecraft 1.12.2:** no item tags (Minecraft added them in 1.13), and particles have one size there.
 - **Running a Paper server?** Get **Stash Radar Plugin** here: https://www.curseforge.com/minecraft/bukkit-plugins/stash-radar
-- **Requires [LogicLib](https://www.curseforge.com/minecraft/mc-mods/logiclib) 0.4.0 or newer** (shared code for my mods). The mod won't start without it.
+- **Requires [LogicLib](https://www.curseforge.com/minecraft/mc-mods/logiclib) 0.8.0 or newer** (shared code for my mods). The mod won't start without it.
 - Install on the **server** for searching. Install on the **client** too for the search screen (K). Singleplayer: just install it.
 - Pick the file for your Minecraft version and loader on the Files tab.
 

@@ -152,6 +152,7 @@ final class ListSearch {
 
         if (places.isEmpty()) {
             Highlighter.stop(player);
+            Guide.forget(player);
         } else {
             List<BlockPos> shown = new ArrayList<>();
             for (Place p : places) {
@@ -166,6 +167,16 @@ final class ListSearch {
         for (Place p : places) {
             hits.add(new ContainerSearch.Hit(new BlockPos(p.x, p.y, p.z), p.where, p.total(), p.distance));
             ground += StashRadarRules.GROUND.equals(p.where) ? 1 : 0;
+        }
+        if (!hits.isEmpty()) {
+            Guide.remember(player, what.getString(), hits, stack -> {
+                for (Entry e : list) {
+                    if (e.match.test(stack)) {
+                        return true;
+                    }
+                }
+                return false;
+            });
         }
         StashRadarCommands.sendHud(source, player, what, total, hits, eye, look.seconds, hud.toString());
         StashRadarCommands.sound(player, look, !places.isEmpty());
@@ -195,6 +206,9 @@ final class ListSearch {
             Text.ok(source, Text.of(" Start ", accent)
                     .append(Text.of(StashRadarRules.where(best.where) + " at " + best.x + ", " + best.y + ", " + best.z, ChatFormatting.WHITE))
                     .append(Text.of(": it has " + best.kinds() + " of them.", accent)), false);
+        }
+        if (!places.isEmpty()) {
+            Text.ok(source, StashRadarCommands.guideButton(places.size()), false);
         }
         return places.size();
     }

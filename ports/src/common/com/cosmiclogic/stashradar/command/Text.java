@@ -73,6 +73,15 @@ final class Text {
         //#endif
     }
 
+    /** Straight to one player, without a command behind it (1.10.0). */
+    static void tell(net.minecraft.server.level.ServerPlayer player, Component message) {
+        //#if MC >= 1.19
+        player.sendSystemMessage(message);
+        //#else
+        player.sendMessage(message, net.minecraft.Util.NIL_UUID);
+        //#endif
+    }
+
     /** Permission level check (0 everyone ... 4 console). 1.21.11 replaced levels with permission sets. */
     static boolean op(CommandSourceStack s, int level) {
         //#if MC >= 1.21.11

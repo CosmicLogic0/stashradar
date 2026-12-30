@@ -121,6 +121,9 @@ final class Settings112 {
                 .appendSibling(onOff(" Glow: ", "glowThroughWalls", look.glowThroughWalls, accent))
                 .appendSibling(onOff("  Chat answer: ", "chatResults", look.chatResults, accent))
                 .appendSibling(onOff("  Sound: ", "soundOnResults", look.sound, accent)));
+        player.sendMessage(Text112.of("", TextFormatting.GRAY)
+                .appendSibling(onOff(" Arrow above the hotbar: ", "guideBar", look.guideBar, accent))
+                .appendSibling(onOff("  Go on when empty: ", "autoNext", look.autoNext, accent)));
         player.sendMessage(Text112.of(" ", TextFormatting.GRAY).appendSibling(Text112.button("[Reset to defaults]", "/find settings reset", TextFormatting.YELLOW)));
     }
 

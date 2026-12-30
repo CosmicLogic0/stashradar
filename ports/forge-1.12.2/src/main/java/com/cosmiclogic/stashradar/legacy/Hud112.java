@@ -36,6 +36,10 @@ final class Hud112 {
             return false;
         }
         caught++;
+        if (key.equals(Settings112.HUD_KEY + "stop")) {   // 1.10.0: nothing is lit up anymore
+            current = null;
+            return true;
+        }
         try {
             String[] parts = key.split("\\|", -1);
             Result r = new Result();

@@ -11,9 +11,9 @@ import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
  * use /find (acceptableRemoteVersions = "*"), players with it also get the search screen (key K).
  * Startup and config are the shared {@link StashRadar} class, same as every other version.
  */
-@Mod(modid = StashRadar.MOD_ID, name = StashRadar.MOD_NAME, version = "1.6.0",
+@Mod(modid = StashRadar.MOD_ID, name = StashRadar.MOD_NAME, version = "1.10.0",
         guiFactory = "com.cosmiclogic.stashradar.legacy.GuiFactory112",
-        dependencies = "required-after:logiclib@[0.4.0,)",
+        dependencies = "required-after:logiclib@[0.8.0,)",
         acceptableRemoteVersions = "*", acceptedMinecraftVersions = "[1.12.2]")
 public class StashRadar112 {
 

@@ -55,6 +55,10 @@ public class StashRadarConfig {
     public boolean soundOnResults = false;
     /** Sound volume, 0 - 100. */
     public int soundVolume = 100;
+    /** After /find next: an arrow and the distance above the hotbar (1.10.0). */
+    public boolean guideBar = true;
+    /** After /find next: go on to the next container by itself once one is empty (1.10.0). */
+    public boolean autoNext = true;
     // ---- 1.2.0: the owner's limits
     /** How often outlines are redrawn, in milliseconds (250 - 5000). */
     public int updateMillis = 500;

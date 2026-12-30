@@ -352,13 +352,61 @@ final class ClientTest112 {
                     net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.ClientChatEvent("/find dirt 16"));
                     check("a /find typed in chat counts (" + SlotGlow112.wanted() + ")", "[dirt]".equals(SlotGlow112.wanted()));
                     mc.displayGuiScreen(new ConfigScreen112(null));
-                    step = 6;
+                    // 1.10.0: on to the next result, and an edit of the settings file while the game runs
+                    try {
+                        java.nio.file.Path file = com.cosmiclogic.logiclib.platform.Services.PLATFORM.getConfigDir().resolve("stashradar-client.json");
+                        String text = new String(java.nio.file.Files.readAllBytes(file), java.nio.charset.StandardCharsets.UTF_8);
+                        java.nio.file.Files.write(file, text.replaceAll("\"hudOffsetX\": \\d+", "\"hudOffsetX\": 17").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    } catch (java.io.IOException e) {
+                        fail("can't edit the settings file: " + e);
+                    }
+                    Guide112.lastBar = "";
+                    Hud112.current = null;
+                    check("on to the next result", StashRadarClient112.findNext(mc));
+                    step = 17;
                     wait = 0;
                 } else if (++wait > 200) {
                     fail("the list lit no slots");
                     finish(mc);
                 }
                 return;
+            case 17: {
+                String bar = Guide112.lastBar;
+                Hud112.Result r = Hud112.current;
+                if (r != null && !bar.isEmpty() && StashRadar.clientConfig().hudOffsetX == 17) {
+                    check("the edited settings file is used without a restart", true);
+                    check("the HUD shows the next one (" + r.total + ")", r.total == 5 && r.spots.size() == 1);
+                    check("the line above the hotbar (" + bar + ")", bar.endsWith(": 5 Diamond in Chest (last one)"));
+                    final EntityPlayerMP sp = serverPlayer(mc);
+                    check("only that chest is lit", sp != null && Highlighter112.shows(sp, chest) && Highlighter112.secondsLeft(sp) > 20);
+                    final BlockPos pos = chest;
+                    mc.getIntegratedServer().addScheduledTask(() -> {
+                        TileEntity te = sp.getServerWorld().getTileEntity(pos);
+                        if (te instanceof IInventory) {
+                            ((IInventory) te).setInventorySlotContents(0, ItemStack.EMPTY);
+                        }
+                    });
+                    step = 18;
+                    wait = 0;
+                } else if (++wait > 200) {
+                    fail("/find next: HUD " + (r != null) + ", line \"" + bar + "\", edited setting " + StashRadar.clientConfig().hudOffsetX);
+                    finish(mc);
+                }
+                return;
+            }
+            case 18: {
+                // The chest was emptied: it goes on by itself, and this was the last one.
+                EntityPlayerMP sp = serverPlayer(mc);
+                if (sp != null && Highlighter112.current(sp) == null && Hud112.current == null) {
+                    check("an empty chest goes dark by itself", Guide112.route(sp).full().isEmpty());
+                    step = 6;
+                    wait = 0;
+                } else if (++wait > 200) {
+                    fail("the emptied chest is still lit");
+                    finish(mc);
+                }
+                return;
+            }
             case 6:
                 if (++wait >= 20) {
                     check("HUD drawn (" + Hud112.frames + ")", Hud112.frames > 0);

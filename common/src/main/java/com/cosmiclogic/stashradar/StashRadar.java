@@ -38,6 +38,7 @@ public final class StashRadar {
         config = LogicConfig.create(MOD_ID, StashRadarConfig.class, StashRadarConfig::new);
         upgradeConfig();
         checkConfig();
+        config.watch(c -> warn(config.getFile(), check(c)));   // edits of the file while the game runs (1.10.0)
         CreatorServer.request(MOD_ID, config().addCreatorServer);
         LOG.info("{} loaded on {}", MOD_NAME, Services.PLATFORM.getPlatformName());
     }
@@ -68,6 +69,7 @@ public final class StashRadar {
             warn(file, StashRadarFiles.fixTypes(file, StashRadarClientConfig.class));
             clientConfig = LogicConfig.create(MOD_ID + "-client", StashRadarClientConfig.class, StashRadarClientConfig::new);
             checkClientConfig();
+            clientConfig.watch(c -> warn(clientConfig.getFile(), check(c))).onChange(c -> clientEdits++);
         }
         return clientConfig.get();
     }
@@ -77,8 +79,18 @@ public final class StashRadar {
         clientConfig.save();
     }
 
+    /** Goes up when the client file was edited while the game runs: the new look has to reach the server (1.10.0). */
+    public static volatile int clientEdits;
+
     private static void checkClientConfig() {
-        StashRadarClientConfig c = clientConfig.get();
+        List<String> w = check(clientConfig.get());
+        if (!w.isEmpty()) {
+            warn(clientConfig.getFile(), w);
+            clientConfig.save();
+        }
+    }
+
+    private static List<String> check(StashRadarClientConfig c) {
         List<String> w = StashRadarSettings.validate(c, StashRadarSettings.CLIENT);
         if (c.look == null) {
             c.look = new java.util.LinkedHashMap<>();
@@ -87,15 +99,19 @@ public final class StashRadar {
         for (String bad : StashRadarSettings.cleanLook(c.look)) {
             w.add("look: " + bad + ", using the server default");
         }
-        if (!w.isEmpty()) {
-            warn(clientConfig.getFile(), w);
-            clientConfig.save();
-        }
+        return w;
     }
 
     /** Checks every value; a bad one is logged and replaced by its default (the file is saved with the fix). */
     private static void checkConfig() {
-        StashRadarConfig c = config.get();
+        List<String> w = check(config.get());
+        if (!w.isEmpty()) {
+            warn(config.getFile(), w);
+            config.save();
+        }
+    }
+
+    private static List<String> check(StashRadarConfig c) {
         List<String> w = StashRadarSettings.validate(c, StashRadarSettings.SERVER);
         if (c.containers == null) {
             c.containers = new StashRadarConfig().containers;
@@ -104,10 +120,7 @@ public final class StashRadar {
         if (c.maxRange < c.range) {
             w.add("range " + c.range + " is above maxRange " + c.maxRange + ", searches use at most " + c.maxRange);
         }
-        if (!w.isEmpty()) {
-            warn(config.getFile(), w);
-            config.save();
-        }
+        return w;
     }
 
     private static void warn(java.nio.file.Path file, List<String> warnings) {

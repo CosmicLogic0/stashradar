@@ -1,3 +1,24 @@
+## Stash Radar 1.10.0
+
+### New
+- **From one chest to the next:** after a search, type `/find next` (or click **[Take me there]** in the chat, or press the new key) and only the nearest result stays lit. The line above your hotbar shows the way: "↗ 14 blocks, 5 up: 12 Diamond in Chest (2 more)". Once you're there, it says "Here".
+- **Goes on by itself:** take the last item out and it sends you to the next container, until all of them are empty. Rather decide yourself? Turn off **Go on when empty** and use `/find next`.
+- **Skips what's gone:** each container is counted again before you're sent there, so you don't walk to a chest that somebody emptied in the meantime.
+- **Empty chests go dark:** after any search, a container stops glowing once you've taken everything you searched for, and the results HUD counts along.
+- `/find stop` turns the highlight off early.
+- **Two new settings**, for you and as the server's default: **Arrow to the next one** and **Go on when empty** (also in `/find settings`).
+- **Next result**, a new key in Options → Controls, not bound at first.
+
+### Improved
+- `/find next` keeps the container lit for at least 30 seconds, so the light doesn't go out while you walk (servers with a lower limit keep theirs). If it does go out, `/find next` shows the same one again.
+- Changes to the settings files are picked up while the game or server runs. No restart needed.
+- Works with list searches (`/find all`) and without the mod on your game too.
+
+### Fixed
+- Minecraft 1.12.2: crash reports and server lists named an older version of the mod.
+
+This version needs **LogicLib 0.8.0 or newer**. The CurseForge app updates it for you.
+
 ## Stash Radar 1.9.0
 
 ### New

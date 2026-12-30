@@ -124,6 +124,31 @@ public final class Highlighter112 {
         return h == null ? null : h.plan;
     }
 
+    /** Seconds until the player's highlight ends, 0 without one (1.10.0). */
+    public static int secondsLeft(EntityPlayerMP player) {
+        Highlight h = ACTIVE.get(player.getUniqueID());
+        return h == null ? 0 : (int) Math.max(0, (h.endMillis - System.currentTimeMillis() + 999) / 1000);
+    }
+
+    /** This container stops glowing, the others stay (1.10.0). */
+    public static void remove(EntityPlayerMP player, BlockPos pos) {
+        Highlight h = ACTIVE.get(player.getUniqueID());
+        if (h == null || !h.positions.remove(pos)) {
+            return;
+        }
+        if (h.positions.isEmpty()) {
+            stop(player);
+        } else if (h.shown.remove(pos)) {
+            Glow112.hide(player, h.ghosts.get(pos).id);
+        }
+    }
+
+    /** Is this container lit up for the player? (self-test) */
+    public static boolean shows(EntityPlayerMP player, BlockPos pos) {
+        Highlight h = ACTIVE.get(player.getUniqueID());
+        return h != null && h.positions.contains(pos);
+    }
+
     /** Ends the player's highlight and takes the glow away. */
     public static void stop(EntityPlayerMP player) {
         Highlight h = ACTIVE.remove(player.getUniqueID());
@@ -176,6 +201,7 @@ public final class Highlighter112 {
                 h.ticks = 0;
                 draw(player, h);
             }
+            Guide112.tick(player);
         }
     }
 

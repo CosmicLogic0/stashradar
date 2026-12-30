@@ -216,6 +216,21 @@ final class SelfTest {
                     && StashRadarRules.where(StashRadarRules.GROUND).equals("on the ground")
                     && StashRadarRules.where("minecraft:chest").equals("in Chest") ? 1 : 0);
 
+            // 1.10.0: from one result to the next, counting a place again
+            problems.addAll(com.cosmiclogic.stashradar.StashRadarRoute.selfTest());
+            checks += 26;
+            expect(problems, "diamonds still in the chest", 7, ContainerSearch.countAt(level, new BlockPos(x, y, z), "minecraft:chest", diamond, true));
+            expect(problems, "no diamonds where no chest is", 0, ContainerSearch.countAt(level, new BlockPos(x, y + 1, z), "minecraft:chest", diamond, true));
+            expect(problems, "a chunk that isn't loaded", -1, ContainerSearch.countAt(level, new BlockPos(20_000_000, y, z), "minecraft:chest", diamond, true));
+            ItemEntity pile = drop(level, x + 0.3, y + 0.2, z - 2.5, new ItemStack(Items.GOLD_NUGGET, 5));
+            expect(problems, "the pile on the ground", 5, ContainerSearch.countAt(level, pile.blockPosition(), StashRadarRules.GROUND, ContainerSearch.of(Items.GOLD_NUGGET), true));
+            //#if MC >= 1.17
+            pile.discard();
+            //#else
+            pile.remove();
+            //#endif
+            expect(problems, "picked up", 0, ContainerSearch.countAt(level, new BlockPos(x, y, z - 3), StashRadarRules.GROUND, ContainerSearch.of(Items.GOLD_NUGGET), true));
+
             // 1.7.0: a whole list in one search, read by the real command.
             List<String> listProblems = com.cosmiclogic.stashradar.StashRadarLists.selfTest();
             checks += 24;
@@ -285,7 +300,7 @@ final class SelfTest {
                     Highlighter.outline(BlockPos.ZERO, 6).size() == 80 && Highlighter.outline(BlockPos.ZERO, 1).size() == 20 ? 1 : 0);
 
             // Commands parse (help, name search) for players and the console.
-            for (String cmd : new String[]{"find", "find help", "find name \"ore box\" 8", "find #minecraft:logs", "find all", "find held", "find held 8", "find look 8", "find refill", "find refill 32", "find all diamond, 64 oak planks, #logs 32", "stashradar help"}) {
+            for (String cmd : new String[]{"find", "find help", "find name \"ore box\" 8", "find #minecraft:logs", "find all", "find next", "find stop", "find held", "find held 8", "find look 8", "find refill", "find refill 32", "find all diamond, 64 oak planks, #logs 32", "stashradar help"}) {
                 checks++;
                 expect(problems, "/" + cmd + " parses", 1, parses(server, cmd) ? 1 : 0);
             }

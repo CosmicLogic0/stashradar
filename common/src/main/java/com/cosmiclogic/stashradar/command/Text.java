@@ -73,6 +73,15 @@ final class Text {
 
     }
 
+    /** Straight to one player, without a command behind it (1.10.0). */
+    static void tell(net.minecraft.server.level.ServerPlayer player, Component message) {
+
+        player.sendSystemMessage(message);
+
+
+
+    }
+
     /** Permission level check (0 everyone ... 4 console). 1.21.11 replaced levels with permission sets. */
     static boolean op(CommandSourceStack s, int level) {
 
