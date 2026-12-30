@@ -144,6 +144,24 @@ final class SelfTest112 {
                 }
             }
 
+            // 1.7.0: a whole list in one search.
+            checks += 20;
+            problems.addAll(com.cosmiclogic.stashradar.StashRadarLists.selfTest());
+            StashRadarConfig listConfig = new StashRadarConfig();
+            com.cosmiclogic.stashradar.StashRadarLists.Parsed parsed = FindCommand112.parse("diamond, 64 iron ingot, golden carrot, ore box 8");
+            checks++;
+            expect(problems, "list: 4 entries with range 8", 1, parsed.wants.size() == 4 && parsed.range == 8 && parsed.wants.get(1).amount == 64 ? 1 : 0);
+            checks++;
+            expect(problems, "list: names", 1, "Iron Ingot Golden Carrot \"ore box\"".equals(FindCommand112.name(parsed.wants.get(1)) + " "
+                    + FindCommand112.name(parsed.wants.get(2)) + " " + FindCommand112.name(parsed.wants.get(3))) ? 1 : 0);
+            com.cosmiclogic.stashradar.StashRadarLists.Results found = FindCommand112.search(world, from, parsed.wants, 8, listConfig);
+            checks++;
+            expect(problems, "list: 13 diamonds, 5 iron, no carrots, 1 ore box", 1, found.stored(0) == 13 && found.stored(1) == 5
+                    && found.stored(2) == 0 && found.stored(3) == 1 ? 1 : 0);
+            checks++;
+            expect(problems, "list: the chest has 3 of them and comes first", 1, found.best().size() == 3 && found.best().get(0).kinds() == 3
+                    && found.best().get(0).where.equals("minecraft:chest") ? 1 : 0);
+
             InventoryBasic enderLike = new InventoryBasic("ender", false, 27);
             enderLike.setInventorySlotContents(3, new ItemStack(Items.DIAMOND, 9));
             enderLike.setInventorySlotContents(4, shulkerItemWith(new ItemStack(Items.DIAMOND, 2)));

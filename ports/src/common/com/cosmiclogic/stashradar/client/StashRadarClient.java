@@ -197,6 +197,16 @@ public final class StashRadarClient {
         }
     }
 
+    /** False on a server whose Stash Radar mod is older than 1.7.0. Plugin servers can't be told apart: they answer themselves. */
+    static boolean serverHasLists(Minecraft mc) {
+        try {
+            com.mojang.brigadier.tree.CommandNode<?> find = mc.getConnection() == null ? null : findCommand(mc);
+            return find == null || find.getChild("settings") == null || find.getChild("all") != null;
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
     /** Called by the loader's chat hook. True = it was Stash Radar's hidden HUD data: hide it from chat. */
     public static boolean onChat(net.minecraft.network.chat.Component message) {
         if (message == null) {

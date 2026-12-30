@@ -1,6 +1,7 @@
 package com.cosmiclogic.stashradar.legacy;
 
 import com.cosmiclogic.stashradar.StashRadar;
+import com.cosmiclogic.stashradar.StashRadarLists;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiTextField;
@@ -30,6 +31,8 @@ public class SearchScreen112 extends GuiScreen {
     private static final int RANGE_BUTTON = 1;
     private static final int TEXT_BUTTON = 2;
     private static final int SETTINGS_BUTTON = 3;
+    private static final int LIST_BUTTON = 4;
+    private static final int CLEAR_BUTTON = 5;
 
     /** Remembered between openings. */
     private static String lastQuery = "";
@@ -52,6 +55,13 @@ public class SearchScreen112 extends GuiScreen {
     }
 
     private static List<Entry> allItems;
+
+    /** The list being put together with Shift+click (1.7.0). Kept until it's cleared. */
+    private static final List<String> basket = new ArrayList<>();
+    private GuiButton listButton;
+    private GuiButton clearButton;
+    /** The number typed in front of the item ("64 dia"), or 0. */
+    private int amount;
 
     private GuiTextField searchBox;
     private GuiButton rangeButton;
@@ -84,7 +94,7 @@ public class SearchScreen112 extends GuiScreen {
         range = lastRange;
         int left = (width - LIST_WIDTH) / 2;
         searchBox = new GuiTextField(0, fontRenderer, left, 32, LIST_WIDTH - 84, 20);
-        searchBox.setMaxStringLength(64);
+        searchBox.setMaxStringLength(200);
         searchBox.setText(lastQuery);
         searchBox.setFocused(true);
         buttonList.clear();
@@ -94,6 +104,10 @@ public class SearchScreen112 extends GuiScreen {
         buttonList.add(textButton);
         buttonList.add(new GuiButton(SETTINGS_BUTTON, Math.min(width - 64, left + LIST_WIDTH + 4), 32, 60, 20,
                 I18n.format("screen.stashradar.settings")));
+        listButton = new GuiButton(LIST_BUTTON, left, height - 42, LIST_WIDTH - 24, 20, "");
+        clearButton = new GuiButton(CLEAR_BUTTON, left + LIST_WIDTH - 20, height - 42, 20, 20, "x");
+        buttonList.add(listButton);
+        buttonList.add(clearButton);
         refresh();
     }
 
@@ -130,24 +144,69 @@ public class SearchScreen112 extends GuiScreen {
             rangeButton.displayString = rangeLabel();
         } else if (button.id == TEXT_BUTTON) {
             searchText();
+        } else if (button.id == LIST_BUTTON) {
+            searchList();
+        } else if (button.id == CLEAR_BUTTON) {
+            clearList();
         }
     }
 
     private void searchText() {
         String typed = searchBox.getText().trim().replace("\"", "");
         if (!typed.isEmpty()) {
-            go("name " + typed);
+            go((typedList() ? "all " : "name ") + typed);
         }
     }
 
+    // ---- the list (1.7.0) ----
+
+    /** "diamond, 64 planks" typed in the box is a list too. */
+    private boolean typedList() {
+        return amount > 0 || searchBox.getText().indexOf(',') >= 0;
+    }
+
+    private void refreshList() {
+        listButton.visible = clearButton.visible = !basket.isEmpty();
+        listButton.displayString = cut(I18n.format("screen.stashradar.list.search", basket.size(),
+                StashRadarLists.title(StashRadarLists.query(basket))), LIST_WIDTH - 34);
+    }
+
+    private String cut(String s, int max) {
+        return fontRenderer.getStringWidth(s) <= max ? s : fontRenderer.trimStringToWidth(s, Math.max(0, max - fontRenderer.getStringWidth("..."))) + "...";
+    }
+
+    private static boolean listed(String query) {
+        String text = StashRadarLists.shorten(query);
+        for (String entry : basket) {
+            if (StashRadarLists.withoutAmount(entry).equals(text)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void searchList() {
+        if (!basket.isEmpty()) {
+            go(StashRadarLists.query(basket));
+        }
+    }
+
+    private void clearList() {
+        basket.clear();
+        refreshList();
+        scroll = Math.max(0, Math.min(scroll, results.size() - visibleRows()));
+    }
+
     private void refresh() {
-        String q = searchBox.getText().trim().toLowerCase(Locale.ROOT);
+        amount = StashRadarLists.amount(searchBox.getText());
+        String q = StashRadarLists.withoutAmount(searchBox.getText().trim()).toLowerCase(Locale.ROOT);
         lastQuery = searchBox.getText();
         results.clear();
         scroll = 0;
         String typed = searchBox.getText().trim();
         textButton.visible = !typed.isEmpty() && !typed.startsWith("#");
-        textButton.displayString = I18n.format("screen.stashradar.text", typed);
+        textButton.displayString = typedList() ? I18n.format("screen.stashradar.list.typed") : I18n.format("screen.stashradar.text", typed);
+        refreshList();
         showingRecent = q.isEmpty();
         if (q.isEmpty()) {
             // Favorites first, then the recent searches that aren't pinned.
@@ -173,6 +232,9 @@ public class SearchScreen112 extends GuiScreen {
     }
 
     private static Entry recentEntry(String query) {
+        if (query.startsWith("all ")) {
+            return new Entry(new ItemStack(net.minecraft.init.Blocks.CHEST), StashRadarLists.title(query), "list", query);
+        }
         if (query.startsWith("name ")) {
             return new Entry(new ItemStack(Items.NAME_TAG), "\"" + query.substring(5) + "\"", "name", query);
         }
@@ -189,7 +251,7 @@ public class SearchScreen112 extends GuiScreen {
     }
 
     private int visibleRows() {
-        return Math.max(1, (height - listTop() - 28) / ROW_HEIGHT);
+        return Math.max(1, (height - listTop() - (basket.isEmpty() ? 28 : 56)) / ROW_HEIGHT);
     }
 
     @Override
@@ -225,12 +287,12 @@ public class SearchScreen112 extends GuiScreen {
             RenderHelper.enableGUIStandardItemLighting();
             itemRender.renderItemAndEffectIntoGUI(e.stack, left + 2, y + 1);
             RenderHelper.disableStandardItemLighting();
-            drawString(fontRenderer, e.name, left + 22, y + 6, 0xFFFFFF);
             boolean pinned = StashRadarClient112.favorites().has(e.query);
             boolean onStar = hover && mouseX >= left + LIST_WIDTH - STAR_WIDTH;
             drawString(fontRenderer, pinned ? "\u2605" : "\u2606", left + LIST_WIDTH - STAR_WIDTH + 3, y + 6, pinned || onStar ? 0xFFD75E : 0x707070);
             String id = onStar ? I18n.format(pinned ? "screen.stashradar.favorite.unpin" : "screen.stashradar.favorite.pin")
                     : showingRecent && pinned ? "" : showingRecent ? I18n.format("screen.stashradar.recent.remove") : e.id.startsWith("minecraft:") ? e.id.substring(10) : e.id;
+            drawString(fontRenderer, cut((listed(e.query) ? "+ " : "") + e.name, LIST_WIDTH - STAR_WIDTH - 30 - fontRenderer.getStringWidth(id)), left + 22, y + 6, listed(e.query) ? 0x80FF80 : 0xFFFFFF);
             drawString(fontRenderer, id, left + LIST_WIDTH - STAR_WIDTH - 2 - fontRenderer.getStringWidth(id), y + 6, 0x707070);
         }
         if (results.size() > rows) {
@@ -243,7 +305,7 @@ public class SearchScreen112 extends GuiScreen {
     protected void mouseClicked(int mouseX, int mouseY, int button) throws IOException {
         super.mouseClicked(mouseX, mouseY, button);
         searchBox.mouseClicked(mouseX, mouseY, button);
-        clickList(mouseX, mouseY, button);
+        clickList(mouseX, mouseY, button, isShiftKeyDown());
     }
 
     /** Pins or unpins a search. In the start list it moves to the other group; search results stay where they are. */
@@ -269,10 +331,32 @@ public class SearchScreen112 extends GuiScreen {
 
     /** Clicks a row's name or its star. */
     void clickRow(int row, boolean star) {
-        clickList((width - LIST_WIDTH) / 2 + (star ? LIST_WIDTH - STAR_WIDTH / 2 : 40), listTop() + row * ROW_HEIGHT + 5, 0);
+        clickList((width - LIST_WIDTH) / 2 + (star ? LIST_WIDTH - STAR_WIDTH / 2 : 40), listTop() + row * ROW_HEIGHT + 5, 0, false);
     }
 
-    private void clickList(int mouseX, int mouseY, int button) {
+    /** Types something, then Shift+clicks the row of this item. Returns the list as it is now. */
+    String shiftClick(String typed, String id) {
+        searchBox.setText(typed);
+        refresh();
+        for (int row = 0; row < results.size(); row++) {
+            if (results.get(row).query.equals(id)) {
+                scroll = row;
+                clickList((width - LIST_WIDTH) / 2 + 40, listTop() + 5, 0, true);
+                break;
+            }
+        }
+        return StashRadarLists.query(basket);
+    }
+
+    void pressList() {
+        searchList();
+    }
+
+    void pressClear() {
+        clearList();
+    }
+
+    private void clickList(int mouseX, int mouseY, int button, boolean shift) {
         int left = (width - LIST_WIDTH) / 2;
         if ((button == 0 || button == 1) && mouseX >= left && mouseX < left + LIST_WIDTH && mouseY >= listTop()) {
             int row = (mouseY - listTop()) / ROW_HEIGHT;
@@ -280,7 +364,10 @@ public class SearchScreen112 extends GuiScreen {
                 Entry e = results.get(scroll + row);
                 if (button == 0 && mouseX >= left + LIST_WIDTH - STAR_WIDTH) {
                     toggleFavorite(e.query);
-                } else if (button == 1 && showingRecent) {
+                } else if (shift || (button == 1 && !showingRecent)) {
+                    StashRadarLists.toggle(basket, e.query, amount);
+                    refreshList();
+                } else if (button == 1) {
                     if (StashRadarClient112.favorites().has(e.query)) {
                         toggleFavorite(e.query);
                     } else {
@@ -322,7 +409,7 @@ public class SearchScreen112 extends GuiScreen {
     }
 
     private void pick(Entry e) {
-        go(e.query);
+        go(amount > 0 ? "all " + amount + " " + StashRadarLists.shorten(e.query) : e.query);
     }
 
     private void go(String query) {

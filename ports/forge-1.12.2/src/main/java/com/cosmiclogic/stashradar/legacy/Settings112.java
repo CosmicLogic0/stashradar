@@ -199,6 +199,11 @@ final class Settings112 {
 
     /** HUD data for players whose game has the mod (it sent "/find settings sync"). */
     static void hud(EntityPlayerMP player, String label, int total, List<ContainerSearch112.Hit> hits, int seconds) {
+        hud(player, label, total, hits, seconds, "");
+    }
+
+    /** {@code list} is one part per entry of a list search (StashRadarLists.hud). */
+    static void hud(EntityPlayerMP player, String label, int total, List<ContainerSearch112.Hit> hits, int seconds, String list) {
         if (!StashRadar.players().isModded(player.connection)) {
             return;
         }
@@ -210,6 +215,9 @@ final class Settings112 {
                 sb.append(';');
             }
             sb.append(p.getX()).append(',').append(p.getY()).append(',').append(p.getZ()).append(',').append(hits.get(i).count);
+        }
+        if (!list.isEmpty()) {
+            sb.append('|').append(list);
         }
         player.sendMessage(new TextComponentTranslation(sb.toString()));
     }

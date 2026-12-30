@@ -20,6 +20,9 @@ Press **K**, start typing, pick the item from the list (with icons). Enter picks
 ### ⭐ Favorite searches
 Click the star next to any item or recent search to pin it. Your favorites sit on top of the empty search screen on every server: one click searches again.
 
+### 📝 Search a whole list at once
+Building something? Shift+click items in the search screen to make a list, or type `/find all diamond, 64 oak planks, #logs`. Everything lights up in one go, and you see what's **still missing**: "40 nearby, you have 10, 14 of 64 missing". Pin the list with the star to use it again.
+
 ### 🔤 Search by name or tag
 Not sure what it's called? `/find name sword` finds every item with "sword" in its name, **renamed items and boxes too** ("Ore Box"). `/find #logs` finds a whole group of items. Both are one click away in the search screen.
 
@@ -59,6 +62,8 @@ Range, max range, cooldown, who can use it, which containers are searched, the d
 - `/find diamond` or `/find diamond 32`: search from chat (everyone, vanilla clients too)
 - `/find name sword`: search item names
 - `/find #logs`: search a tag (Minecraft 1.13+)
+- `/find all diamond, 64 oak planks`: search up to 9 things at once
+- **Shift+click** in the search screen: add an item to your list
 - `/find settings`: your own colors, particles and sounds (clickable, works without the mod)
 - `/find help`: all of the above, in the game
 - `/stashradar reload`: reload the config (operators)

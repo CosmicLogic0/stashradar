@@ -2,6 +2,7 @@ package com.cosmiclogic.stashradar.legacy;
 
 import com.cosmiclogic.stashradar.StashRadar;
 import com.cosmiclogic.stashradar.StashRadarConfig;
+import com.cosmiclogic.stashradar.StashRadarLists;
 import com.cosmiclogic.stashradar.StashRadarRules;
 import com.cosmiclogic.stashradar.StashRadarSettings;
 import net.minecraft.item.ItemStack;
@@ -24,7 +25,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * {@code /find <item> [range]}, {@code /find name <text> [range]}, {@code /find help}: everyone (config
+ * {@code /find <item> [range]}, {@code /find all <list> [range]} (1.7.0), {@code /find name <text> [range]}, {@code /find help}: everyone (config
  * permissionLevel), vanilla clients included. Item tags (#logs) need 1.13+, so 1.12.2 explains that.
  */
 public class FindCommand112 extends CommandBase {
@@ -38,7 +39,7 @@ public class FindCommand112 extends CommandBase {
 
     @Override
     public String getUsage(ICommandSender sender) {
-        return "/find <item> [range] | /find name <text> [range] | /find help";
+        return "/find <item> [range] | /find all <list> [range] | /find name <text> [range] | /find help";
     }
 
     @Override
@@ -61,6 +62,14 @@ public class FindCommand112 extends CommandBase {
         }
         if (args[0].equalsIgnoreCase("settings")) {
             Settings112.run(sender, Arrays.copyOfRange(args, 1, args.length));
+            return;
+        }
+        if (args[0].equalsIgnoreCase("all")) {
+            if (args.length < 2) {
+                help(sender);
+            } else {
+                list(getCommandSenderAsPlayer(sender), String.join(" ", Arrays.copyOfRange(args, 1, args.length)));
+            }
             return;
         }
         if (args[0].startsWith("#")) {
@@ -89,12 +98,8 @@ public class FindCommand112 extends CommandBase {
         }
         int range = StashRadarRules.range(requested, config);
 
-        if (!sender.canUseCommand(2, "stashradar")) {
-            long left = COOLDOWNS.tryUse(player.getUniqueID(), System.currentTimeMillis(), Math.max(0, config.cooldownSeconds) * 1000L);
-            if (left > 0) {
-                sender.sendMessage(Text112.prefix().appendSibling(Text112.of("Wait " + ((left + 999) / 1000) + "s before searching again.", TextFormatting.GRAY)));
-                return;
-            }
+        if (mustWait(player, config)) {
+            return;
         }
         if (StashRadarRules.rangeWasLimited(requested, config)) {
             sender.sendMessage(Text112.prefix().appendSibling(Text112.of("This server searches at most " + range + " blocks, so that's what I used.", TextFormatting.GRAY)));
@@ -169,11 +174,150 @@ public class FindCommand112 extends CommandBase {
         }
     }
 
+    private static boolean mustWait(EntityPlayerMP player, StashRadarConfig config) {
+        if (player.canUseCommand(2, "stashradar")) {
+            return false;
+        }
+        long left = COOLDOWNS.tryUse(player.getUniqueID(), System.currentTimeMillis(), Math.max(0, config.cooldownSeconds) * 1000L);
+        if (left > 0) {
+            player.sendMessage(Text112.prefix().appendSibling(Text112.of("Wait " + ((left + 999) / 1000) + "s before searching again.", TextFormatting.GRAY)));
+        }
+        return left > 0;
+    }
+
+    // ---- /find all diamond, 64 planks, ore box 32 (1.7.0) ----
+
+    static StashRadarLists.Parsed parse(String typed) {
+        return StashRadarLists.parse(typed, words -> item(words) != null);
+    }
+
+    @Nullable
+    private static Item item(String words) {
+        String id = words.trim().toLowerCase(java.util.Locale.ROOT).replace(' ', '_');
+        Item item = id.matches("[a-z0-9_.:/-]+") ? Item.getByNameOrId(id) : null;
+        return item == net.minecraft.init.Items.AIR || id.matches("\\d+") ? null : item;
+    }
+
+    static Predicate<ItemStack> match(StashRadarLists.Want want) {
+        Item item = item(want.text);
+        return item != null ? ContainerSearch112.of(item) : ContainerSearch112.named(want.text);
+    }
+
+    static String name(StashRadarLists.Want want) {
+        Item item = item(want.text);
+        return item != null ? Text112.itemName(item) : "\"" + want.text + "\"";
+    }
+
+    static StashRadarLists.Results search(net.minecraft.world.WorldServer world, Vec3d eye, List<StashRadarLists.Want> wants, int range, StashRadarConfig config) {
+        StashRadarLists.Results results = new StashRadarLists.Results(wants.size());
+        for (int i = 0; i < wants.size(); i++) {
+            for (ContainerSearch112.Hit hit : ContainerSearch112.search(world, eye, match(wants.get(i)), range,
+                    config.containers, config.searchInsideItems, config.searchItemFrames, config.searchDroppedItems)) {
+                results.add(i, hit.pos.getX(), hit.pos.getY(), hit.pos.getZ(), hit.blockId, hit.count, hit.distance);
+            }
+        }
+        return results;
+    }
+
+    private static void list(EntityPlayerMP player, String typed) {
+        StashRadarConfig config = StashRadar.config();
+        StashRadarLists.Parsed parsed = parse(typed);
+        List<StashRadarLists.Want> wants = parsed.wants;
+        for (StashRadarLists.Want want : wants) {
+            if (want.text.startsWith("#")) {
+                player.sendMessage(Text112.prefix().appendSibling(Text112.of("Item tags need Minecraft 1.13 or newer. Try /find name <text>.", TextFormatting.GRAY)));
+                return;
+            }
+        }
+        if (wants.isEmpty()) {
+            help(player);
+            return;
+        }
+        if (mustWait(player, config)) {
+            return;
+        }
+        int range = StashRadarRules.range(parsed.range, config);
+        StashRadarSettings.Look look = StashRadarSettings.effective(config, StashRadar.players().get(player.getUniqueID()));
+        TextFormatting accent = Text112.accent(look.chat);
+        if (StashRadarRules.rangeWasLimited(parsed.range, config)) {
+            player.sendMessage(Text112.prefix(accent).appendSibling(Text112.of("This server searches at most " + range + " blocks, so that's what I used.", TextFormatting.GRAY)));
+        }
+        if (parsed.tooMany) {
+            player.sendMessage(Text112.prefix(accent).appendSibling(Text112.of("A list can have " + StashRadarLists.MAX + " items, so I used the first " + StashRadarLists.MAX + ".", TextFormatting.GRAY)));
+        }
+        Vec3d eye = player.getPositionEyes(1.0f);
+        StashRadarLists.Results results = search(player.getServerWorld(), eye, wants, range, config);
+        List<StashRadarLists.Place> places = results.best();
+        int found = 0;
+        int total = 0;
+        int[] mine = new int[wants.size()];
+        StringBuilder hud = new StringBuilder();
+        for (int i = 0; i < wants.size(); i++) {
+            StashRadarLists.Want want = wants.get(i);
+            mine[i] = ContainerSearch112.count(player.inventory, match(want), config.searchInsideItems)
+                    + (config.searchEnderChest ? ContainerSearch112.count(player.getInventoryEnderChest(), match(want), config.searchInsideItems) : 0);
+            int stored = results.stored(i);
+            total += stored;
+            found += StashRadarLists.enough(want.amount, stored, mine[i]) ? 1 : 0;
+            hud.append(i > 0 ? ";" : "").append(StashRadarLists.hud(name(want), want.amount > 0 ? stored + mine[i] : stored, want.amount));
+        }
+        String what = found + " of " + wants.size() + " items";
+        List<ContainerSearch112.Hit> hits = new ArrayList<>();
+        List<BlockPos> shown = new ArrayList<>();
+        for (StashRadarLists.Place p : places) {
+            BlockPos pos = new BlockPos(p.x, p.y, p.z);
+            hits.add(new ContainerSearch112.Hit(pos, p.where, p.total(), p.distance));
+            if (shown.size() < Math.max(1, config.maxHighlights)) {
+                shown.add(pos);
+            }
+        }
+        if (places.isEmpty()) {
+            Highlighter112.stop(player);
+        } else {
+            Highlighter112.show(player, shown, Math.max(1, look.seconds), new Highlighter112.Plan(look, config.maxParticlesPerUpdate, config.updateMillis));
+        }
+        Settings112.hud(player, what, total, hits, look.seconds, hud.toString());
+        Settings112.sound(player, look, !places.isEmpty());
+        if (!look.chatResults) {
+            return;
+        }
+        int ground = ContainerSearch112.onGround(hits);
+        ITextComponent msg = Text112.prefix(accent).appendSibling(Text112.of("Found ", accent)).appendSibling(Text112.of(what, TextFormatting.WHITE));
+        if (places.isEmpty()) {
+            msg.appendSibling(Text112.of(", nothing within " + range + " blocks.", TextFormatting.GRAY));
+        } else {
+            msg.appendSibling(Text112.of(", in ", accent)).appendSibling(Text112.of(StashRadarRules.places(places.size() - ground, ground), TextFormatting.WHITE))
+                    .appendSibling(Text112.of(".", accent));
+        }
+        player.sendMessage(msg);
+        for (int i = 0; i < wants.size(); i++) {
+            StashRadarLists.Want want = wants.get(i);
+            int stored = results.stored(i);
+            boolean ok = StashRadarLists.enough(want.amount, stored, mine[i]);
+            ITextComponent line = Text112.of(ok ? " + " : " - ", ok ? TextFormatting.GREEN : TextFormatting.RED)
+                    .appendSibling(Text112.of(name(want), TextFormatting.WHITE))
+                    .appendSibling(Text112.of(": " + StashRadarLists.status(want.amount, stored, mine[i]), TextFormatting.GRAY));
+            StashRadarLists.Place near = results.nearest(i);
+            if (near != null) {
+                line.appendSibling(Text112.of(" (nearest " + Math.round(near.distance) + " blocks "
+                        + ContainerSearch112.direction(eye, new BlockPos(near.x, near.y, near.z)) + ")", TextFormatting.DARK_GRAY));
+            }
+            player.sendMessage(line);
+        }
+        if (!places.isEmpty() && places.get(0).kinds() > 1) {
+            StashRadarLists.Place best = places.get(0);
+            player.sendMessage(Text112.of(" Start ", accent)
+                    .appendSibling(Text112.of(StashRadarRules.where(best.where) + " at " + best.x + ", " + best.y + ", " + best.z, TextFormatting.WHITE))
+                    .appendSibling(Text112.of(": it has " + best.kinds() + " of them.", accent)));
+        }
+    }
+
     static void help(ICommandSender sender) {
         StashRadarConfig c = StashRadar.config();
         sender.sendMessage(Text112.prefix().appendSibling(Text112.of("finds items in nearby chests and shulker boxes, and on the ground.", TextFormatting.GRAY)));
         line(sender, "/find <item> [range]", "e.g. /find diamond or /find diamond 32");
         line(sender, "/find name <text> [range]", "names contain the text, e.g. /find name sword or a renamed box");
+        line(sender, "/find all <list> [range]", "several at once, e.g. /find all diamond, 64 planks, ore box");
         line(sender, "Search screen", "press K (needs the mod on your game; change it in Controls)");
         sender.sendMessage(Text112.of("Range " + c.range + " by default, up to " + Math.max(1, c.maxRange) + " blocks. "
                 + (c.cooldownSeconds > 0 ? "Wait " + c.cooldownSeconds + "s between searches. " : "")
@@ -187,12 +331,15 @@ public class FindCommand112 extends CommandBase {
     @Override
     public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args, @Nullable BlockPos targetPos) {
         if (args.length == 1) {
-            List<String> out = new ArrayList<>(getListOfStringsMatchingLastWord(args, "help", "name", "settings"));
+            List<String> out = new ArrayList<>(getListOfStringsMatchingLastWord(args, "help", "all", "name", "settings"));
             out.addAll(getListOfStringsMatchingLastWord(args, Item.REGISTRY.getKeys()));
             return out;
         }
         if (args[0].equalsIgnoreCase("settings")) {
             return getListOfStringsMatchingLastWord(args, Settings112.suggestions(args));
+        }
+        if (args[0].equalsIgnoreCase("all")) {
+            return getListOfStringsMatchingLastWord(args, Item.REGISTRY.getKeys());
         }
         return Collections.emptyList();
     }

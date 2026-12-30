@@ -197,6 +197,33 @@ final class SelfTest {
                     && StashRadarRules.where(StashRadarRules.GROUND).equals("on the ground")
                     && StashRadarRules.where("minecraft:chest").equals("in Chest") ? 1 : 0);
 
+            // 1.7.0: a whole list in one search, read by the real command.
+            List<String> listProblems = com.cosmiclogic.stashradar.StashRadarLists.selfTest();
+            checks += 20;
+            problems.addAll(listProblems);
+            com.cosmiclogic.stashradar.StashRadarLists.Parsed parsed = ListSearch.parse("diamond, 64 oak log, #logs, golden carrot, ore box 8");
+            checks++;
+            expect(problems, "list: 5 entries with range 8", 1, parsed.wants.size() == 5 && parsed.range == 8 && parsed.wants.get(1).amount == 64 ? 1 : 0);
+            List<ListSearch.Entry> entries = new ArrayList<>();
+            for (com.cosmiclogic.stashradar.StashRadarLists.Want want : parsed.wants) {
+                entries.add(ListSearch.entry(server.createCommandSourceStack(), want));
+            }
+            checks++;
+            expect(problems, "list: every entry is known", 0, Collections.frequency(entries, null));
+            checks++;
+            expect(problems, "list: names", 1, "Oak Log #logs Golden Carrot \"ore box\"".equals(entries.get(1).name.getString() + " " + entries.get(2).name.getString()
+                    + " " + entries.get(3).name.getString() + " " + entries.get(4).name.getString()) ? 1 : 0);
+            com.cosmiclogic.stashradar.StashRadarLists.Results found = ListSearch.search(level, from, entries, 8, options);
+            checks++;
+            expect(problems, "list: 13 diamonds, 6 oak logs, 6 #logs, no carrots, 1 ore box", 1, found.stored(0) == 13 && found.stored(1) == 6
+                    && found.stored(2) == 6 && found.stored(3) == 0 && found.stored(4) == 1 ? 1 : 0);
+            checks++;
+            expect(problems, "list: the barrel has 3 of them and comes first", 1, found.best().size() == 3 && found.best().get(0).kinds() == 3
+                    && found.best().get(0).where.equals("minecraft:barrel") ? 1 : 0);
+            checks++;
+            expect(problems, "list: a tag that doesn't exist is refused", 1, ListSearch.entry(server.createCommandSourceStack(),
+                    new com.cosmiclogic.stashradar.StashRadarLists.Want("#no_such_tag_here", 0)) == null ? 1 : 0);
+
             SimpleContainer enderLike = new SimpleContainer(27);
             enderLike.setItem(3, new ItemStack(Items.DIAMOND, 9));
             enderLike.setItem(4, shulkerItemWith(new ItemStack(Items.DIAMOND, 2)));
@@ -231,7 +258,7 @@ final class SelfTest {
                     Highlighter.outline(BlockPos.ZERO, 6).size() == 80 && Highlighter.outline(BlockPos.ZERO, 1).size() == 20 ? 1 : 0);
 
             // Commands parse (help, name search) for players and the console.
-            for (String cmd : new String[]{"find", "find help", "find name \"ore box\" 8", "find #minecraft:logs", "stashradar help"}) {
+            for (String cmd : new String[]{"find", "find help", "find name \"ore box\" 8", "find #minecraft:logs", "find all", "find all diamond, 64 oak planks, #logs 32", "stashradar help"}) {
                 checks++;
                 expect(problems, "/" + cmd + " parses", 1, parses(server, cmd) ? 1 : 0);
             }

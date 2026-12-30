@@ -257,10 +257,45 @@ public final class ClientTest {
                     check("highlight uses my particle", plan != null && "flame".equals(plan.particle));
                     check("highlight uses lines spacing", plan != null && plan.spacing == StashRadarSettings.LINE_SPACING);
                     check("highlight glow color", plan != null && plan.glowColor == 0xFFAA00);
-                    step = 6;
+                    step = 11;
                     wait = 0;
                 } else if (++wait > 100) {
                     fail("no HUD data after the search");
+                    finish(mc);
+                }
+                return;
+            }
+            case 11:
+                // 1.7.0: put a list together with Shift+click and search it, after the server's wait between searches.
+                if (++wait == 120) {
+                    Hud.clear();
+                    SearchScreen lists = new SearchScreen();
+                    StashRadarClient.open(mc, lists);
+                    lists.pressClear();
+                    check("Shift+click puts an item on the list", "all diamond,".equals(lists.shiftClick("diamond", "minecraft:diamond")));
+                    check("the screen stays open meanwhile", StashRadarClient.screen(mc) == lists);
+                    check("an amount can be typed in front", "all diamond, 64 emerald".equals(lists.shiftClick("64 emerald", "minecraft:emerald")));
+                    lists.shiftClick("dirt", "minecraft:dirt");
+                    check("Shift+click again takes it off", "all diamond, 64 emerald".equals(lists.shiftClick("dirt", "minecraft:dirt")));
+                    lists.pressList();
+                    check("searching the list closes the screen", StashRadarClient.screen(mc) != lists);
+                    check("the list is in the recent searches", StashRadarClient.recent().contains("all diamond, 64 emerald"));
+                    StashRadarClient.forgetRecent("all diamond, 64 emerald");
+                    screen = new ConfigScreen(null);
+                    StashRadarClient.open(mc, screen);
+                    step = 12;
+                    wait = 0;
+                }
+                return;
+            case 12: {
+                Hud.Result r = Hud.current();
+                if (r != null) {
+                    check("HUD shows the list (" + r.label + " " + r.list + ")", r.label.equals("1 of 2 items") && r.spots.size() == 1
+                            && r.list.equals(java.util.Arrays.asList("Diamond x5", "Emerald 0/64")));
+                    step = 6;
+                    wait = 0;
+                } else if (++wait > 100) {
+                    fail("no HUD data after the list search");
                     finish(mc);
                 }
                 return;

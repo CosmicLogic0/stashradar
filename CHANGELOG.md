@@ -1,3 +1,17 @@
+## Stash Radar 1.7.0
+
+### New
+- **Search a whole list at once:** `/find all diamond, 64 oak planks, #logs` looks for up to 9 items, tags or names in one search. Every container with any of them lights up, and the answer has a line for each item: how many are nearby and where the nearest one is.
+- **Say how many you need:** put a number in front, like `64 oak planks`. The answer counts what's nearby, what you carry and what's in your ender chest, and tells you what's missing: "40 nearby, you have 10, 14 of 64 missing". Handy before you start building.
+- **Where to start:** if one container has several of the items, the answer names it first.
+- **Make a list in the search screen:** Shift+click items (or right-click them while you're typing a name) to put them on your list, then press **Search all**. Type `64 oak` to ask for an amount. You can also type a whole list with commas in the search box.
+- **Keep your lists:** a list shows up in your recent searches, and the star pins it like any other favorite. Shift+click a pinned list to change it.
+- **Results HUD:** after a list search it shows every item with its count, like "Oak Planks 40/64".
+
+### Improved
+- Long names in the search screen are shortened instead of running into the text next to them.
+- `/find help` explains lists. They work for players without the mod too, and on servers with Stash Radar Plugin 1.7.0 or newer.
+
 ## Stash Radar 1.6.0
 
 ### New

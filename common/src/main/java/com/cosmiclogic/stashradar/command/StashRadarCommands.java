@@ -38,6 +38,7 @@ import java.util.function.Predicate;
  * <ul>
  *   <li>{@code /find <item or #tag> [range]}: everyone (config permissionLevel), vanilla clients included</li>
  *   <li>{@code /find name <text> [range]}: items whose name contains the text (renamed boxes too)</li>
+ *   <li>{@code /find all <item>, <amount> <item>, <#tag> ... [range]}: several at once (1.7.0, see ListSearch)</li>
  *   <li>{@code /find help}, {@code /stashradar help}</li>
  *   <li>{@code /find settings [reset | theme <name> | <setting> <value>]}: the player's own look (1.2.0)</li>
  *   <li>{@code /stashradar reload}: operators</li>
@@ -89,6 +90,10 @@ public final class StashRadarCommands {
                                 .executes(ctx -> findName(ctx, -1))
                                 .then(Commands.argument("range", Args.number(1, 256))
                                         .executes(ctx -> findName(ctx, Args.number(ctx, "range"))))))
+                .then(Commands.literal("all")
+                        .executes(ctx -> help(ctx.getSource()))
+                        .then(Commands.argument("items", Args.greedy())
+                                .executes(ctx -> ListSearch.run(ctx.getSource(), Args.text(ctx, "items")))))
 
 
 
@@ -132,6 +137,7 @@ public final class StashRadarCommands {
         line(source, "/find <item> [range]", "e.g. /find diamond or /find diamond 32");
         line(source, "/find #<tag> [range]", "a group of items, e.g. /find #logs");
         line(source, "/find name <text> [range]", "names contain the text, e.g. /find name sword or a renamed box");
+        line(source, "/find all <list> [range]", "several at once, e.g. /find all diamond, 64 oak planks, #logs");
         line(source, "/find settings", "your own colors, particles, sounds (click to change)");
         line(source, "Search screen", "press K (needs the mod on your game; change it in Controls)");
         Text.ok(source, Text.of("Range " + c.range + " by default, up to " + Math.max(1, c.maxRange) + " blocks. "
@@ -192,33 +198,54 @@ public final class StashRadarCommands {
         return item != null ? Text.itemName(item).withStyle(ChatFormatting.WHITE) : Text.of(t, ChatFormatting.WHITE);
     }
 
+    /** Permission and the wait between searches; tells the player when they have to wait. */
+    static boolean maySearch(CommandSourceStack source, ServerPlayer player) {
+        StashRadarConfig config = StashRadar.config();
+        if (!Text.op(source, config.permissionLevel)) {
+            source.sendFailure(Text.prefix().append(Text.of("You aren't allowed to search on this server.", ChatFormatting.GRAY)));
+            return false;
+        }
+        if (!Text.op(source, 2)) {
+            long left = COOLDOWNS.tryUse(player.getUUID(), System.currentTimeMillis(), Math.max(0, config.cooldownSeconds) * 1000L);
+            if (left > 0) {
+                source.sendFailure(Text.prefix().append(Text.of("Wait " + ((left + 999) / 1000) + "s before searching again.", ChatFormatting.GRAY)));
+                return false;
+            }
+        }
+        return true;
+    }
+
+    static ContainerSearch.Options options(StashRadarConfig config) {
+        return new ContainerSearch.Options(config.containers, config.searchInsideItems, config.searchItemFrames, config.searchDroppedItems);
+    }
+
+    /** What the player already has: in their inventory, and in the ender chest if the server searches that. */
+    static int carried(ServerPlayer player, Predicate<ItemStack> match, StashRadarConfig config) {
+
+        int n = ContainerSearch.count(player.getInventory(), match, config.searchInsideItems);
+
+
+
+        return n + (config.searchEnderChest ? ContainerSearch.count(player.getEnderChestInventory(), match, config.searchInsideItems) : 0);
+    }
+
     private static int find(CommandSourceStack source, Predicate<ItemStack> match, MutableComponent what, int requestedRange)
             throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
         StashRadarConfig config = StashRadar.config();
-        if (!Text.op(source, config.permissionLevel)) {
-            source.sendFailure(Text.prefix().append(Text.of("You aren't allowed to search on this server.", ChatFormatting.GRAY)));
+        if (!maySearch(source, player)) {
             return 0;
         }
         int range = StashRadarRules.range(requestedRange, config);
         StashRadarSettings.Look look = StashRadarSettings.effective(config, StashRadar.players().get(player.getUUID()));
         int accent = look.chat;
 
-        if (!Text.op(source, 2)) {
-            long left = COOLDOWNS.tryUse(player.getUUID(), System.currentTimeMillis(), Math.max(0, config.cooldownSeconds) * 1000L);
-            if (left > 0) {
-                source.sendFailure(Text.prefix().append(Text.of("Wait " + ((left + 999) / 1000) + "s before searching again.", ChatFormatting.GRAY)));
-                return 0;
-            }
-        }
-
 
         Vec3 eye = player.getEyePosition();
 
 
 
-        List<ContainerSearch.Hit> hits = ContainerSearch.search(Players.level(player), eye, match, range,
-                new ContainerSearch.Options(config.containers, config.searchInsideItems, config.searchItemFrames, config.searchDroppedItems));
+        List<ContainerSearch.Hit> hits = ContainerSearch.search(Players.level(player), eye, match, range, options(config));
         int ender = config.searchEnderChest ? ContainerSearch.count(player.getEnderChestInventory(), match, config.searchInsideItems) : 0;
 
         if (StashRadarRules.rangeWasLimited(requestedRange, config)) {
@@ -292,7 +319,7 @@ public final class StashRadarCommands {
     }
 
     /** Short sound for the searching player only (off unless they or the server turn it on). */
-    private static void sound(ServerPlayer player, StashRadarSettings.Look look, boolean found) {
+    static void sound(ServerPlayer player, StashRadarSettings.Look look, boolean found) {
         if (!look.sound || look.volume <= 0f) {
             return;
         }
@@ -306,6 +333,12 @@ public final class StashRadarCommands {
     /** HUD data, only for players whose game has the mod (see PlayerSettings.sync). */
     static void sendHud(CommandSourceStack source, ServerPlayer player, MutableComponent what, int total,
                         List<ContainerSearch.Hit> hits, Vec3 eye, int seconds) {
+        sendHud(source, player, what, total, hits, eye, seconds, "");
+    }
+
+    /** {@code list} is one part per entry of a list search (StashRadarLists.hud); older games ignore it. */
+    static void sendHud(CommandSourceStack source, ServerPlayer player, MutableComponent what, int total,
+                        List<ContainerSearch.Hit> hits, Vec3 eye, int seconds, String list) {
         if (!StashRadar.players().isModded(player.connection)) {
             return;
         }
@@ -318,6 +351,9 @@ public final class StashRadarCommands {
                 sb.append(';');
             }
             sb.append(p.getX()).append(',').append(p.getY()).append(',').append(p.getZ()).append(',').append(h.count());
+        }
+        if (!list.isEmpty()) {
+            sb.append('|').append(list);
         }
         Text.ok(source, Text.data(sb.toString()), false);
     }

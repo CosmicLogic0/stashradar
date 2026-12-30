@@ -22,6 +22,8 @@ public final class Hud {
         public int total;
         public long endMillis;
         public final List<int[]> spots = new ArrayList<>();   // x, y, z, count
+        /** After a list search (1.7.0): "Diamond x12", "Oak Planks 40/64". */
+        public final List<String> list = new ArrayList<>();
     }
 
     private static volatile Result current;
@@ -55,6 +57,9 @@ public final class Hud {
                     String[] n = spot.split(",");
                     r.spots.add(new int[]{Integer.parseInt(n[0]), Integer.parseInt(n[1]), Integer.parseInt(n[2]), Integer.parseInt(n[3])});
                 }
+            }
+            if (parts.length > 6) {
+                r.list.addAll(com.cosmiclogic.stashradar.StashRadarLists.hudLines(parts[6]));
             }
             current = r;
         } catch (RuntimeException bad) {
@@ -109,7 +114,7 @@ public final class Hud {
             nearest = "6m NE";
         }
         String time = Math.max(0, (millisLeft + 999) / 1000) + "s";
-        if (r.total == 0) {
+        if (r.total == 0 && r.list.isEmpty()) {
             out.add(new String[]{"No " + r.label + " nearby", "accent"});
             return out;
         }
@@ -134,8 +139,11 @@ public final class Hud {
         }
         if (c.hudShowItem) {
             out.add(new String[]{r.label, "accent"});
+            for (String entry : r.list) {
+                out.add(new String[]{" " + entry, ""});   // a list search (1.7.0)
+            }
         }
-        if (c.hudShowCount) {
+        if (c.hudShowCount && r.total > 0) {
             out.add(new String[]{r.total + " in " + r.spots.size() + (r.spots.size() == 1 ? " container" : " containers"), ""});
         }
         if (c.hudShowNearest && !nearest.isEmpty()) {

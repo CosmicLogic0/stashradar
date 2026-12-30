@@ -14,6 +14,7 @@ The Paper plugin is in [stashradar-plugin](https://github.com/CosmicLogic0/stash
 ## Commands
 | Command | Who |
 |---|---|
+| `/find all <item>, <amount> <item>, <#tag> [range]` | everyone (same) |
 | `/find <item> [range]` | everyone (`permissionLevel` in the config) |
 | `/stashradar reload` | operators |
 | `/stashradar selftest` | server console only (used by CI) |
