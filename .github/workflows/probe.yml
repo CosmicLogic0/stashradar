@@ -11,6 +11,8 @@ jobs:
           J="$JAVA_HOME_25_X64/bin/javap"
           for c in net.minecraft.client.gui.components.inventory.SlotWidget net.minecraft.client.gui.components.inventory.SlotGroup; do echo "=== $c"; $J -p -c -cp client.jar $c; done
           echo "=== hovered"; $J -p -c -cp client.jar net.minecraft.client.gui.screens.inventory.AbstractContainerScreen | grep -A45 "SlotWidget getHoveredSlot()\|void updateSlotWidgets()\|void extractSlots("
+          echo "=== screen"; $J -p -c -cp client.jar net.minecraft.client.gui.screens.inventory.AbstractContainerScreen | grep -A75 "void init()\|void extractRenderState(\|void extractContents(\|void setSlotWidgets(\|setSlotWidgets.0(" | grep "invoke\|^  [a-z]\|if"
+          echo "=== base"; $J -p -c -cp client.jar net.minecraft.client.gui.screens.Screen | grep -A60 "void extractRenderState(\|void extractRenderStateWithTooltip" | grep "invoke\|^  [a-z]"
           echo "=== widget"; $J -p -cp client.jar net.minecraft.client.gui.components.AbstractWidget
           echo "=== living"; $J -p -c -cp client.jar net.minecraft.world.entity.LivingEntity | grep -A95 "protected net.minecraft.world.entity.LivingEntity(" | grep -i "random\|rot\|ldc\|mul"
           echo "=== addrandom"; $J -p -c -cp client.jar net.minecraft.world.entity.LivingEntity | grep -B12 "putfield.*yHeadRot:F"
