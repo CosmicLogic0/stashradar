@@ -78,6 +78,34 @@ public final class ClientTest {
         }
     }
 
+    /** Puts the mouse on a slot. */
+    private static void pointMouse(Minecraft mc, Object screen, net.minecraft.world.inventory.Slot slot) throws ReflectiveOperationException {
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        StashRadarClient.hoveredSlot().set(screen, slot);
+
+    }
+
+
+
+
+
+
+
+
+
     private static void check(String what, boolean ok) {
         checks++;
         if (!ok) {
@@ -311,14 +339,14 @@ public final class ClientTest {
                     StashRadarClient.open(mc, new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
                     Object inventory = StashRadarClient.screen(mc);
                     check("an inventory without a text box", !StashRadarClient.typing(inventory));
-                    java.lang.reflect.Field hovered = StashRadarClient.hoveredSlot();
                     check("nothing under the mouse: nothing happens", !StashRadarClient.pointAt(mc, inventory) && StashRadarClient.screen(mc) == inventory);
                     // a real slot of the inventory (the top left one), with a diamond in it only for this test
                     net.minecraft.world.inventory.Slot slot =
                             ((net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) inventory).getMenu().slots.get(9);
                     ItemStack was = slot.getItem();
                     slot.set(new ItemStack(Items.DIAMOND));
-                    hovered.set(inventory, slot);
+                    pointMouse(mc, inventory, slot);
+                    check("the slot under the mouse is found", StashRadarClient.slotUnderMouse(inventory) == slot);
                     StashRadar.clientConfig().pointSearch = false;
                     check("point and search can be turned off", !StashRadarClient.pointAt(mc, inventory) && StashRadarClient.screen(mc) == inventory);
                     StashRadar.clientConfig().pointSearch = true;
