@@ -144,6 +144,7 @@ jobs:
           if [ -f fabric-server.jar ]; then CMD="java -Xmx2G -jar fabric-server.jar nogui"; elif [ -f run.sh ]; then CMD="bash run.sh nogui"; else CMD="java -jar $(ls forge-*.jar | grep -v installer | head -1) nogui"; fi
           echo "start: $CMD"
           cd ..
+          set -o pipefail   # without it the result of tee counts, and a failed test passed
           TEST_COMMANDS="stashradar selftest" bash ci/server-test.sh server "LogicLib loaded on $NAME" "Stash Radar loaded on $NAME" "Stash Radar self-test PASSED" -- $CMD 2>&1 | tee server-test.log
       - name: Restart test (world reload, broken config, 1.0 config upgrade)
         id: restart
