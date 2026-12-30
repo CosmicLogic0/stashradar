@@ -100,7 +100,7 @@ public final class ClientTest {
                 StashRadarClient.open(mc, null);
                 StashRadarClient.onKeyInput();
                 check("K opens the search screen", StashRadarClient.screen(mc) instanceof SearchScreen);
-                check("Enter is the game's own Enter key", SearchScreen.isEnter(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN) && !SearchScreen.isEnter(StashRadarClient.KEY.getDefaultKey().getValue()));
+                check("Enter is the game's own Enter key", SearchScreen.isEnter(com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.enter").getValue()) && !SearchScreen.isEnter(StashRadarClient.KEY.getDefaultKey().getValue()));
                 favoriteChecks();
                 check("no plugin sync command on a server with the mod", StashRadarClient.pluginSync(mc) == null);
                 SearchScreen search = (SearchScreen) StashRadarClient.screen(mc);
