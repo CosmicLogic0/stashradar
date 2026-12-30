@@ -1,0 +1,1 @@
+PASS build+server(self-test)+restart(broken+old+bad-value config)+client+settings-test+creator-server+clean-logs (0.20.1, LogicLib from port-results-update/0.8.0/jars/logiclib-fabric-1.18.2-0.8.0.jar)
