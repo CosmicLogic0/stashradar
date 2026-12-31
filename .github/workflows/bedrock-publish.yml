@@ -1,0 +1,17 @@
+name: Publish the Bedrock add-on
+on:
+  push:
+    branches: [bedrock]
+    paths: ['.github/publish-mode.txt']
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: sha256sum -c .github/tested.sha256
+      - run: python3 .github/publish.py
+        env:
+          CF: ${{ secrets.CURSEFORGE_TOKEN }}
