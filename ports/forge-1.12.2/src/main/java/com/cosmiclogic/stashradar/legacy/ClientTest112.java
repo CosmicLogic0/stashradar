@@ -402,6 +402,9 @@ final class ClientTest112 {
                     com.cosmiclogic.stashradar.StashRadarStock.Sort was = storage.pressSort();
                     check("another order, and back again", storage.pressSort() != was && storage.pressSort() != was);
                     storage.filter("minecraft:diamond");
+                    if (SearchScreen112.listed("minecraft:diamond")) {   // still there from the list test
+                        SearchScreen112.toggleBasket("minecraft:diamond", 0);
+                    }
                     storage.clickRow(0, true);
                     check("Shift+click puts it on the list", SearchScreen112.listed("minecraft:diamond") && mc.currentScreen == storage);
                     storage.clickRow(0, true);
