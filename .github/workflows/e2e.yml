@@ -2,7 +2,7 @@
 #   e2e-vanilla:  a player WITHOUT the mod joins a NeoForge 1.21.1 server WITH it: /find, chat answers, glow
 #                 through walls (and none next to the player), help, name and tag search, range limit message.
 #   e2e-noserver: a player WITH the mod joins a server WITHOUT it: the search screen says so, settings open.
-# Results (SRTEST lines) go to branch "e2e-results".
+# Results (SRTEST lines) go to branch "e2e-results-<branch>", one for every version.
 name: End-to-end (mod missing on one side)
 
 on:
@@ -89,6 +89,6 @@ jobs:
           cd out
           echo "${GITHUB_SHA}" > COMMIT
           echo "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" > RUN
-          git init -q -b e2e-results && git config user.name ci && git config user.email ci@example.com
+          git init -q -b results && git config user.name ci && git config user.email ci@example.com
           git add -A && git commit -qm "e2e ${GITHUB_SHA}"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" e2e-results
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/e2e-results-${GITHUB_REF_NAME}"

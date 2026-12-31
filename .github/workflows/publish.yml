@@ -49,7 +49,7 @@ jobs:
           cat pr/SUMMARY
       - name: End-to-end tests passed on the same code (e2e-results)
         run: |
-          git clone -q --depth 1 -b e2e-results "https://github.com/${{ github.repository }}" e2e
+          git clone -q --depth 1 -b "e2e-results-${GITHUB_REF_NAME}" "https://github.com/${{ github.repository }}" e2e
           echo "e2e tested commit: $(cat e2e/COMMIT)  run: $(cat e2e/RUN)"
           CHANGED=$(git diff --name-only "$(cat e2e/COMMIT)" "${{ github.sha }}" -- ports/src common/src/main/resources)
           if [ -n "$CHANGED" ]; then echo "::error::Code changed since the e2e-tested commit:"; echo "$CHANGED"; exit 1; fi
