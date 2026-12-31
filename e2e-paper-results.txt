@@ -1,0 +1,9 @@
+SRTEST 0 failure(s)
+SRTEST pass no error in chat
+SRTEST pass nothing found is shown on the HUD too: 0 Barrier in 0 spots
+SRTEST pass the HUD data isn't shown in chat
+SRTEST pass the HUD got the results: 81 Diamond in 4 spots
+SRTEST pass the HUD is on screen
+SRTEST pass the plugin's answer arrives in chat
+SRTEST pass the server saved my color and particle
+PASS
