@@ -1,0 +1,1 @@
+PASS build+server(self-test)+restart(broken+old+bad-value config)+client+settings-test+creator-server+clean-logs (21.11.48, LogicLib from port-results-update/0.8.0/jars/logiclib-neoforge-1.21.11-0.8.0.jar)
