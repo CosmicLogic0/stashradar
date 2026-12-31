@@ -1,0 +1,20 @@
+SRTEST 0 failure(s)
+SRTEST pass /find #tag
+SRTEST pass /find help
+SRTEST pass /find list diamond lists the diamonds
+SRTEST pass /find list says how much is stored
+SRTEST pass /find name
+SRTEST pass /find next names the nearest one
+SRTEST pass /find stop
+SRTEST pass and nothing else
+SRTEST pass far results glow through walls (fake shulkers sent to this player)
+SRTEST pass it goes on once that one is empty
+SRTEST pass nearest containers are listed with coordinates
+SRTEST pass no glow right next to the player (chests can be opened)
+SRTEST pass range above the server's limit is explained
+SRTEST pass the HUD goes on too
+SRTEST pass the HUD is gone
+SRTEST pass the HUD shows only that one
+SRTEST pass the answer arrives in chat
+SRTEST pass the line above the hotbar shows the way
+PASS
