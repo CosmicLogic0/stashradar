@@ -1,0 +1,22 @@
+SRTEST 0 failure(s)
+SRTEST pass /find list diamond lists the diamonds
+SRTEST pass /find list says how much is stored
+SRTEST pass /find next names the nearest one
+SRTEST pass /find stop
+SRTEST pass and nothing else
+SRTEST pass it goes on once that one is empty
+SRTEST pass no error in chat
+SRTEST pass nothing found is shown on the HUD too: 0 Barrier in 0 spots
+SRTEST pass the HUD data isn't shown in chat
+SRTEST pass the HUD goes on too
+SRTEST pass the HUD got the results: 81 Diamond in 4 spots
+SRTEST pass the HUD is gone
+SRTEST pass the HUD is on screen
+SRTEST pass the HUD shows only that one
+SRTEST pass the Storage screen got the list: Cobblestone 128, Oak Log 112, Diamond 69, Andesite 64, Arrow 64, Sand 64, Spruce Log 64, Torch 64, Wheat 64, Coal 52, Melon Slice 50, Emerald 48, Glass 48, Copper Ingot 40, Stone 40, Wheat Seeds 40, White Wool 40, Rotten Flesh 33, Gravel 32, Carrot 31, Cactus 30, Paper 30, Redstone Dust 30, Bread 24, Nether Quartz 22, Pumpkin 21, Bone 20, Ladder 20, Lapis Lazuli 20, String 18, Feather 17, Obsidian 14, Book 12, Leather 11, Flint 9, Gold Ingot 9, Ender Pearl 8, Honey Bottle 6, Slimeball 5, TNT 4, Bow 1, Cyan Shulker Box 1, Lime Shulker Box 1,
+SRTEST pass the Storage screen got the list: Cobblestone 128, Oak Log 112, Diamond 69, Andesite 64, Arrow 64, Sand 64, Spruce Log 64, Torch 64, Wheat 64, Coal 52, Melon Slice 50, Emerald 48, Glass 48, Copper Ingot 40, Stone 40, Wheat Seeds 40, White Wool 40, Rotten Flesh 33, Gravel 32, Carrot 31, Cactus 30, Paper 30, Redstone Dust 30, Bread 24, Nether Quartz 22, Pumpkin 21, Bone 20, Ladder 20, Lapis Lazuli 20, String 18, Feather 17, Obsidian 14, Book 12, Leather 11, Flint 9, Gold Ingot 9, Ender Pearl 8, Honey Bottle 6, Slimeball 5, TNT 4, Bow 1, Cyan Shulker Box 1, Lime Shulker Box 1, 
+SRTEST pass the line above the hotbar shows the way
+SRTEST pass the list isn't shown in chat
+SRTEST pass the plugin's answer arrives in chat
+SRTEST pass the server saved my color and particle
+PASS
