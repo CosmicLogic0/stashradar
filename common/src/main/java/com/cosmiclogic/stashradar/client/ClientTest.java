@@ -471,6 +471,9 @@ public final class ClientTest {
                     com.cosmiclogic.stashradar.StashRadarStock.Sort was = storage.pressSort();
                     check("another order, and back again", storage.pressSort() != was && storage.pressSort() != was);
                     storage.filter("minecraft:diamond");
+                    if (SearchScreen.listed("minecraft:diamond")) {   // still there from the list test
+                        SearchScreen.toggleBasket("minecraft:diamond", 0);
+                    }
                     storage.clickRow(0, true);
                     check("Shift+click puts it on the list", SearchScreen.listed("minecraft:diamond") && StashRadarClient.screen(mc) == storage);
                     storage.clickRow(0, true);
