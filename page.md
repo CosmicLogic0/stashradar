@@ -27,7 +27,7 @@ Building something? Search for `diamond, 64 oak planks, #logs` and see what's **
 Finds **renamed items**, **enchantments** (type `mending`), **potions** and whole groups like `#logs`.
 
 ### 📦 Where it looks
-Chests, double chests, trapped chests, barrels, shulker boxes, copper chests, hoppers, droppers, dispensers, minecarts and boats with storage, donkeys, mules and llamas, and items on the ground. It also looks inside **bundles**, and on Minecraft 26.71 or newer inside **shulker boxes that are stored in a chest**. It also tells you how many you carry and how many are in your ender chest.
+Chests, double chests, trapped chests, barrels, shulker boxes, copper chests, hoppers, droppers, dispensers, minecarts and boats with storage, donkeys, mules and llamas, and items on the ground. It also looks inside **bundles**, and on Minecraft 26.70 or newer inside **shulker boxes that are stored in a chest**. It also tells you how many you carry and how many are in your ender chest.
 
 ### ⭐ Favorites and recent searches
 Save the things you always look for and search them again in one tap.
@@ -53,7 +53,7 @@ These work without cheats.
 - Turn on both packs (behavior and resource) in your world
 
 ## ℹ️ Good to know
-- Before Minecraft 26.71, add-ons can't see inside a shulker box while it's an item in a chest. Placed shulker boxes are always searched.
+- Before Minecraft 26.70, add-ons can't see inside a shulker box while it's an item in a chest. Placed shulker boxes are always searched.
 - It only looks in parts of the world that are loaded, up to 64 blocks away (32 unless the world owner changes it).
 - Playing Java Edition? Get the [mod](https://www.curseforge.com/minecraft/mc-mods/stash-radar) or the [server plugin](https://www.curseforge.com/minecraft/bukkit-plugins/stash-radar).
 

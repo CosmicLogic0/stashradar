@@ -1,7 +1,7 @@
 """Uploads the tested add-on to CurseForge project 1921945 as a beta. "check" only looks, "upload" uploads."""
 import json, os, subprocess, sys
 PROJECT, FILE, NAME = "1921945", "dist/stashradar-bedrock-1.0.0.mcaddon", "Stash Radar 1.0.0 (Beta)"
-TESTED = ["26.30", "26.43", "26.66", "26.71"]
+TESTED = ["26.30", "26.40", "26.50", "26.60", "26.62", "26.63", "26.70"]
 HOSTS = ["https://minecraft-bedrock.curseforge.com", "https://authors.curseforge.com"]
 mode = open(".github/publish-mode.txt").read().strip()
 def curl(*args):
